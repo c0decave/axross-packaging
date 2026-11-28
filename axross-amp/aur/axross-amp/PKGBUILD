@@ -15,6 +15,7 @@ optdepends=('pipewire-pulse: sound server (PulseAudio protocol)'
             'bluez: Bluetooth tab'
             'libpulse: Mixer tab (pactl)'
             'vulkan-driver: GPU rendering (mesa has a software fallback)')
+options=('!lto')   # ring's C and assembly objects are not usable by rustc's linker when compiled with -flto
 backup=('etc/axross-amp/no-update-check')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/c0decave/axross-amp/archive/refs/tags/v$pkgver.tar.gz"
         'io.github.c0decave.axross-amp.desktop'

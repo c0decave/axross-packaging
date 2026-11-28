@@ -82,10 +82,10 @@ index 0000000..f6f7f70
 +Keywords=sftp;scp;ftp;smb;webdav;s3;rsync;nfs;adb;mtp;mcp;files;
 diff --git a/packaging/linux/io.github.c0decave.axross.metainfo.xml b/packaging/linux/io.github.c0decave.axross.metainfo.xml
 new file mode 100644
-index 0000000..080764f
+index 0000000..842828b
 --- /dev/null
 +++ b/packaging/linux/io.github.c0decave.axross.metainfo.xml
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,73 @@
 +<?xml version="1.0" encoding="UTF-8"?>
 +<!-- Copyright 2026 c0decave -->
 +<component type="desktop-application">
@@ -117,7 +117,6 @@ index 0000000..080764f
 +  <url type="homepage">https://github.com/c0decave/axross</url>
 +  <url type="bugtracker">https://github.com/c0decave/axross/issues</url>
 +  <url type="vcs-browser">https://github.com/c0decave/axross</url>
-+  <url type="contact">https://github.com/c0decave/axross/discussions</url>
 +  <provides>
 +    <binary>axross</binary>
 +  </provides>

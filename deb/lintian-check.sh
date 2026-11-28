@@ -15,8 +15,7 @@ for tag in $errors; do
     grep -qxF "$tag" "$ROOTDIR/deb/lintian-allowed.txt" || bad="$bad $tag"
 done
 if [ -n "$bad" ]; then
-    grep -E "^E: " "$log" | cut -c1-200 | sort -u | head -40 >&2
-    echo "lintian-check: errors that are not in deb/lintian-allowed.txt:$bad" >&2
+        echo "lintian-check: errors that are not in deb/lintian-allowed.txt:$bad" >&2
     rm -f "$log"
     exit 1
 fi

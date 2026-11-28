@@ -38,7 +38,7 @@ fi
 rm -rf "$TARGET"
 mkdir -p "$(dirname "$TARGET")"
 "$PYTHON" -m venv --without-pip "$TARGET"
-pip() { "$PYTHON" -m pip --disable-pip-version-check --python "$TARGET/bin/python" "$@"; }
+pip() { "${PIP_RUNNER:-$PYTHON}" -m pip --disable-pip-version-check --python "$TARGET/bin/python" "$@"; }
 
 # 1. the build backend, hash-checked, because the sdist-only packages and the application build with it
 pip install --quiet --require-hashes --only-binary :all: --no-deps --no-compile -r "$BUILD_LOCK"

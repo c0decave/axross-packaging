@@ -13,7 +13,7 @@ else
 fi
 rc="${PIPESTATUS[0]}"
 if [ "$rc" -ne 0 ]; then
-    msg="$(tail -n 70 "$log" | cut -c1-300 | head -c 3500)"
+    msg="$(tail -n 80 "$log" | cut -c1-300 | tail -c 3500)"
     msg="${msg//'%'/'%25'}"; msg="${msg//$'\r'/'%0D'}"; msg="${msg//$'\n'/'%0A'}"
     echo "::error title=${title} failed (exit ${rc})::${msg}"
 fi

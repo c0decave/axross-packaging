@@ -20,11 +20,19 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/build-rpm.XXXXXX")"
 trap 'rm -rf -- "$WORK"' EXIT
 ROOT="$WORK/root"
 mkdir -p "$ROOT" "$OUT"
+# The wheels of the locks exist up to CPython 3.14: where the default python3 is newer (Fedora 45 has 3.15), the
+# environment is built for, and the package requires, the python3.14 compatibility package.
+PYTHON=python3
+if [ "$KIND" = venv ] && python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 15) else 1)'; then
+    dnf -y install python3.14
+    PYTHON=python3.14
+fi
+export PYTHON PIP_RUNNER=python3
 APP="$APP" ROOT="$ROOT" CACHE="$CACHE" WORK="$WORK" sh "$ROOTDIR/common/stage.sh"
 
 REQUIRES=""
 if [ "$KIND" = venv ]; then
-    PYMINOR="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+    PYMINOR="$("$PYTHON" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
     REQUIRES="Requires:       python(abi) = $PYMINOR"
 fi
 for r in $RPM_REQUIRES; do REQUIRES="$REQUIRES

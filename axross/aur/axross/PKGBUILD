@@ -47,7 +47,7 @@ source=("https://github.com/c0decave/axross/releases/download/v${pkgver}/axross-
         'io.github.c0decave.axross.svg')
 sha256sums=('e4d7c63b3205cbfbedee0a1e08f6cc968cd963c1535736f76f20c305c25dc65d'
             'a4df50fb93844735d248e76a046354dc142f29667fee1f13b245f6174bd957c4'
-            '1db21eb77b8aef4b4c1b71bd7590d609331d23755adf0902f507ed150901ad29'
+            '1cc60fefc4024f689d3b7d487c06b56056d6346a07886bc029af3daa215da7ba'
             'd0cb7a58aa372eae73381a98d992021b2a870f30cb92ee178d934bcc0e177d6c')
 
 prepare() {

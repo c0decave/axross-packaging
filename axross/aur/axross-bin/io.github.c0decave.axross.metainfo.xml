@@ -29,7 +29,6 @@
   <url type="homepage">https://github.com/c0decave/axross</url>
   <url type="bugtracker">https://github.com/c0decave/axross/issues</url>
   <url type="vcs-browser">https://github.com/c0decave/axross</url>
-  <url type="contact">https://github.com/c0decave/axross/discussions</url>
   <provides>
     <binary>axross</binary>
   </provides>
