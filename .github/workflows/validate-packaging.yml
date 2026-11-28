@@ -33,9 +33,9 @@ jobs:
       - name: Tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends appstream desktop-file-utils
       - name: desktop-file-validate
-        run: desktop-file-validate */metadata/*.desktop
+        run: tools/ci-run.sh desktop-file-validate desktop-file-validate */metadata/*.desktop
       - name: appstreamcli validate (the screenshot URLs are fetched, so the release tags must exist)
-        run: appstreamcli validate --pedantic */metadata/*.metainfo.xml
+        run: tools/ci-run.sh appstreamcli appstreamcli validate --pedantic */metadata/*.metainfo.xml
 
   locks:
     name: hash-pinned lock files
@@ -87,11 +87,21 @@ jobs:
           diff <(sort /tmp/srcinfo.new) <(sort "${{ matrix.pkg }}/.SRCINFO")
         shell: bash
       - name: Build and install
-        run: su builder -c 'cd ~/pkg && makepkg --syncdeps --noconfirm --cleanbuild' && pacman -U --noconfirm /home/builder/pkg/*.pkg.tar.zst
+        run: |
+          tools/ci-run.sh makepkg <<'EOS'
+          # makepkg --syncdeps needs sudo; install the dependencies as root instead
+          deps="$(sed -n -E 's/^\t(make)?depends = //p' "${{ matrix.pkg }}/.SRCINFO" | sed -E 's/[<>=].*//' | sort -u)"
+          # shellcheck disable=SC2086
+          pacman -S --needed --noconfirm $deps
+          su builder -c 'cd ~/pkg && makepkg --noconfirm --cleanbuild'
+          pacman -U --noconfirm /home/builder/pkg/*.pkg.tar.zst
+          EOS
       - name: namcap
         run: |
+          tools/ci-run.sh namcap <<'EOS'
           namcap /home/builder/pkg/PKGBUILD
           namcap /home/builder/pkg/*.pkg.tar.zst
+          EOS
       - name: The program starts
         run: |
           case "${{ matrix.pkg }}" in

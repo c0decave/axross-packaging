@@ -51,10 +51,10 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          deb/build-deb.sh "${{ matrix.app }}" "${{ matrix.suite.name }}"
+          tools/ci-run.sh build deb/build-deb.sh "${{ matrix.app }}" "${{ matrix.suite.name }}"
           ls -l dist
       - name: Lintian
-        run: deb/lintian-check.sh dist/*.deb
+        run: tools/ci-run.sh lintian deb/lintian-check.sh dist/*.deb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb-${{ matrix.suite.name }}-${{ matrix.app }}
@@ -92,9 +92,9 @@ jobs:
       - name: apt install of the built package
         run: |
           export DEBIAN_FRONTEND=noninteractive
-          apt-get install -y --no-install-recommends ./debs/*.deb
+          tools/ci-run.sh apt-install apt-get install -y --no-install-recommends ./debs/*.deb
       - name: Smoke test
-        run: common/test-install.sh "${{ matrix.app }}"
+        run: tools/ci-run.sh smoke-test common/test-install.sh "${{ matrix.app }}"
 
   rpm:
     name: rpm ${{ matrix.app }} (Fedora ${{ matrix.fedora }})
@@ -115,7 +115,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          OUT="$PWD/dist/rpm/fc${{ matrix.fedora }}" rpm/build-rpm.sh "${{ matrix.app }}"
+          OUT="$PWD/dist/rpm/fc${{ matrix.fedora }}" tools/ci-run.sh rpm-build rpm/build-rpm.sh "${{ matrix.app }}"
       - name: 'rpmlint (informational, a private environment trips checks written for source builds)'
         run: rpmlint dist/rpm/fc${{ matrix.fedora }}/*.rpm || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -146,9 +146,9 @@ jobs:
           name: rpm-fc${{ matrix.fedora }}-${{ matrix.app }}
           path: rpms
       - name: dnf install of the built package (without weak dependencies)
-        run: dnf -y --setopt=install_weak_deps=False install ./rpms/*.rpm
+        run: tools/ci-run.sh dnf-install dnf -y --setopt=install_weak_deps=False install ./rpms/*.rpm
       - name: Smoke test
-        run: common/test-install.sh "${{ matrix.app }}"
+        run: tools/ci-run.sh smoke-test common/test-install.sh "${{ matrix.app }}"
 
   publish:
     name: sign and assemble the APT repository
@@ -189,7 +189,7 @@ jobs:
       - name: Assemble and verify the repository
         run: |
           mkdir site
-          apt/make-repo.sh debs site
+          tools/ci-run.sh make-repo apt/make-repo.sh debs site
           sed -e "s|@BASE@|${{ steps.pages.outputs.base_url }}|g" -e "s|@FPR@|$APT_KEY_FPR|g" apt/index.html.in > site/index.html
           find site -maxdepth 4 | sort | head -60
       - name: Forget the key
@@ -245,7 +245,7 @@ jobs:
           fpr="$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
           [ "$fpr" = "$APT_KEY_FPR" ] || { echo "the imported key is not the expected $APT_KEY_FPR" >&2; exit 1; }
           mkdir site
-          src/rpm/make-repo.sh rpms site
+          src/tools/ci-run.sh rpm-make-repo src/rpm/make-repo.sh rpms site
           sed "s|@BASE@|$BASE_URL|g" src/rpm/axross.repo.in > site/rpm/axross.repo
           rm -rf "$GNUPGHOME"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -313,8 +313,8 @@ jobs:
           echo "deb [signed-by=/usr/share/keyrings/axross-archive-keyring.gpg] $BASE_URL/apt ${{ matrix.suite.name }} main" > /etc/apt/sources.list.d/axross.list
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y --no-install-recommends axross axross-markdown axross-amp
+          apt-get install -y --no-install-recommends axross axross-markdown axross-amp || { echo "::error title=live apt install failed::$(apt-cache policy axross | head -5 | tr '\n' ' ')"; exit 1; }
       - name: Smoke test of all three
         run: |
-          for app in axross axross-markdown axross-amp; do common/test-install.sh "$app" || exit 1; done
+          for app in axross axross-markdown axross-amp; do tools/ci-run.sh "smoke-$app" common/test-install.sh "$app" || exit 1; done
           dpkg -l | grep -E 'axross' || true
