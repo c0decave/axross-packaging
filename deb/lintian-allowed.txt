@@ -12,3 +12,6 @@ file-in-unusual-dir
 package-installs-into-obsolete-dir
 python-script-but-no-python-dep
 unusual-interpreter
+library-not-linked-against-libc
+package-installs-python-pycache-dir
+shared-library-is-executable

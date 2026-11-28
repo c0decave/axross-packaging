@@ -33,7 +33,11 @@ APP="$APP" ROOT="$ROOT" CACHE="$CACHE" WORK="$WORK" sh "$ROOTDIR/common/stage.sh
 REQUIRES=""
 if [ "$KIND" = venv ]; then
     PYMINOR="$("$PYTHON" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
-    REQUIRES="Requires:       python(abi) = $PYMINOR"
+    if [ "$PYTHON" = python3 ]; then
+        REQUIRES="Requires:       python(abi) = $PYMINOR"
+    else
+        REQUIRES="Requires:       /usr/bin/$PYTHON"
+    fi
 fi
 for r in $RPM_REQUIRES; do REQUIRES="$REQUIRES
 Requires:       $r"; done

@@ -34,6 +34,7 @@ tar -C %{buildroot} -xzf %{SOURCE0}
 
 %files
 %{_docdir}/@APP@
+%dir /etc/@MARKER@
 %config(noreplace) /etc/@MARKER@/no-update-check
 %{_bindir}/*
 %{_prefix}/lib/@APP@
