@@ -1,0 +1,49 @@
+# Maintainer: c0decave <c0decave@users.noreply.github.com>
+pkgname=axross-markdown
+pkgver=0.17.5
+pkgrel=1
+pkgdesc='GitHub Markdown viewer with an outline, themes and a terminal mode - shown, never run'
+arch=('any')
+url='https://github.com/c0decave/axross-markdown'
+license=('Apache-2.0')
+depends=('python>=3.11' 'python-pyqt6' 'python-markdown-it-py' 'python-mdit_py_plugins' 'python-pygments'
+         'python-pillow' 'hicolor-icon-theme')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+optdepends=('python-linkify-it-py: bare URLs become links'
+            'python-pyqt6-pdf: export as PDF')
+backup=('etc/axross-markdown/no-update-check')
+source=("https://github.com/c0decave/axross-markdown/releases/download/v${pkgver}/axross_markdown-${pkgver}.tar.gz"
+        'io.github.c0decave.axross-markdown.desktop'
+        'io.github.c0decave.axross-markdown.metainfo.xml')
+sha256sums=('dcbbce8d60178855229f4f41dc99abe0b2e6f5c5657f0056bda41363aa5a3f80'
+            '5662bae6e6b63c73a481e01b381c8c4acfdf424bcf930a3c143e7f432708098c'
+            'e573aad3e026e627115954b2f5fbabc26f7a4ae5c6120ea843ec6c732f88e23e')
+
+prepare() {
+  cd "axross_markdown-${pkgver}"
+  sed -i 's/"setuptools>=[0-9.]*"/"setuptools"/' pyproject.toml
+}
+
+build() {
+  cd "axross_markdown-${pkgver}"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "axross_markdown-${pkgver}"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  # Installed by a package: pacman updates it, so it does not look for releases on GitHub (the marker file is
+  # read by releases with the distribution patch, the menu entry sets the variable for the older ones).
+  install -Dm644 /dev/null "$pkgdir/etc/axross-markdown/no-update-check"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-markdown.desktop" \
+    "$pkgdir/usr/share/applications/io.github.c0decave.axross-markdown.desktop"
+  sed -i 's|^Exec=axross-markdown|Exec=env AXROSS_MARKDOWN_NO_UPDATE_CHECK=1 axross-markdown|' \
+    "$pkgdir/usr/share/applications/io.github.c0decave.axross-markdown.desktop"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-markdown.metainfo.xml" \
+    "$pkgdir/usr/share/metainfo/io.github.c0decave.axross-markdown.metainfo.xml"
+  for s in 16 32 64 128 256 512; do
+    install -Dm644 "packaging/icons/axross-logo-$s.png" \
+      "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/io.github.c0decave.axross-markdown.png"
+  done
+  install -Dm644 LICENSE NOTICE THIRD_PARTY_LICENSES.txt -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

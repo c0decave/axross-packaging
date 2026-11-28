@@ -1,0 +1,10 @@
+<!-- DRAFT for OBS (build.opensuse.org), project home:<obs-user>:axross. Spec: ../rpm/axross.spec
+     (openSUSE needs its own macros: %python_build / %python_install / %fdupes; adapt before upload:
+     OBS builds Fedora, openSUSE, Debian and Arch from one project, spec files are distro-specific). -->
+<services>
+  <service name="download_url">
+    <param name="protocol">https</param>
+    <param name="host">github.com</param>
+    <param name="path">/c0decave/axross/releases/download/v0.15.185/axross-0.15.185.tar.gz</param>
+  </service>
+</services>

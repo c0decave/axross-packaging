@@ -1,0 +1,7 @@
+[axross]
+name=axross packages for Fedora $releasever
+baseurl=@BASE@/rpm/fedora/$releasever/$basearch
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=@BASE@/axross-archive-keyring.asc

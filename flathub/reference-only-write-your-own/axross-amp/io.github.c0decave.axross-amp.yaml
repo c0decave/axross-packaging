@@ -1,0 +1,54 @@
+# DRAFT Flatpak manifest for the Flathub submission. Not built here (no flatpak-builder in the
+# drafting sandbox) and NOT validated: run `flatpak-builder-lint manifest` and `... repo` first.
+# Flathub rule to read before submitting: manifests must be written by a human (Flathub's
+# generative-AI policy, from knowledge - verify at docs.flathub.org/docs/for-app-authors/requirements).
+# Runtime version: use the current freedesktop runtime (25.08 at drafting time - verify).
+id: io.github.c0decave.axross-amp
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable   # must be rustc >= 1.95 (egui/eframe 0.37 MSRV)
+command: axross-amp
+finish-args:
+  - --share=network                   # internet radio, web-server files; (update check is off, see env)
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri                      # wgpu: Vulkan / GL
+  - --socket=pulseaudio               # PipeWire's PulseAudio protocol; playback and the Mixer tab
+  - --own-name=org.mpris.MediaPlayer2.axross_amp   # media keys (MPRIS)
+  - --system-talk-name=org.bluez      # Bluetooth tab (pairing agent may be limited in the sandbox - test)
+  - --filesystem=xdg-music:ro         # the library; other files arrive through the file-chooser portal / drag and drop
+  - --filesystem=xdg-download:ro
+  - --env=AXROSS_AMP_NO_UPDATE_CHECK=1
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/axross-amp/cargo
+modules:
+  - name: axross-amp
+    buildsystem: simple
+    build-options:
+      env:
+        CARGO_NET_OFFLINE: 'true'
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml --verbose
+      - cargo --offline build --release --verbose
+      - install -Dm755 target/release/axross-amp -t /app/bin
+      - install -Dm644 packaging/axross-amp.svg /app/share/icons/hicolor/scalable/apps/io.github.c0decave.axross-amp.svg
+      - install -Dm644 io.github.c0decave.axross-amp.desktop -t /app/share/applications
+      - install -Dm644 io.github.c0decave.axross-amp.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 LICENSE THIRD_PARTY_LICENSES.md -t /app/share/licenses/io.github.c0decave.axross-amp
+    sources:
+      - type: git
+        url: https://github.com/c0decave/axross-amp.git
+        tag: v0.17.0
+        commit: f74f6e66e6e5b6d67e401613b20a53d2509bb803
+        x-checker-data:            # flatpak-external-data-checker opens update PRs for new tags
+          type: git
+          tag-pattern: ^v([\d.]+)$
+      - cargo-sources.json            # flatpak-cargo-generator.py Cargo.lock (regenerate on every release)
+      - type: file
+        path: io.github.c0decave.axross-amp.desktop
+      - type: file
+        path: io.github.c0decave.axross-amp.metainfo.xml

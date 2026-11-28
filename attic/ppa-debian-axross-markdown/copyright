@@ -1,0 +1,12 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: axross-markdown
+Source: https://github.com/c0decave/axross-markdown
+
+Files: *
+Copyright: 2026 <copyright holder as in upstream NOTICE - placeholder>
+License: Apache-2.0
+Comment: DRAFT. The package carries a copy of axross core modules under src/axross_markdown/_ax
+ (an embedded code copy; Debian policy prefers a dependency on python3-axross).
+
+License: Apache-2.0
+ On Debian systems the full text is in /usr/share/common-licenses/Apache-2.0.

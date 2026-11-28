@@ -1,0 +1,26 @@
+#!/usr/bin/make -f
+export PYBUILD_NAME=axross
+export DH_VERBOSE=1
+APPID=io.github.c0decave.axross
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+# The pyproject floors are upstream's pip-side security pins; Debian tracks fixes itself.
+# The upstream test suite needs a display and network labs.
+override_dh_auto_configure:
+	sed -i 's/"setuptools>=[0-9.]*"/"setuptools"/; s/"wheel>=[0-9.]*"/"wheel"/' pyproject.toml
+	sed -i 's/"PyQt6>=6.6,<6.12"/"PyQt6>=6.6"/' pyproject.toml
+	dh_auto_configure
+
+override_dh_auto_test:
+
+override_dh_install:
+	dh_install
+	install -Dm644 debian/metadata/$(APPID).desktop debian/axross/usr/share/applications/$(APPID).desktop
+	install -Dm644 debian/metadata/$(APPID).metainfo.xml debian/axross/usr/share/metainfo/$(APPID).metainfo.xml
+	install -Dm644 resources/logo/axross-logo.svg debian/axross/usr/share/icons/hicolor/scalable/apps/$(APPID).svg
+	sed -i 's|^Exec=axross|Exec=env AXROSS_NO_UPDATE_CHECK=1 axross|' \
+	  debian/axross/usr/share/applications/$(APPID).desktop
+	desktop-file-validate debian/axross/usr/share/applications/$(APPID).desktop
+	appstreamcli validate --no-net debian/axross/usr/share/metainfo/$(APPID).metainfo.xml

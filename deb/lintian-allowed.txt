@@ -1,0 +1,14 @@
+# Lintian error tags accepted for packages that bundle a private Python environment or a prebuilt binary.
+# One tag per line. An error whose tag is not here fails the build. Review this list at each lintian release.
+binary-or-shlib-defines-rpath
+embedded-library
+statically-linked-binary
+unstripped-binary-or-object
+shared-library-lacks-prerequisites
+missing-dependency-on-libc
+incorrect-libgcc-s-dependency
+arch-dependent-file-in-usr-share
+file-in-unusual-dir
+package-installs-into-obsolete-dir
+python-script-but-no-python-dep
+unusual-interpreter

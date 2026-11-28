@@ -1,0 +1,39 @@
+# DRAFT, not built, not validated. Register first: `snapcraft register axross-amp`.
+name: axross-amp
+title: axross-amp
+base: core24
+adopt-info: axross-amp
+summary: Music player with gapless playback, equalizer and visualizations
+description: |
+  Plays MP3, FLAC, Ogg Vorbis, Opus, AAC, ALAC, WAV, AIFF, playlists and internet radio, gapless,
+  with ReplayGain, a ten-band equalizer and 69 visualizations.
+license: Apache-2.0
+grade: devel
+confinement: strict
+apps:
+  axross-amp:
+    command: bin/axross-amp --foreground
+    extensions: []                   # egui/wgpu: no GNOME/KDE extension; GL/Vulkan from the mesa content snap
+    desktop: share/applications/io.github.c0decave.axross-amp.desktop
+    environment:
+      AXROSS_AMP_NO_UPDATE_CHECK: '1'
+    plugs: [audio-playback, network, home, removable-media, opengl, wayland, x11, desktop, bluez, mpris]
+slots:
+  mpris:
+    interface: mpris
+    name: axross_amp
+parts:
+  axross-amp:
+    plugin: rust
+    source: https://github.com/c0decave/axross-amp.git
+    source-tag: v0.17.0
+    rust-channel: stable             # needs rustc >= 1.95
+    rust-features: []
+    build-packages: [libasound2-dev, cmake, pkg-config]
+    stage-packages: [libasound2t64, libxkbcommon0, libxkbcommon-x11-0, libvulkan1, libwayland-client0, libx11-6, libxcursor1, libxi6, libxrandr2]
+    override-build: |
+      craftctl default
+      install -Dm644 $CRAFT_PART_SRC/packaging/axross-amp.svg $CRAFT_PART_INSTALL/share/icons/hicolor/scalable/apps/io.github.c0decave.axross-amp.svg
+      install -Dm644 packaging/linux/io.github.c0decave.axross-amp.desktop -t $CRAFT_PART_INSTALL/share/applications
+      install -Dm644 packaging/linux/io.github.c0decave.axross-amp.metainfo.xml -t $CRAFT_PART_INSTALL/share/metainfo
+      craftctl set version="$(git describe --tags | sed 's/^v//')"

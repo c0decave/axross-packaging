@@ -1,0 +1,101 @@
+# Checks that need no secrets: scripts, metadata, lock files, and the six AUR packages (built in an Arch container).
+name: validate-packaging
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: shell scripts and workflows
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: shellcheck -S warning -e SC1090,SC2015 deb/*.sh common/*.sh rpm/*.sh apt/*.sh tools/*.sh aur/*.sh
+      - name: Python tools compile
+        run: python3 -m py_compile tools/*.py
+
+  metadata:
+    name: desktop files and AppStream metainfo
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends appstream desktop-file-utils
+      - name: desktop-file-validate
+        run: desktop-file-validate */metadata/*.desktop
+      - name: appstreamcli validate (the screenshot URLs are fetched, so the release tags must exist)
+        run: appstreamcli validate --pedantic */metadata/*.metainfo.xml
+
+  locks:
+    name: hash-pinned lock files
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The locks are the upstream's, and every pin has a wheel for every system Python
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install --quiet packaging
+          PATH="$RUNNER_TEMP/v/bin:$PATH" tools/check-locks.sh
+
+  aur-files:
+    name: AUR files are in sync
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: sha256sums, shared metadata and .SRCINFO match what tools/aur-sync.py writes
+        run: python3 tools/aur-sync.py --check
+
+  arch:
+    name: Arch - makepkg and namcap (${{ matrix.pkg }})
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: [axross/aur/axross, axross/aur/axross-bin, axross-amp/aur/axross-amp, axross-amp/aur/axross-amp-bin,
+              axross-markdown/aur/axross-markdown, axross-markdown/aur/axross-markdown-bin]
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm namcap git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Builder user (makepkg refuses root)
+        run: |
+          useradd -m builder
+          cp -r "${{ matrix.pkg }}" /home/builder/pkg
+          chown -R builder /home/builder/pkg
+      - name: .SRCINFO matches makepkg --printsrcinfo (order of the lines does not matter)
+        run: |
+          su builder -c 'cd ~/pkg && makepkg --printsrcinfo > /tmp/srcinfo.new'
+          diff <(sort /tmp/srcinfo.new) <(sort "${{ matrix.pkg }}/.SRCINFO")
+        shell: bash
+      - name: Build and install
+        run: su builder -c 'cd ~/pkg && makepkg --syncdeps --noconfirm --cleanbuild' && pacman -U --noconfirm /home/builder/pkg/*.pkg.tar.zst
+      - name: namcap
+        run: |
+          namcap /home/builder/pkg/PKGBUILD
+          namcap /home/builder/pkg/*.pkg.tar.zst
+      - name: The program starts
+        run: |
+          case "${{ matrix.pkg }}" in
+            *axross-amp*) axross-amp --version;;
+            *axross-markdown*) QT_QPA_PLATFORM=offscreen axross-markdown --version;;
+            *) QT_QPA_PLATFORM=offscreen axross --version;;
+          esac

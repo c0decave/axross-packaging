@@ -1,0 +1,52 @@
+# DRAFT Flatpak manifest for the Flathub submission. Not built here (no flatpak-builder in the
+# drafting sandbox) and NOT validated: run `flatpak-builder-lint manifest` and `... repo` first.
+# Flathub rule to read before submitting: manifests must be written by a human (Flathub's
+# generative-AI policy, from knowledge - verify at docs.flathub.org/docs/for-app-authors/requirements).
+# Verify: current KDE runtime / PyQt BaseApp branch (6.10 at drafting time; PyQt6 must be 6.6 .. 6.11),
+# the Python minor of that runtime (the wheel set below is for cp313), and whether the runtime has QtPdf.
+id: io.github.c0decave.axross
+runtime: org.kde.Platform
+runtime-version: '6.10'
+sdk: org.kde.Sdk
+base: com.riverbankcomputing.PyQt.BaseApp
+base-version: '6.10'
+command: axross
+finish-args:
+  - --share=network                  # remote protocols (SFTP, SMB, S3, WebDAV, ...) are the point of the app
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio              # media viewer
+  - --socket=ssh-auth                # SSH agent for SFTP
+  - --talk-name=org.freedesktop.secrets   # keyring: stored passwords
+  - --filesystem=home                # a file manager: the user's files. Justify in the PR (host is wider).
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+  - --env=AXROSS_NO_UPDATE_CHECK=1   # no GitHub update check: Flathub updates it
+  # Not possible in the sandbox, and not requested: NFS/iSCSI mounts, FUSE, pkexec ("Open as root"),
+  # USB devices for ADB (would need --device=all: ask for it only after Flathub review of the use case).
+modules:
+  - python3-requirements.json        # req2flatpak / flatpak-pip-generator, see generate-sources.sh
+  - name: axross
+    buildsystem: simple
+    build-commands:
+      - sed -i 's/"setuptools>=[0-9.]*"/"setuptools"/; s/"wheel>=[0-9.]*"/"wheel"/; s/"PyQt6>=6.6,<6.12"/"PyQt6>=6.6"/' pyproject.toml
+      - pip3 install --verbose --exists-action=i --no-index --no-deps --no-build-isolation --prefix=${FLATPAK_DEST} .
+      - install -Dm644 io.github.c0decave.axross.desktop -t /app/share/applications
+      - install -Dm644 io.github.c0decave.axross.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 resources/logo/axross-logo.svg /app/share/icons/hicolor/scalable/apps/io.github.c0decave.axross.svg
+      - install -Dm644 LICENSE NOTICE THIRD_PARTY_LICENSES.md -t /app/share/licenses/io.github.c0decave.axross
+    sources:
+      - type: git
+        url: https://github.com/c0decave/axross.git
+        tag: v0.15.185
+        commit: 2337e0bd775a8aced9ebbfd2f459db47add4a4ee
+        x-checker-data:            # flatpak-external-data-checker opens update PRs for new tags
+          type: git
+          tag-pattern: ^v([\d.]+)$
+      - type: file
+        path: io.github.c0decave.axross.desktop
+      - type: file
+        path: io.github.c0decave.axross.metainfo.xml

@@ -1,0 +1,9 @@
+music player with gapless playback, equalizer and visualizations
+ Plays MP3, FLAC, Ogg Vorbis, Opus, AAC, ALAC, WAV, AIFF, playlists and internet
+ radio, gapless, with ReplayGain, a ten-band equalizer and 69 visualizations.
+ It has a mixer, a Bluetooth tab and MPRIS media keys.
+ .
+ This package contains the release binary published by the upstream project
+ (a Rust program with its crates linked in), not a build from source. Updates
+ come from this APT repository; the player does not check GitHub for new
+ releases.

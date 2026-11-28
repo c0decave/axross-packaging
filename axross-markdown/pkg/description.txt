@@ -1,0 +1,10 @@
+GitHub Markdown viewer with an outline and themes
+ Shows GitHub-flavoured Markdown in a window of its own, with an outline, twelve
+ themes and highlighted code; axross-mdcat prints it in the terminal. Documents
+ are shown, never run, and nothing is loaded from the network.
+ .
+ This package bundles its Python dependencies (PyQt6, Pillow, markdown-it-py,
+ Pygments) in a private environment under /usr/lib/axross-markdown/venv,
+ installed from a hash-pinned lock file. It uses the system python3. Updates
+ come from this APT repository; the program does not check GitHub for new
+ releases.

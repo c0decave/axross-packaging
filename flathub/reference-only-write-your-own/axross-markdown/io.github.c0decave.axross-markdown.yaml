@@ -1,0 +1,40 @@
+# DRAFT Flatpak manifest, not built / not validated here (see the axross manifest for the caveats:
+# human-written manifest policy, runtime and BaseApp branch, QtPdf, cp313 wheels).
+id: io.github.c0decave.axross-markdown
+runtime: org.kde.Platform
+runtime-version: '6.10'
+sdk: org.kde.Sdk
+base: com.riverbankcomputing.PyQt.BaseApp
+base-version: '6.10'
+command: axross-markdown
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # no network: the viewer never loads anything from it. Files arrive through the file-chooser
+  # portal, drag and drop, or "open with" (document portal) - no --filesystem needed.
+  - --env=AXROSS_MARKDOWN_NO_UPDATE_CHECK=1
+modules:
+  - python3-requirements.json
+  - name: axross-markdown
+    buildsystem: simple
+    build-commands:
+      - sed -i 's/"setuptools>=[0-9.]*"/"setuptools"/; s/"PyQt6>=6.6,<6.12"/"PyQt6>=6.6"/' pyproject.toml
+      - pip3 install --verbose --exists-action=i --no-index --no-deps --no-build-isolation --prefix=${FLATPAK_DEST} .
+      - install -Dm644 io.github.c0decave.axross-markdown.desktop -t /app/share/applications
+      - install -Dm644 io.github.c0decave.axross-markdown.metainfo.xml -t /app/share/metainfo
+      - for s in 16 32 64 128 256 512; do install -Dm644 packaging/icons/axross-logo-$s.png /app/share/icons/hicolor/${s}x${s}/apps/io.github.c0decave.axross-markdown.png; done
+      - install -Dm644 LICENSE NOTICE THIRD_PARTY_LICENSES.txt -t /app/share/licenses/io.github.c0decave.axross-markdown
+    sources:
+      - type: git
+        url: https://github.com/c0decave/axross-markdown.git
+        tag: v0.17.5
+        commit: dcc3f0e904749c13d371acddbbd2a5bd07038eb4
+        x-checker-data:            # flatpak-external-data-checker opens update PRs for new tags
+          type: git
+          tag-pattern: ^v([\d.]+)$
+      - type: file
+        path: io.github.c0decave.axross-markdown.desktop
+      - type: file
+        path: io.github.c0decave.axross-markdown.metainfo.xml

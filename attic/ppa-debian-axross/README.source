@@ -1,0 +1,3 @@
+Draft debian/ directory. Unpack the sdist as axross_0.15.185.orig.tar.gz, copy debian/ in, then:
+  dpkg-buildpackage -S -sa -k<KEYID>     (needs the GPG key registered at Launchpad)
+  dput ppa:<launchpad-id>/<ppa-name> ../axross_0.15.185-1~ppa1_source.changes

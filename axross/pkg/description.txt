@@ -1,0 +1,11 @@
+multi-protocol file manager
+ Axross opens local folders and remote systems side by side in one window:
+ SFTP, SCP, FTP, SMB, WebDAV, S3, rsync, NFS, Android over ADB or MTP and more.
+ It has a built-in editor and viewers, a scripting API and an MCP server.
+ .
+ This package bundles its Python dependencies (PyQt6, paramiko, Pillow,
+ cryptography and the optional protocol backends) in a private environment under
+ /usr/lib/axross/venv, installed from hash-pinned lock files, because the
+ versions axross requires are newer than the ones Debian ships. It uses the
+ system python3. Updates come from this APT repository; axross does not check
+ GitHub for new releases.

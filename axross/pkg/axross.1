@@ -1,0 +1,27 @@
+.TH AXROSS 1 "2026" "axross 0.15" "User Commands"
+.SH NAME
+axross \- multi-protocol file manager
+.SH SYNOPSIS
+.B axross
+[\fIOPTION\fR]... [\fIFILE\fR]...
+.SH DESCRIPTION
+Axross opens local folders and remote systems (SFTP, SCP, FTP, SMB, WebDAV, S3, rsync, NFS, Android over ADB or MTP and more) side by side in one window, with a built-in editor and viewers, a scripting API (\fB\-\-script\fR) and an MCP server (\fB\-\-mcp\-server\fR).
+.SH OPTIONS
+Run
+.B axross \-\-help
+for the complete list of options and
+.B axross \-\-version
+for the version.
+.SH FILES
+.TP
+.I /etc/axross/no-update-check
+Installed by the package. Its existence keeps the program from asking GitHub for new releases;
+the package manager updates it.
+.SH ENVIRONMENT
+.TP
+.B AXROSS_NO_UPDATE_CHECK
+Set by the command installed in /usr/bin; switches off the check for new releases.
+.SH SEE ALSO
+https://github.com/c0decave/axross
+.SH AUTHOR
+c0decave <c0decave@users.noreply.github.com>

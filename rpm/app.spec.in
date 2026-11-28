@@ -1,0 +1,48 @@
+# Generated from rpm/app.spec.in by rpm/build-rpm.sh. The package carries a staged tree: a private Python
+# environment built from hash-pinned lock files (or the upstream release binary), so rpm's automatic
+# dependency, strip and byte-compile steps are off and the runtime libraries are listed by hand.
+%global debug_package %{nil}
+%global _build_id_links none
+%global __strip /bin/true
+%global __brp_python_bytecompile %{nil}
+%global __brp_mangle_shebangs %{nil}
+%global __brp_python_hardlink %{nil}
+%global __requires_exclude_from ^%{_prefix}/lib/@APP@/.*$
+%global __provides_exclude_from ^%{_prefix}/lib/@APP@/.*$
+%global __os_install_post %{nil}
+
+Name:           @APP@
+Version:        @VERSION@
+Release:        @RELEASE@%{?dist}
+Summary:        @SUMMARY@
+License:        @LICENSE@
+URL:            @HOMEPAGE@
+Source0:        root.tar.gz
+ExclusiveArch:  x86_64
+AutoReqProv:    no
+@REQUIRES@
+%description
+@DESCRIPTION@
+
+%prep
+# nothing: the tree is staged by rpm/build-rpm.sh
+
+%build
+
+%install
+tar -C %{buildroot} -xzf %{SOURCE0}
+
+%files
+%{_docdir}/@APP@
+%config(noreplace) /etc/@MARKER@/no-update-check
+%{_bindir}/*
+%{_prefix}/lib/@APP@
+%{_datadir}/applications/@APPID@.desktop
+%{_datadir}/metainfo/@APPID@.metainfo.xml
+%{_datadir}/icons/hicolor/*/apps/@APPID@.*
+%{_mandir}/man1/*
+
+%changelog
+* @CHANGELOG_DATE@ c0decave <c0decave@users.noreply.github.com> - @VERSION@-@RELEASE@
+- Packaged from the upstream release @VERSION@ (@SOURCE_FILE@, sha256 @SHA256@)
+- The check for new releases is switched off: the package manager updates this program

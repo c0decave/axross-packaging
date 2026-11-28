@@ -1,0 +1,45 @@
+# Maintainer: c0decave <c0decave@users.noreply.github.com>
+pkgname=axross-markdown-bin
+pkgver=0.17.5
+pkgrel=1
+pkgdesc='GitHub Markdown viewer with an outline and themes - upstream binary'
+arch=('x86_64')
+url='https://github.com/c0decave/axross-markdown'
+# The binary bundles PyQt6 and Qt (GPL-3.0): the combined work is GPL-3.0, the source is Apache-2.0.
+license=('Apache-2.0' 'GPL-3.0-only')
+depends=('glibc' 'fontconfig' 'libxkbcommon' 'libxkbcommon-x11' 'libglvnd' 'dbus' 'hicolor-icon-theme'
+         'xcb-util-cursor' 'xcb-util-image' 'xcb-util-keysyms' 'xcb-util-renderutil' 'xcb-util-wm')
+provides=("axross-markdown=$pkgver")
+conflicts=('axross-markdown')
+options=('!strip' '!debug')   # a PyInstaller archive: stripping corrupts it
+backup=('etc/axross-markdown/no-update-check')
+source=("axross-markdown-${pkgver}::https://github.com/c0decave/axross-markdown/releases/download/v${pkgver}/axross-markdown-${pkgver}-linux-x86_64"
+        "LICENSE-${pkgver}::https://raw.githubusercontent.com/c0decave/axross-markdown/v${pkgver}/LICENSE"
+        "NOTICE-${pkgver}::https://raw.githubusercontent.com/c0decave/axross-markdown/v${pkgver}/NOTICE"
+        "icon-${pkgver}.png::https://raw.githubusercontent.com/c0decave/axross-markdown/v${pkgver}/packaging/icons/axross-logo-256.png"
+        'io.github.c0decave.axross-markdown.desktop'
+        'io.github.c0decave.axross-markdown.metainfo.xml')
+noextract=("axross-markdown-${pkgver}")
+sha256sums=('e01575e2a77f9757b017a8179b4e84a4840e4f908e5aa9a08dd6802dced2a051'
+            '76940e41be80a06c69814c123e15efaab0aa82506e7d5ac739a92a459da9ee05'
+            '45aba53dc5640e6dd533578939771ab45e1b13d3cb8045d63d876a7c87313021'
+            'fc2c9f33726a73b83cf6fdd03d5840e021fc9ec54197b19cd8db61b0dfaad6a6'
+            '5662bae6e6b63c73a481e01b381c8c4acfdf424bcf930a3c143e7f432708098c'
+            'e573aad3e026e627115954b2f5fbabc26f7a4ae5c6120ea843ec6c732f88e23e')
+
+package() {
+  install -Dm755 "axross-markdown-${pkgver}" "$pkgdir/usr/lib/axross-markdown/axross-markdown"
+  # The binary can replace itself from GitHub releases: switch that off (a package manager updates it).
+  install -d "$pkgdir/usr/bin"
+  printf '#!/bin/sh\nAXROSS_MARKDOWN_NO_UPDATE_CHECK=1 exec /usr/lib/axross-markdown/axross-markdown "$@"\n' > "$pkgdir/usr/bin/axross-markdown"
+  chmod 755 "$pkgdir/usr/bin/axross-markdown"
+  install -Dm644 /dev/null "$pkgdir/etc/axross-markdown/no-update-check"
+  install -Dm644 io.github.c0decave.axross-markdown.desktop \
+    "$pkgdir/usr/share/applications/io.github.c0decave.axross-markdown.desktop"
+  install -Dm644 io.github.c0decave.axross-markdown.metainfo.xml \
+    "$pkgdir/usr/share/metainfo/io.github.c0decave.axross-markdown.metainfo.xml"
+  install -Dm644 "icon-${pkgver}.png" \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/io.github.c0decave.axross-markdown.png"
+  install -Dm644 "LICENSE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "NOTICE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+}

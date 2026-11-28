@@ -1,0 +1,220 @@
+diff --git a/MANIFEST.in b/MANIFEST.in
+index 6462846..3cf7ae3 100644
+--- a/MANIFEST.in
++++ b/MANIFEST.in
+@@ -73,3 +73,5 @@ recursive-include resources/credits *.json
+ recursive-include resources/i18n *.json
+ recursive-include resources/chat_servers *.json
+ recursive-include resources/tours *.json
++# Linux distribution packaging: menu entry and AppStream data (sources of the distros' packages).
++include packaging/linux/*.desktop packaging/linux/*.metainfo.xml packaging/linux/*.svg
+diff --git a/core/markdown_update.py b/core/markdown_update.py
+index bc620a1..016b829 100644
+--- a/core/markdown_update.py
++++ b/core/markdown_update.py
+@@ -1069,11 +1069,17 @@ def seen_newer(current: str, path=None) -> str:
+     return value if isinstance(value, str) and is_newer(value, current) else ""
+ 
+ 
+-def checks_allowed(environ=None) -> tuple[bool, str]:
++#: Installed by a distribution package: this empty file keeps the GitHub checks off.
++DISTRIBUTION_MARKER = "/etc/axross-markdown/no-update-check"
++
++
++def checks_allowed(environ=None, marker: str = DISTRIBUTION_MARKER) -> tuple[bool, str]:
+     """Whether the checks at the start and every day may run (the environment's say)."""
+     environ = os.environ if environ is None else environ
+     if (environ.get(NO_CHECK_ENV) or "").strip().lower() in _TRUTHY:
+         return False, f"{NO_CHECK_ENV} is set"
++    if os.path.exists(marker):
++        return False, f"installed by a distribution package ({marker})"
+     return True, ""
+ 
+ 
+diff --git a/core/self_update.py b/core/self_update.py
+index 63f2838..558c94d 100644
+--- a/core/self_update.py
++++ b/core/self_update.py
+@@ -1425,11 +1425,25 @@ def record_check(text: str, when: float | None = None) -> None:
+     })
+ 
+ 
+-def start_check_allowed(environ=None) -> tuple[bool, str]:
++#: A distribution package (deb, rpm, pacman, ...) installs this empty file: the package manager
++#: updates axross, so the start check against GitHub stays off (Check Now still works).
++DISTRIBUTION_MARKER = "/etc/axross/no-update-check"
++
++
++def packaged_by_distribution(marker: str = DISTRIBUTION_MARKER) -> bool:
++    try:
++        return os.path.exists(marker)
++    except OSError:
++        return False
++
++
++def start_check_allowed(environ=None, marker: str = DISTRIBUTION_MARKER) -> tuple[bool, str]:
+     """Whether the check at start may run, and why not."""
+     environ = os.environ if environ is None else environ
+     if (environ.get(NO_CHECK_ENV) or "").strip().lower() in _TRUTHY:
+         return False, f"{NO_CHECK_ENV} is set"
++    if packaged_by_distribution(marker):
++        return False, f"installed by a distribution package ({marker})"
+     if not check_at_start():
+         return False, "switched off in Settings > Updates"
+     from core.security_mode import is_paranoid
+diff --git a/packaging/linux/io.github.c0decave.axross.desktop b/packaging/linux/io.github.c0decave.axross.desktop
+new file mode 100644
+index 0000000..f6f7f70
+--- /dev/null
++++ b/packaging/linux/io.github.c0decave.axross.desktop
+@@ -0,0 +1,12 @@
++[Desktop Entry]
++Type=Application
++Name=Axross
++GenericName=Multi-Protocol File Manager
++Comment=SFTP, SMB, S3, WebDAV, Android and many more protocols in one window
++Exec=axross %U
++Icon=io.github.c0decave.axross
++Categories=System;FileTools;FileManager;
++Terminal=false
++StartupNotify=true
++StartupWMClass=axross
++Keywords=sftp;scp;ftp;smb;webdav;s3;rsync;nfs;adb;mtp;mcp;files;
+diff --git a/packaging/linux/io.github.c0decave.axross.metainfo.xml b/packaging/linux/io.github.c0decave.axross.metainfo.xml
+new file mode 100644
+index 0000000..080764f
+--- /dev/null
++++ b/packaging/linux/io.github.c0decave.axross.metainfo.xml
+@@ -0,0 +1,74 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!-- Copyright 2026 c0decave -->
++<component type="desktop-application">
++  <id>io.github.c0decave.axross</id>
++  <name>Axross</name>
++  <summary>A multi-protocol file manager with a scripting surface and MCP server</summary>
++  <metadata_license>CC0-1.0</metadata_license>
++  <project_license>Apache-2.0</project_license>
++  <developer id="io.github.c0decave">
++    <name>c0decave</name>
++  </developer>
++  <description>
++    <p>
++      Axross is a file manager for Linux, macOS and Windows that opens local folders and remote
++      systems side by side in one window: SFTP, SCP, FTP, SMB, WebDAV, S3-compatible storage,
++      rsync, NFS, Android phones over ADB or MTP and more. Files are copied, moved and compared
++      between any two panes, whatever protocol each one speaks.
++    </p>
++    <p>
++      Axross also has a built-in editor and viewers, a scripting API and an MCP server, so that
++      tools and agents can work on the same files.
++    </p>
++    <p>
++      Many protocols are optional: they appear when their Python modules are installed.
++      Axross asks for a network connection only when you open a remote location.
++    </p>
++  </description>
++  <launchable type="desktop-id">io.github.c0decave.axross.desktop</launchable>
++  <url type="homepage">https://github.com/c0decave/axross</url>
++  <url type="bugtracker">https://github.com/c0decave/axross/issues</url>
++  <url type="vcs-browser">https://github.com/c0decave/axross</url>
++  <url type="contact">https://github.com/c0decave/axross/discussions</url>
++  <provides>
++    <binary>axross</binary>
++  </provides>
++  <categories>
++    <category>System</category>
++    <category>FileManager</category>
++  </categories>
++  <keywords>
++    <keyword>sftp</keyword>
++    <keyword>smb</keyword>
++    <keyword>webdav</keyword>
++    <keyword>s3</keyword>
++    <keyword>file manager</keyword>
++  </keywords>
++  <content_rating type="oars-1.1"/>
++  <supports>
++    <control>pointing</control>
++    <control>keyboard</control>
++  </supports>
++  <screenshots>
++    <screenshot type="default">
++      <image>https://raw.githubusercontent.com/c0decave/axross/v0.15.185/docs/screenshots/remote-panes.png</image>
++      <caption>Local, SFTP, FTP and WebDAV panes in one window</caption>
++    </screenshot>
++    <screenshot>
++      <image>https://raw.githubusercontent.com/c0decave/axross/v0.15.185/docs/screenshots/editor.png</image>
++      <caption>The built-in editor</caption>
++    </screenshot>
++    <screenshot>
++      <image>https://raw.githubusercontent.com/c0decave/axross/v0.15.185/docs/screenshots/markdown-viewer.png</image>
++      <caption>The Markdown viewer</caption>
++    </screenshot>
++  </screenshots>
++  <releases>
++    <release version="0.15.185" date="2026-11-23">
++      <description>
++        <p>A hotfix for ADB folders: listings of a phone's root and of other folders with entries the shell may not read are whole again.</p>
++      </description>
++      <url type="details">https://github.com/c0decave/axross/releases/tag/v0.15.185</url>
++    </release>
++  </releases>
++</component>
+diff --git a/packaging/linux/io.github.c0decave.axross.svg b/packaging/linux/io.github.c0decave.axross.svg
+new file mode 100644
+index 0000000..e2e7b24
+--- /dev/null
++++ b/packaging/linux/io.github.c0decave.axross.svg
+@@ -0,0 +1,35 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="axross constellation">
++  <title>axross — constellation 'X' (star-map)</title>
++  <defs>
++    <radialGradient id="bg" cx="50%" cy="50%" r="60%">
++      <stop offset="0%" stop-color="#1E293B"/>
++      <stop offset="100%" stop-color="#020617"/>
++    </radialGradient>
++    <radialGradient id="star" cx="50%" cy="50%" r="50%">
++      <stop offset="0%" stop-color="#FFFFFF"/>
++      <stop offset="40%" stop-color="#7DD3FC"/>
++      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
++    </radialGradient>
++  </defs>
++  <rect x="0" y="0" width="96" height="96" fill="url(#bg)" rx="6"/>
++  <g stroke="#14B8A6" stroke-width="0.6" stroke-linecap="round" opacity="0.7">
++    <line x1="20" y1="20" x2="76" y2="76"/>
++    <line x1="76" y1="20" x2="20" y2="76"/>
++    <line x1="48" y1="48" x2="48" y2="14"/>
++    <line x1="48" y1="48" x2="84" y2="50"/>
++  </g>
++  <g fill="url(#star)">
++    <circle cx="20" cy="20" r="3.5"/>
++    <circle cx="76" cy="20" r="3"/>
++    <circle cx="48" cy="48" r="4.5"/>
++    <circle cx="20" cy="76" r="3"/>
++    <circle cx="76" cy="76" r="3.5"/>
++    <circle cx="48" cy="14" r="2.4"/>
++    <circle cx="84" cy="50" r="2.2"/>
++    <circle cx="32" cy="60" r="1.5"/>
++    <circle cx="62" cy="32" r="1.6"/>
++    <circle cx="14" cy="50" r="1.2"/>
++  </g>
++  <text x="48" y="92" text-anchor="middle"
++        font-family="ui-monospace, monospace" font-size="8" fill="#94A3B8" letter-spacing="2">AXROSS</text>
++</svg>
+diff --git a/tests/test_self_update.py b/tests/test_self_update.py
+index deea828..8d59046 100644
+--- a/tests/test_self_update.py
++++ b/tests/test_self_update.py
+@@ -888,3 +888,12 @@ def test_sad_update_and_download_refuse_a_release_that_is_not_newer(binary, tmp_
+         assert binary.read_bytes() == OLD_BYTES and leftovers(tmp_path) == []
+     finally:
+         server.close()
++
++
++def test_distribution_marker_switches_the_start_check_off(tmp_path):
++    marker = tmp_path / "no-update-check"
++    assert SU.packaged_by_distribution(str(marker)) is False
++    marker.write_text("")
++    assert SU.packaged_by_distribution(str(marker)) is True
++    allowed, why = SU.start_check_allowed({}, marker=str(marker))
++    assert allowed is False and "distribution package" in why

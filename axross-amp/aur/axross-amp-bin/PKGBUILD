@@ -1,0 +1,43 @@
+# Maintainer: c0decave <c0decave@users.noreply.github.com>
+pkgname=axross-amp-bin
+pkgver=0.17.1
+pkgrel=1
+pkgdesc='Music player with gapless playback, an equalizer and visualizations - upstream binary'
+arch=('x86_64')
+url='https://github.com/c0decave/axross-amp'
+license=('Apache-2.0')
+# The release binary is built on AlmaLinux 9 (glibc 2.34 or newer). The window system and graphics libraries are
+# loaded at run time (dlopen).
+depends=('glibc' 'gcc-libs' 'alsa-lib' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'libglvnd' 'wayland'
+         'libx11' 'libxcursor' 'libxi' 'fontconfig' 'hicolor-icon-theme')
+optdepends=('pipewire-pulse: sound server (PulseAudio protocol)'
+            'bluez: Bluetooth tab'
+            'libpulse: Mixer tab (pactl)'
+            'vulkan-driver: GPU rendering (mesa has a software fallback)')
+provides=("axross-amp=$pkgver")
+conflicts=('axross-amp')
+options=('!strip' '!debug')
+backup=('etc/axross-amp/no-update-check')
+source=("axross-amp-$pkgver-linux-x86_64.tar.gz::https://github.com/c0decave/axross-amp/releases/download/v$pkgver/axross-amp-$pkgver-linux-x86_64.tar.gz"
+        'io.github.c0decave.axross-amp.desktop'
+        'io.github.c0decave.axross-amp.metainfo.xml')
+sha256sums=('1ae5280b37583c4253b6bb6ab30ea7cdbdeac2e17fddfb2a9c6c70000f6c232b'
+            '7baca99300829b4c77c79d80c91acaf5d275881d9612d30826797db6e7f0a5f3'
+            '7d884646b31df0eb90a7ed35cdf96baeff1197714fea12d58bd20b4e132bcb30')
+
+package() {
+  cd "axross-amp-$pkgver-linux-x86_64"
+  install -Dm755 axross-amp "$pkgdir/usr/lib/axross-amp/axross-amp"
+  install -d "$pkgdir/usr/bin"
+  printf '#!/bin/sh\nAXROSS_AMP_NO_UPDATE_CHECK=1 exec /usr/lib/axross-amp/axross-amp "$@"\n' > "$pkgdir/usr/bin/axross-amp"
+  chmod 755 "$pkgdir/usr/bin/axross-amp"
+  install -Dm644 /dev/null "$pkgdir/etc/axross-amp/no-update-check"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-amp.desktop" \
+    "$pkgdir/usr/share/applications/io.github.c0decave.axross-amp.desktop"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-amp.metainfo.xml" \
+    "$pkgdir/usr/share/metainfo/io.github.c0decave.axross-amp.metainfo.xml"
+  install -Dm644 axross-amp.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.c0decave.axross-amp.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 THIRD_PARTY_LICENSES.md "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.md"
+}

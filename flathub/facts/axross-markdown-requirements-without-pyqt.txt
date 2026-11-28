@@ -1,0 +1,8 @@
+# Exact pins of the hash-pinned lock, without the PyQt6 packages (the PyQt BaseApp provides PyQt6).
+# Input for a generator of your choice; the pins are not hash-checked in this form.
+linkify-it-py==2.2.0
+markdown-it-py==4.2.0
+mdit-py-plugins==0.6.1
+mdurl==0.1.2
+pillow==13.0.0
+pygments==2.21.0

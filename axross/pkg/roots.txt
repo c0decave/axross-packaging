@@ -1,0 +1,43 @@
+# Roots of the Python environment bundled in the axross .deb (the "slim" set of the AppImages
+# plus numpy for the Media Player, fusepy, and the Secret Service keyring backend).
+# Excluded on purpose, as in axross-slim: Google/Dropbox/Azure/OneDrive OAuth clients, WinRM, WMI,
+# Exchange, SNMP, raw Bluetooth, chat (Matrix/XMPP), voice (piper, whisper, onnxruntime), sift.
+# Users who want them: /usr/lib/axross/venv/bin/python -m pip install <extra>.
+pyqt6
+pyqt6-qt6
+pyqt6-sip
+paramiko
+pysocks
+keyring
+secretstorage
+pillow
+pygments
+cryptography
+watchdog
+smbprotocol
+requests
+defusedxml
+boto3
+adb-shell
+py7zr
+rarfile
+backports-zstd
+tftpy
+psycopg
+psycopg-binary
+redis
+pymongo
+dulwich
+urllib3
+dnspython
+puremagic
+chardet
+ldap3
+manuf
+ipwhois
+ntplib
+pypdf
+numpy
+fusepy
+jsonschema
+libusb1

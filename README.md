@@ -1,0 +1,85 @@
+# axross-packaging
+
+Linux packages for the axross apps: **axross** (file manager), **axross-markdown** (Markdown viewer) and **axross-amp**
+(music player). This repository builds them in CI and publishes signed package repositories on GitHub Pages.
+
+## Install (users)
+
+Debian 12 (bookworm), Debian 13 (trixie), Ubuntu 24.04 LTS (noble):
+
+```sh
+sudo install -d -m 0755 /usr/share/keyrings
+curl -fsSL https://c0decave.github.io/axross-packaging/axross-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/axross-archive-keyring.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/axross-archive-keyring.gpg] https://c0decave.github.io/axross-packaging/apt $(. /etc/os-release; echo $VERSION_CODENAME) main" \
+  | sudo tee /etc/apt/sources.list.d/axross.list
+sudo apt update
+sudo apt install axross axross-markdown axross-amp      # any of the three
+```
+
+The one line that matters is the `deb [signed-by=...]` line: it trusts the key **only for this repository**. The same
+as a DEB822 file, `/etc/apt/sources.list.d/axross.sources`:
+
+```
+Types: deb
+URIs: https://c0decave.github.io/axross-packaging/apt
+Suites: bookworm
+Components: main
+Signed-By: /usr/share/keyrings/axross-archive-keyring.gpg
+```
+
+(use `trixie` or `noble` as the suite on those systems). The signing key's fingerprint is
+`A09C D52E B034 1CCF D623  D314 5758 B110 388C 9B57`; check it with
+`gpg --show-keys /usr/share/keyrings/axross-archive-keyring.gpg`.
+
+Fedora (44 and 45):
+
+```sh
+sudo curl -fsSL -o /etc/yum.repos.d/axross.repo https://c0decave.github.io/axross-packaging/rpm/axross.repo
+sudo dnf install axross axross-markdown axross-amp
+```
+
+Arch Linux: the six PKGBUILDs are in `*/aur/` (to be published on the AUR; until then `makepkg -si` in the directory).
+Flathub: not yet (see `flathub/USER-GUIDE.md`).
+
+If the repository is renamed, replace `axross-packaging` in the URLs above (GitHub Pages path = repository name).
+
+### What the packages are
+
+- **axross, axross-markdown:** the upstream release (sdist, sha256-pinned) installed into a private Python environment
+  under `/usr/lib/<app>/venv` with every dependency from a **hash-pinned lock file** (`pip --require-hashes`, wheels only,
+  except three pure-Python packages PyPI has no wheel for). The distributions' own Python packages are older than the
+  floors the apps require (paramiko >= 5, Pillow >= 13, cryptography >= 50, PyQt6 < 6.12), so they are not used. The
+  system `python3` is used (Debian 12: 3.11, Ubuntu 24.04: 3.12, Debian 13: 3.13, Fedora: 3.14). Debian 12 has Python 3.11:
+  numpy and puremagic are the newest versions that still support it (`axross/pkg/requirements-py311-overrides.lock`).
+- **axross-amp:** the signed upstream release binary (Rust, crates linked in), sha256-pinned.
+- No package checks GitHub for new releases: `/etc/<app>/no-update-check` (a config file) and the `/usr/bin` command switch
+  it off. Updates come from the package manager. See `docs/UPSTREAM-PATCHES.md` for what upstream must still release.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `<app>/pkg/` | facts (`app.env`), lock files, description and man pages of a package, shared by deb and rpm |
+| `<app>/metadata/` | desktop file, AppStream metainfo, icons: the one copy; `tools/aur-sync.py` spreads it to the AUR directories |
+| `<app>/aur/<pkg>/` | PKGBUILD, `.SRCINFO`, sources: the six Arch packages |
+| `common/` | `stage.sh` (what goes into a package), `build-venv.sh` (the private environment), `test-install.sh`, `check-libs.sh` |
+| `deb/` | `build-deb.sh`, `lintian-check.sh`, `lintian-allowed.txt` |
+| `rpm/` | `build-rpm.sh`, spec template, repository assembly and signing |
+| `apt/` | repository assembly (reprepro) and signing, landing page |
+| `tools/` | lock derivation and checks, AUR sync, Flathub fact tables |
+| `upstream-patches/` | patches for the three app repositories (update marker, metainfo): see `docs/UPSTREAM-PATCHES.md` |
+| `flathub/` | the German guide for submitting to Flathub yourself, fact tables, reference drafts (do not submit) |
+| `aur/` | the AUR push script (not run yet) and the 0BSD licence for the packaging |
+| `.github/workflows/` | `packages.yml` (build, lint, install test, sign, publish), `validate-packaging.yml` |
+| `attic/` | superseded drafts (PPA-style debian/ directories, OBS, Snap, old specs) |
+
+## Building locally
+
+On a Debian 12/13 or Ubuntu 24.04 machine (`python3 python3-venv python3-pip curl dpkg-dev`):
+
+```sh
+deb/build-deb.sh axross local        # writes dist/axross_<version>-1~local_<arch>.deb
+```
+
+See `docs/RELEASING.md` for a new upstream release, `docs/KEY-AND-SECRETS.md` for the signing key and secrets.

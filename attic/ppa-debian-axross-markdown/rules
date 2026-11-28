@@ -1,0 +1,24 @@
+#!/usr/bin/make -f
+export PYBUILD_NAME=axross-markdown
+APPID=io.github.c0decave.axross-markdown
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+override_dh_auto_configure:
+	sed -i 's/"setuptools>=[0-9.]*"/"setuptools"/' pyproject.toml
+	sed -i 's/"PyQt6>=6.6,<6.12"/"PyQt6>=6.6"/' pyproject.toml
+	dh_auto_configure
+
+override_dh_auto_test:
+
+override_dh_install:
+	dh_install
+	install -Dm644 debian/metadata/$(APPID).desktop debian/axross-markdown/usr/share/applications/$(APPID).desktop
+	sed -i 's|^Exec=axross-markdown|Exec=env AXROSS_MARKDOWN_NO_UPDATE_CHECK=1 axross-markdown|' \
+	  debian/axross-markdown/usr/share/applications/$(APPID).desktop
+	install -Dm644 debian/metadata/$(APPID).metainfo.xml debian/axross-markdown/usr/share/metainfo/$(APPID).metainfo.xml
+	for s in 16 32 64 128 256 512; do \
+	  install -Dm644 packaging/icons/axross-logo-$$s.png \
+	    debian/axross-markdown/usr/share/icons/hicolor/$${s}x$${s}/apps/$(APPID).png; done
+	desktop-file-validate debian/axross-markdown/usr/share/applications/$(APPID).desktop

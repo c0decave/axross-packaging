@@ -1,0 +1,20 @@
+Source: axross-amp
+Section: sound
+Priority: optional
+Maintainer: c0decave <c0decave@users.noreply.github.com>
+Rules-Requires-Root: no
+# rustc >= 1.95: egui/eframe 0.37 declare rust-version 1.95. On a series whose rustc is older, use a
+# versioned rustc-1.95 / cargo-1.95 package (Ubuntu offers those) or build in OBS/COPR instead.
+Build-Depends: debhelper-compat (= 13), cargo (>= 1.95), rustc (>= 1.95), cmake, pkg-config,
+ libasound2-dev, desktop-file-utils, appstream
+Standards-Version: 4.7.2
+Homepage: https://github.com/c0decave/axross-amp
+
+Package: axross-amp
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libxkbcommon0, libxkbcommon-x11-0, libvulkan1 | libegl1
+Recommends: pipewire-pulse | pulseaudio, mesa-vulkan-drivers, bluez, pulseaudio-utils
+Description: music player with gapless playback, equalizer and visualizations
+ Plays MP3, FLAC, Ogg Vorbis, Opus, AAC, ALAC, WAV, AIFF, playlists and internet
+ radio, gapless, with ReplayGain, a ten-band equalizer and 69 visualizations.
+ It has a mixer, a Bluetooth tab and MPRIS media keys.

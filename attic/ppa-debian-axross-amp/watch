@@ -1,0 +1,3 @@
+version=4
+opts="filenamemangle=s%(?:.*?)?v?(\d[\d.]*)\.tar\.gz%axross-amp-$1.tar.gz%" \
+  https://github.com/c0decave/axross-amp/tags (?:.*?/)?v?(\d[\d.]*)\.tar\.gz

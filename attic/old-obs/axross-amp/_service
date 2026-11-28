@@ -1,0 +1,21 @@
+<!-- DRAFT for OBS. Crates are vendored by the cargo_vendor service (from obs-service-cargo_vendor /
+     obs-service-cargo; verify the current service name). OBS builds have no network, vendoring is the
+     accepted way for home: projects; openSUSE:Factory itself prefers vendored too (it accepts vendor.tar.zst). -->
+<services>
+  <service name="obs_scm">
+    <param name="url">https://github.com/c0decave/axross-amp.git</param>
+    <param name="scm">git</param>
+    <param name="revision">v0.17.0</param>
+    <param name="versionformat">@PARENT_TAG@</param>
+    <param name="versionrewrite-pattern">v(.*)</param>
+    <param name="filename">axross-amp</param>
+  </service>
+  <service name="cargo_vendor" mode="manual">
+    <param name="srcdir">axross-amp</param>
+    <param name="compression">zst</param>
+    <param name="update">true</param>
+  </service>
+  <service name="tar" mode="buildtime"/>
+  <service name="recompress" mode="buildtime"><param name="file">*.tar</param><param name="compression">xz</param></service>
+  <service name="set_version" mode="buildtime"/>
+</services>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>axross packages</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+  pre { overflow-x: auto; padding: .75rem 1rem; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: .4rem; }
+  code { font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<h1>axross packages</h1>
+<p>Signed package repositories for <a href="https://github.com/c0decave/axross">axross</a> (file manager),
+<a href="https://github.com/c0decave/axross-markdown">axross-markdown</a> (Markdown viewer) and
+<a href="https://github.com/c0decave/axross-amp">axross-amp</a> (music player).
+Python dependencies are bundled in each package, so they do not depend on the versions your distribution ships.</p>
+
+<h2>Debian 12 (bookworm), Debian 13 (trixie), Ubuntu 24.04 (noble)</h2>
+<pre><code>sudo install -d -m 0755 /usr/share/keyrings
+curl -fsSL @BASE@/axross-archive-keyring.gpg | sudo tee /usr/share/keyrings/axross-archive-keyring.gpg &gt;/dev/null
+echo "deb [signed-by=/usr/share/keyrings/axross-archive-keyring.gpg] @BASE@/apt $(. /etc/os-release; echo $VERSION_CODENAME) main" \
+  | sudo tee /etc/apt/sources.list.d/axross.list
+sudo apt update
+sudo apt install axross axross-markdown axross-amp</code></pre>
+<p>Key fingerprint: <code>@FPR@</code></p>
+
+<h2>Fedora</h2>
+<pre><code>sudo curl -fsSL -o /etc/yum.repos.d/axross.repo @BASE@/rpm/axross.repo
+sudo dnf install axross axross-markdown axross-amp</code></pre>
+
+<p><a href="axross-archive-keyring.asc">Armoured key</a> &middot;
+<a href="https://github.com/c0decave/axross-packaging">Packaging sources</a></p>
+</body>
+</html>

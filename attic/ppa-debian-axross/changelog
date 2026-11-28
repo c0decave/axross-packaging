@@ -1,0 +1,6 @@
+axross (0.15.185-1~ppa1) unstable; urgency=medium
+
+  * Initial packaging (draft). For a PPA upload change the distribution to the
+    target series (e.g. noble, resolute) and the version to 0.15.185-1~ppa1~SERIES1.
+
+ -- c0decave <c0decave@users.noreply.github.com>  Sat, 28 Nov 2026 12:00:00 +0000

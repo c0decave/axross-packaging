@@ -1,0 +1,19 @@
+Source: axross-markdown
+Section: text
+Priority: optional
+Maintainer: c0decave <c0decave@users.noreply.github.com>
+Rules-Requires-Root: no
+Build-Depends: debhelper-compat (= 13), dh-python, pybuild-plugin-pyproject, python3-all,
+ python3-setuptools, desktop-file-utils, appstream
+Standards-Version: 4.7.2
+Homepage: https://github.com/c0decave/axross-markdown
+
+Package: axross-markdown
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}, python3-pyqt6, python3-markdown-it,
+ python3-mdit-py-plugins, python3-pygments, python3-pil
+Recommends: python3-linkify-it
+Description: GitHub Markdown viewer with an outline and themes
+ Shows GitHub-flavoured Markdown in a window of its own, with an outline, twelve
+ themes and highlighted code; axross-mdcat prints it in the terminal. Documents are
+ shown, never run, and nothing is loaded from the network.

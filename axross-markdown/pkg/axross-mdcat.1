@@ -1,0 +1,27 @@
+.TH AXROSS-MDCAT 1 "2026" "axross-markdown 0.17" "User Commands"
+.SH NAME
+axross-mdcat \- print Markdown files in the terminal
+.SH SYNOPSIS
+.B axross-mdcat
+[\fIOPTION\fR]... [\fIFILE\fR]...
+.SH DESCRIPTION
+Shows Markdown files in the terminal: headings, lists, tables and highlighted code, shown and never run.
+.SH OPTIONS
+Run
+.B axross-mdcat \-\-help
+for the complete list of options and
+.B axross-mdcat \-\-version
+for the version.
+.SH FILES
+.TP
+.I /etc/axross-markdown/no-update-check
+Installed by the package. Its existence keeps the program from asking GitHub for new releases;
+the package manager updates it.
+.SH ENVIRONMENT
+.TP
+.B AXROSS_MARKDOWN_NO_UPDATE_CHECK
+Set by the command installed in /usr/bin; switches off the check for new releases.
+.SH SEE ALSO
+axross-markdown(1)
+.SH AUTHOR
+c0decave <c0decave@users.noreply.github.com>

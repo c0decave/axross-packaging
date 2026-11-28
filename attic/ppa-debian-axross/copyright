@@ -1,0 +1,15 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: axross
+Upstream-Contact: https://github.com/c0decave/axross/issues
+Source: https://github.com/c0decave/axross
+
+Files: *
+Copyright: 2026 <copyright holder as in upstream NOTICE - placeholder>
+License: Apache-2.0
+Comment: DRAFT: the 'Files: *'
+ stanza must be refined (bundled wordlists, voices lists, logo concepts, i18n data and
+ any third-party data under resources/ need their own stanzas) before a Debian upload.
+
+License: Apache-2.0
+ Licensed under the Apache License, Version 2.0. On Debian systems the full text
+ is in /usr/share/common-licenses/Apache-2.0.

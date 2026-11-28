@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run lintian on the given .deb files. Packages that carry a private Python environment (or a prebuilt
+# binary) trip checks written for packages built from source: the tags listed in deb/lintian-allowed.txt are
+# known and accepted, every other error fails the job. Warnings and info are printed, not fatal.
+#   deb/lintian-check.sh dist/*.deb
+set -eu
+ROOTDIR="$(cd "$(dirname "$0")/.." && pwd)"
+log="$(mktemp)"
+lintian --version
+lintian --info --display-info --tag-display-limit 0 "$@" > "$log" 2>&1 || true
+cat "$log"
+errors="$(grep '^E: ' "$log" | sed -E 's/^E: [^ ]+( \([a-z]+\))?: ([^ ]+).*/\2/' | sort -u || true)"
+bad=""
+for tag in $errors; do
+    grep -qxF "$tag" "$ROOTDIR/deb/lintian-allowed.txt" || bad="$bad $tag"
+done
+rm -f "$log"
+if [ -n "$bad" ]; then
+    echo "lintian-check: errors that are not in deb/lintian-allowed.txt:$bad" >&2
+    exit 1
+fi
+echo "lintian-check: no unexpected errors"

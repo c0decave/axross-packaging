@@ -1,0 +1,27 @@
+.TH AXROSS-MARKDOWN 1 "2026" "axross-markdown 0.17" "User Commands"
+.SH NAME
+axross-markdown \- GitHub Markdown viewer
+.SH SYNOPSIS
+.B axross-markdown
+[\fIOPTION\fR]... [\fIFILE\fR]...
+.SH DESCRIPTION
+Shows GitHub-flavoured Markdown files in a window of their own, with an outline, footnotes, highlighted code and images beside the file. Documents are shown, never run. \fB\-t\fR prints them in the terminal like axross-mdcat; \fB\-\-html\fR FILE writes a page for a web browser.
+.SH OPTIONS
+Run
+.B axross-markdown \-\-help
+for the complete list of options and
+.B axross-markdown \-\-version
+for the version.
+.SH FILES
+.TP
+.I /etc/axross-markdown/no-update-check
+Installed by the package. Its existence keeps the program from asking GitHub for new releases;
+the package manager updates it.
+.SH ENVIRONMENT
+.TP
+.B AXROSS_MARKDOWN_NO_UPDATE_CHECK
+Set by the command installed in /usr/bin; switches off the check for new releases.
+.SH SEE ALSO
+axross-mdcat(1), https://github.com/c0decave/axross-markdown
+.SH AUTHOR
+c0decave <c0decave@users.noreply.github.com>

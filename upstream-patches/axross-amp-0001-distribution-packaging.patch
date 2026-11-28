@@ -1,0 +1,184 @@
+diff --git a/packaging/linux/io.github.c0decave.axross-amp.desktop b/packaging/linux/io.github.c0decave.axross-amp.desktop
+new file mode 100644
+index 0000000..a26e2fb
+--- /dev/null
++++ b/packaging/linux/io.github.c0decave.axross-amp.desktop
+@@ -0,0 +1,13 @@
++[Desktop Entry]
++Type=Application
++Name=axross-amp
++GenericName=Music Player
++Comment=Play music and internet radio, with an equalizer, visualizations, a mixer and Bluetooth
++Exec=axross-amp %U
++Icon=io.github.c0decave.axross-amp
++Terminal=false
++Categories=AudioVideo;Audio;Player;
++Keywords=music;audio;player;radio;equalizer;visualizer;playlist;
++MimeType=audio/mpeg;audio/mp3;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/vorbis;audio/opus;audio/x-opus+ogg;audio/mp4;audio/x-m4a;audio/aac;audio/x-aac;audio/wav;audio/x-wav;audio/aiff;audio/x-aiff;audio/x-caf;audio/webm;audio/x-matroska;audio/x-mpegurl;audio/mpegurl;application/vnd.apple.mpegurl;audio/x-scpls;
++StartupWMClass=axross-amp
++SingleMainWindow=true
+diff --git a/packaging/linux/io.github.c0decave.axross-amp.metainfo.xml b/packaging/linux/io.github.c0decave.axross-amp.metainfo.xml
+new file mode 100644
+index 0000000..9e9e0a4
+--- /dev/null
++++ b/packaging/linux/io.github.c0decave.axross-amp.metainfo.xml
+@@ -0,0 +1,85 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!-- Copyright 2026 c0decave -->
++<component type="desktop-application">
++  <id>io.github.c0decave.axross-amp</id>
++  <name>axross-amp</name>
++  <summary>A music player with gapless playback, an equalizer and 69 visualizations</summary>
++  <metadata_license>CC0-1.0</metadata_license>
++  <project_license>Apache-2.0</project_license>
++  <developer id="io.github.c0decave">
++    <name>c0decave</name>
++  </developer>
++  <description>
++    <p>
++      axross-amp plays MP3, FLAC, Ogg Vorbis, Opus, AAC, ALAC, WAV and AIFF, folders, M3U and PLS
++      playlists and internet radio. Playback is gapless, with ReplayGain, a ten-band equalizer,
++      a band-limited resampler and an optional crossfade.
++    </p>
++    <p>
++      It has 69 visualizations that are guarded against flashes, ten designs and twelve themes,
++      a mixer for the sound server's devices and applications, and a Bluetooth tab for pairing
++      headsets. Media keys work through MPRIS.
++    </p>
++    <p>
++      The visualizations move with the music. If you or anyone watching has epilepsy or feels
++      unwell, turn the pictures off in the settings.
++    </p>
++  </description>
++  <launchable type="desktop-id">io.github.c0decave.axross-amp.desktop</launchable>
++  <url type="homepage">https://github.com/c0decave/axross-amp</url>
++  <url type="bugtracker">https://github.com/c0decave/axross-amp/issues</url>
++  <url type="vcs-browser">https://github.com/c0decave/axross-amp</url>
++  <provides>
++    <binary>axross-amp</binary>
++    <mediatype>audio/mpeg</mediatype>
++    <mediatype>audio/flac</mediatype>
++    <mediatype>audio/ogg</mediatype>
++    <mediatype>audio/opus</mediatype>
++    <mediatype>audio/mp4</mediatype>
++    <mediatype>audio/x-wav</mediatype>
++  </provides>
++  <categories>
++    <category>AudioVideo</category>
++    <category>Audio</category>
++    <category>Player</category>
++  </categories>
++  <keywords>
++    <keyword>music</keyword>
++    <keyword>equalizer</keyword>
++    <keyword>visualizer</keyword>
++    <keyword>radio</keyword>
++  </keywords>
++  <content_rating type="oars-1.1"/>
++  <supports>
++    <control>pointing</control>
++    <control>keyboard</control>
++  </supports>
++  <screenshots>
++    <screenshot type="default">
++      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.1/docs/window.png</image>
++      <caption>The player window</caption>
++    </screenshot>
++    <screenshot>
++      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.1/docs/designs.png</image>
++      <caption>The ten designs</caption>
++    </screenshot>
++    <screenshot>
++      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.1/docs/mixer.png</image>
++      <caption>The mixer tab</caption>
++    </screenshot>
++  </screenshots>
++  <releases>
++    <release version="0.17.1" date="2026-11-27">
++      <description>
++        <p>A cover picture for every track without one, titles that scroll so they can be read in full, the faster graphics card of a laptop with two, and an audio output that comes back after it was lost.</p>
++      </description>
++      <url type="details">https://github.com/c0decave/axross-amp/releases/tag/v0.17.1</url>
++    </release>
++    <release version="0.17.0" date="2026-11-24">
++      <description>
++        <p>Twenty new visualizations, and what three independent reviews found in them and around them.</p>
++      </description>
++      <url type="details">https://github.com/c0decave/axross-amp/releases/tag/v0.17.0</url>
++    </release>
++  </releases>
++</component>
+diff --git a/packaging/linux/io.github.c0decave.axross-amp.svg b/packaging/linux/io.github.c0decave.axross-amp.svg
+new file mode 100644
+index 0000000..1012c71
+--- /dev/null
++++ b/packaging/linux/io.github.c0decave.axross-amp.svg
+@@ -0,0 +1,26 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
++  <title>axross-amp</title>
++  <defs>
++    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
++      <stop offset="0" stop-color="#2ecc71"/>
++      <stop offset="0.55" stop-color="#4c9aff"/>
++      <stop offset="1" stop-color="#a5d6ff"/>
++    </linearGradient>
++  </defs>
++  <rect x="4" y="4" width="120" height="120" rx="26" fill="#0d1117"/>
++  <rect x="4" y="4" width="120" height="120" rx="26" fill="none" stroke="#4c9aff" stroke-width="3" opacity="0.6"/>
++  <g fill="url(#bar)">
++    <rect x="22" y="70" width="12" height="36" rx="3"/>
++    <rect x="40" y="46" width="12" height="60" rx="3"/>
++    <rect x="58" y="28" width="12" height="78" rx="3"/>
++    <rect x="76" y="54" width="12" height="52" rx="3"/>
++    <rect x="94" y="38" width="12" height="68" rx="3"/>
++  </g>
++  <g fill="#ffffff">
++    <rect x="22" y="62" width="12" height="4" rx="2"/>
++    <rect x="40" y="38" width="12" height="4" rx="2"/>
++    <rect x="58" y="20" width="12" height="4" rx="2"/>
++    <rect x="76" y="46" width="12" height="4" rx="2"/>
++    <rect x="94" y="30" width="12" height="4" rx="2"/>
++  </g>
++</svg>
+diff --git a/src/update.rs b/src/update.rs
+index 791c5d8..7662299 100644
+--- a/src/update.rs
++++ b/src/update.rs
+@@ -278,6 +278,17 @@ pub enum Kind {
+     Source,
+     /// No release file for this system.
+     Unsupported,
++    /// Installed by a distribution's package (the marker file exists): the package manager updates it, the
++    /// program never looks at GitHub.
++    Packaged,
++}
++
++/// A distribution package (deb, rpm, pacman ...) installs this file; its existence switches the update checks off.
++pub const DISTRIBUTION_MARKER: &str = "/etc/axross-amp/no-update-check";
++
++/// Whether a distribution package installed this program (the marker file is there).
++pub fn packaged_by_distribution() -> bool {
++    Path::new(DISTRIBUTION_MARKER).exists()
+ }
+ 
+ #[derive(Clone, Debug, PartialEq, Eq)]
+@@ -349,6 +360,9 @@ impl Install {
+             Kind::Source => {
+                 Some("a build from the source tree: update the checkout and build again".into())
+             }
++            Kind::Packaged => {
++                Some("installed by a package: update it with the package manager".into())
++            }
+             Kind::Unsupported => Some(format!(
+                 "the releases have no program for {} on {}",
+                 self.os, self.arch
+@@ -412,6 +426,9 @@ pub fn detect(
+     if n >= 3 && parts[n - 3] == ".cargo" && parts[n - 2] == "bin" {
+         return install(Kind::Cargo, exe);
+     }
++    if packaged_by_distribution() {
++        return install(Kind::Packaged, exe);
++    }
+     let supported = matches!(
+         (os, arch),
+         ("linux", "x86_64") | ("macos", _) | ("windows", "x86_64")

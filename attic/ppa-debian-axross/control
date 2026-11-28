@@ -1,0 +1,39 @@
+Source: axross
+Section: utils
+Priority: optional
+Maintainer: c0decave <c0decave@users.noreply.github.com>
+Rules-Requires-Root: no
+Build-Depends: debhelper-compat (= 13),
+ dh-python,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-setuptools,
+ python3-wheel,
+ desktop-file-utils,
+ appstream
+Standards-Version: 4.7.2
+Homepage: https://github.com/c0decave/axross
+Vcs-Git: https://github.com/c0decave/axross.git
+
+Package: axross
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends},
+ python3-pyqt6,
+ python3-pyqt6.qtsvg,
+ python3-paramiko,
+ python3-socks,
+ python3-keyring,
+ python3-pil,
+ python3-pygments,
+ python3-cryptography,
+ python3-watchdog
+Recommends: python3-requests, python3-defusedxml, python3-boto3, python3-py7zr,
+ python3-dulwich, python3-chardet, python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, rsync
+Suggests: python3-smbprotocol, python3-adb-shell, python3-rarfile, python3-numpy,
+ nfs-common, open-iscsi, policykit-1, python3-fusepy
+Description: multi-protocol file manager
+ Axross opens local folders and remote systems side by side in one window:
+ SFTP, SCP, FTP, SMB, WebDAV, S3, rsync, NFS, Android over ADB or MTP and more.
+ It has a built-in editor and viewers, a scripting API and an MCP server.
+ .
+ Most protocols are optional and appear when their Python modules are installed.

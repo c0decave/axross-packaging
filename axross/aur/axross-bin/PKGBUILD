@@ -1,0 +1,52 @@
+# Maintainer: c0decave <c0decave@users.noreply.github.com>
+pkgname=axross-bin
+_name=axross
+pkgver=0.15.185
+pkgrel=1
+pkgdesc='Multi-protocol file manager (SFTP, SMB, S3, WebDAV, ADB and more) - upstream binary, slim flavour'
+arch=('x86_64')
+url='https://github.com/c0decave/axross'
+# The binary bundles PyQt6 (GPL-3.0) and Qt: the combined work is GPL-3.0; the source is Apache-2.0.
+license=('Apache-2.0' 'GPL-3.0-only')
+# Bundles Python and Qt; needs the system's X11/Wayland, fontconfig and GL libraries (built against glibc 2.34).
+depends=('glibc' 'fontconfig' 'libxkbcommon' 'libxkbcommon-x11' 'libglvnd' 'dbus' 'hicolor-icon-theme'
+         'xcb-util-cursor' 'xcb-util-image' 'xcb-util-keysyms' 'xcb-util-renderutil' 'xcb-util-wm')
+optdepends=('rsync: Rsync backend'
+            'nfs-utils: NFS backend'
+            'open-iscsi: iSCSI backend'
+            'polkit: "Open as root" action'
+            'android-udev: ADB over USB without root')
+provides=("axross=$pkgver")
+conflicts=('axross')
+options=('!strip' '!debug')   # a PyInstaller archive: stripping corrupts it
+backup=('etc/axross/no-update-check')
+source=("axross-slim-${pkgver}::https://github.com/c0decave/axross/releases/download/v${pkgver}/axross-slim"
+        "LICENSE-${pkgver}::https://raw.githubusercontent.com/c0decave/axross/v${pkgver}/LICENSE"
+        "NOTICE-${pkgver}::https://raw.githubusercontent.com/c0decave/axross/v${pkgver}/NOTICE"
+        'io.github.c0decave.axross.desktop'
+        'io.github.c0decave.axross.metainfo.xml'
+        'io.github.c0decave.axross.svg')
+noextract=("axross-slim-${pkgver}")
+sha256sums=('20d82451d0eb58dfa6e2159f618250d3fb01846181d7d04b95a812eae29fa42c'
+            '76940e41be80a06c69814c123e15efaab0aa82506e7d5ac739a92a459da9ee05'
+            '2081f3fe0a12d4e820b7ebc3717a0e9431e1b06b112865482b5c400fd210f858'
+            'a4df50fb93844735d248e76a046354dc142f29667fee1f13b245f6174bd957c4'
+            '1db21eb77b8aef4b4c1b71bd7590d609331d23755adf0902f507ed150901ad29'
+            'd0cb7a58aa372eae73381a98d992021b2a870f30cb92ee178d934bcc0e177d6c')
+
+package() {
+  install -Dm755 "axross-slim-${pkgver}" "$pkgdir/usr/lib/axross/axross-slim"
+  # The binary can replace itself from GitHub releases: switch that off (a package manager updates it).
+  install -d "$pkgdir/usr/bin"
+  printf '#!/bin/sh\nAXROSS_NO_UPDATE_CHECK=1 exec /usr/lib/axross/axross-slim "$@"\n' > "$pkgdir/usr/bin/axross"
+  chmod 755 "$pkgdir/usr/bin/axross"
+  install -Dm644 /dev/null "$pkgdir/etc/axross/no-update-check"
+  install -Dm644 io.github.c0decave.axross.desktop \
+    "$pkgdir/usr/share/applications/io.github.c0decave.axross.desktop"
+  install -Dm644 io.github.c0decave.axross.metainfo.xml \
+    "$pkgdir/usr/share/metainfo/io.github.c0decave.axross.metainfo.xml"
+  install -Dm644 io.github.c0decave.axross.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.c0decave.axross.svg"
+  install -Dm644 "LICENSE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "NOTICE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+}

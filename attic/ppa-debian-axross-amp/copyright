@@ -1,0 +1,16 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: axross-amp
+Source: https://github.com/c0decave/axross-amp
+
+Files: *
+Copyright: 2026 <copyright holder as in upstream NOTICE - placeholder>
+License: Apache-2.0
+
+Files: vendor/*
+Copyright: the authors of the vendored crates
+License: Apache-2.0 and MIT and MPL-2.0 and Unicode-3.0 and BSD-2-Clause and BSD-3-Clause and ISC and Zlib and 0BSD and Unlicense and CC0-1.0 and OFL-1.1
+Comment: DRAFT. List per crate (the licences are in THIRD_PARTY_LICENSES.md, 352 crates for
+ Linux); the embedded fonts of epaint_default_fonts are OFL-1.1 and Ubuntu-font-1.0.
+
+License: Apache-2.0
+ On Debian systems the full text is in /usr/share/common-licenses/Apache-2.0.

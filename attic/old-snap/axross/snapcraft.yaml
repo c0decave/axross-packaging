@@ -1,0 +1,50 @@
+# DRAFT, not built, not validated (no snapcraft here). Name must be registered: `snapcraft register axross`.
+# Strict confinement: a file manager sees only $HOME (+ removable media) with these plugs; request
+# `classic` confinement from the Snap Store review only if that proves too limiting.
+name: axross
+title: Axross
+base: core24
+adopt-info: axross
+summary: Multi-protocol file manager (SFTP, SMB, S3, WebDAV, ADB ...)
+description: |
+  Axross opens local folders and remote systems side by side in one window: SFTP, SCP, FTP,
+  SMB, WebDAV, S3, rsync, NFS, Android over ADB or MTP and more.
+license: Apache-2.0
+grade: devel
+confinement: strict
+compression: lzo
+website: https://github.com/c0decave/axross
+source-code: https://github.com/c0decave/axross
+issues: https://github.com/c0decave/axross/issues
+contact: https://github.com/c0decave/axross/issues
+apps:
+  axross:
+    command: bin/axross
+    extensions: [kde-neon-qt6]       # verify: provides PyQt6? else add PyQt6 to python-packages
+    desktop: share/applications/io.github.c0decave.axross.desktop
+    environment:
+      AXROSS_NO_UPDATE_CHECK: '1'
+    plugs: [home, removable-media, network, network-bind, ssh-keys, password-manager-service, desktop, desktop-legacy, wayland, x11, opengl, audio-playback, mount-observe]
+parts:
+  axross:
+    plugin: python
+    source: https://github.com/c0decave/axross.git
+    source-tag: v0.15.185
+    python-packages:
+      - paramiko
+      - PySocks
+      - keyring
+      - Pillow
+      - Pygments
+      - cryptography
+      - watchdog
+      - requests
+      - defusedxml
+      - smbprotocol
+    override-build: |
+      sed -i 's/"setuptools>=[0-9.]*"/"setuptools"/; s/"wheel>=[0-9.]*"/"wheel"/; s/"PyQt6>=6.6,<6.12"/"PyQt6>=6.6"/' pyproject.toml
+      craftctl default
+      install -Dm644 packaging/linux/io.github.c0decave.axross.desktop -t $CRAFT_PART_INSTALL/share/applications
+      install -Dm644 packaging/linux/io.github.c0decave.axross.metainfo.xml -t $CRAFT_PART_INSTALL/share/metainfo
+      install -Dm644 resources/logo/axross-logo.svg $CRAFT_PART_INSTALL/share/icons/hicolor/scalable/apps/io.github.c0decave.axross.svg
+      craftctl set version="$(git describe --tags | sed 's/^v//')"

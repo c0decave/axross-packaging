@@ -1,0 +1,33 @@
+#!/usr/bin/make -f
+# The orig has a vendor component (debian/make-vendor.sh: cargo vendor --locked) because a
+# Launchpad build has no network. This is a PPA recipe; official Debian needs packaged crates.
+APPID=io.github.c0decave.axross-amp
+export CARGO_HOME=$(CURDIR)/debian/cargo_home
+export AXROSS_AMP_NO_UPDATE_CHECK=1
+# upstream-patches/axross-amp: export AXROSS_AMP_PACKAGED=1
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	mkdir -p .cargo
+	printf '[source.crates-io]\nreplace-with = "vendored-sources"\n[source.vendored-sources]\ndirectory = "vendor"\n' > .cargo/config.toml
+
+override_dh_auto_build:
+	cargo build --release --frozen --offline
+
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -Dm755 target/release/axross-amp debian/axross-amp/usr/libexec/axross-amp/axross-amp
+	install -d debian/axross-amp/usr/bin
+	printf '#!/bin/sh\nAXROSS_AMP_NO_UPDATE_CHECK=1 exec /usr/libexec/axross-amp/axross-amp "$$@"\n' > debian/axross-amp/usr/bin/axross-amp
+	chmod 755 debian/axross-amp/usr/bin/axross-amp
+	install -Dm644 debian/metadata/$(APPID).desktop debian/axross-amp/usr/share/applications/$(APPID).desktop
+	install -Dm644 debian/metadata/$(APPID).metainfo.xml debian/axross-amp/usr/share/metainfo/$(APPID).metainfo.xml
+	install -Dm644 packaging/axross-amp.svg debian/axross-amp/usr/share/icons/hicolor/scalable/apps/$(APPID).svg
+	desktop-file-validate debian/axross-amp/usr/share/applications/$(APPID).desktop
+
+override_dh_dwz:
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
