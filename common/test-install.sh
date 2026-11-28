@@ -30,7 +30,12 @@ ok "--version: $ver"
 # the desktop file, the AppStream data and the icon are in place and valid
 [ -f "/usr/share/applications/$APP_ID.desktop" ] || fail "desktop file missing"
 [ -f "/usr/share/metainfo/$APP_ID.metainfo.xml" ] || fail "metainfo missing"
-if command -v desktop-file-validate >/dev/null; then desktop-file-validate "/usr/share/applications/$APP_ID.desktop" || fail "desktop-file-validate"; fi
+if command -v desktop-file-validate >/dev/null; then
+    # (desktop-file-utils before 0.27, Debian 12, does not know the key SingleMainWindow of the 1.5 specification)
+    dfv="$(desktop-file-validate "/usr/share/applications/$APP_ID.desktop" 2>&1)" || true
+    echo "$dfv"
+    if echo "$dfv" | grep ': error:' | grep -qv 'SingleMainWindow'; then fail "desktop-file-validate"; fi
+fi
 if command -v appstreamcli >/dev/null; then appstreamcli validate --no-net "/usr/share/metainfo/$APP_ID.metainfo.xml" || fail "appstreamcli validate"; fi
 ls /usr/share/icons/hicolor/*/apps/"$APP_ID".* >/dev/null 2>&1 || fail "icon missing"
 ok "desktop file, metainfo, icon"
