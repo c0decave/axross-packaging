@@ -9,6 +9,10 @@
 # Two profiles per system: "core" has only the libraries axross cannot start without (every optional feature must be
 # off and say what to install), "full" has every optional Python module the distribution has.
 #
+# The installs run as root (the container's user); the tests run as an unprivileged user that distro-test.sh creates
+# (--test-user, default axross-test, from upstream-patches/axross-0002): as root a folder of mode 000 is readable and rsyncd
+# serves a module as "nobody", which is not how anyone runs axross.
+#
 # The sources: c0decave/axross and c0decave/axross-markdown at the ref below (main), with the patches of
 # upstream-patches/ applied that main does not have yet (a patch whose changes main already carries is skipped). So the
 # job tests the packaging changes before a release has them.
