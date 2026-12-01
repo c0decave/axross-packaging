@@ -1,18 +1,772 @@
+diff --git a/INSTALL.md b/INSTALL.md
+index c578aa90..5ff95361 100644
+--- a/INSTALL.md
++++ b/INSTALL.md
+@@ -58,12 +58,70 @@ Base install pulls only what the always-available protocols need:
+ | Package         | Version  | Purpose                                        |
+ |-----------------|----------|------------------------------------------------|
+ | PyQt6           | ≥ 6.6    | GUI framework                                  |
+-| paramiko        | ≥ 3.4    | SSH / SFTP / SCP                               |
++| paramiko        | ≥ 3.5    | SSH / SFTP / SCP                               |
+ | PySocks         | ≥ 1.7    | SOCKS4 / SOCKS5 proxy                          |
+ | keyring         | ≥ 25.0   | OS secret store for passwords                  |
++| Pillow          | ≥ 11.1   | image previews and thumbnails                  |
++| Pygments        | ≥ 2.18   | syntax highlighting in the editor              |
++| cryptography    | ≥ 43.0   | encrypted overlay, certificates                |
++| watchdog        | ≥ 6.0    | local panes see changes at once                |
+ 
+ FTP, Telnet, IMAP use only the Python standard library — no extra deps.
+ 
++## Linux distributions (the system's Python libraries)
++
++axross installs and runs with the Python libraries of Debian 13 (trixie) and Fedora 44 and 45, so that a
++distribution can package it. The floors in `pyproject.toml` are the oldest releases it is tested with, not
++what pip should pick (see [Security floors](#security-floors)). Nothing comes from PyPI:
++
++```bash
++# Debian 13
++sudo apt install python3 python3-pip python3-setuptools python3-wheel \
++    python3-pyqt6 python3-pyqt6.qtsvg python3-pyqt6.qtmultimedia python3-pyqt6.qtpdf qt6-svg-plugins \
++    python3-paramiko python3-socks python3-keyring python3-pil python3-pygments \
++    python3-cryptography python3-watchdog
++# Fedora 44 / 45
++sudo dnf install python3 python3-pip python3-setuptools python3-wheel python3-pyqt6 \
++    python3-paramiko python3-pysocks python3-keyring python3-pillow python3-pygments \
++    python3-cryptography python3-watchdog
++
++# axross itself, from the source tree or an sdist: no dependencies, the system's build tools
++sudo python3 -m pip install --no-deps --no-build-isolation --no-index --break-system-packages .
++```
++
++A distribution package of axross does the same in its build and installs
++`packaging/linux/` (desktop entry, AppStream metadata, icon) and an empty file
++`/etc/axross/no-update-check` (axross-markdown: `/etc/axross-markdown/no-update-check`): the package
++manager updates the program, so axross does not ask GitHub at start (Help > Check for Updates still
++asks and says so). A missing optional library is then named with the distribution's package
++(`sudo apt install python3-boto3`), not with pip, which cannot add to a system Python.
++
++`tools/distro-test.sh` does all of this in a fresh Debian or Fedora container and runs a part of the
++test suite and a headless smoke test on it (`--profile core` with nothing but the libraries above,
++`--profile full` with every optional module the distribution has); the `distro-native` workflow of
++c0decave/axross-packaging runs it on Debian 13 and Fedora 44 and 45.
++
++Optional features whose libraries these systems do not package are off, with a message that names
++the library. SMB (smbprotocol), Azure (azure-storage-blob, azure-storage-file-share), ADB (adb-shell),
++TFTP (tftpy) and SNMP (pysnmp 7) are packaged by Fedora only; MAC vendors (manuf), WHOIS (ipwhois), the
++Bluetooth stick without BlueZ (bumble), file analysis (sift), Matrix end-to-end encryption (vodozemac)
++and the voice packages (faster-whisper, ctranslate2; Fedora 45 has piper-tts 1.4, the extra asks for
++1.8) by neither. 7z archives need py7zr 1.0 (Debian 13 has 0.22, which axross names and does not use; Fedora has none); PDF metadata removal needs pypdf 5.0 (Fedora 44 has 4.2). zstd archives need Python 3.14 (Fedora) or backports.zstd (not packaged; Debian 13 has
++Python 3.13); OMEMO needs omemo 2.x (Debian 13 has 1.2).
++
++PyQt6 6.12 ships no QtPdf (Riverbank's separate `PyQt6-Pdf` has it; Debian's `python3-pyqt6.qtpdf`
++too): without it a PDF opens in the generic viewer and the message names the package.
++
++### Security floors
++
++A version number says little about a distribution's library: Debian's `python3-pil 11.1.0-5+deb13u3`
++carries fixes of a newer Pillow. So `pyproject.toml` asks for what the distributions ship, and the
++first releases without the advisories known for pip installs are in `core/dep_floors.py`
++(`ADVISORY_FLOORS`): a pip install with an older library gets a line in the log at start, nothing is
++said about a distribution's own libraries. The one-file builds lock the newer releases
++(`build/requirements-bundle.in`); `python -m core.dep_floors` prints the table for an installation
++and `python -m security.dep_floor_audit` asks OSV whether the advisory floors are clean.
++
+ ## Optional protocol extras
+ 
+ Install just the ones you need. Unavailable backends appear greyed out
 diff --git a/MANIFEST.in b/MANIFEST.in
-index 6462846..3cf7ae3 100644
+index 64628466..73057e7f 100644
 --- a/MANIFEST.in
 +++ b/MANIFEST.in
-@@ -73,3 +73,5 @@ recursive-include resources/credits *.json
+@@ -73,3 +73,7 @@ recursive-include resources/credits *.json
  recursive-include resources/i18n *.json
  recursive-include resources/chat_servers *.json
  recursive-include resources/tours *.json
 +# Linux distribution packaging: menu entry and AppStream data (sources of the distros' packages).
 +include packaging/linux/*.desktop packaging/linux/*.metainfo.xml packaging/linux/*.svg
++# The test of the distribution packages: the system's Python libraries only (tools/distro-test.sh).
++include tools/distro-test.sh tools/distro_check.py tools/distro-tests.txt
+diff --git a/build/requirements-bundle.in b/build/requirements-bundle.in
+index c15599b1..240fd9b9 100644
+--- a/build/requirements-bundle.in
++++ b/build/requirements-bundle.in
+@@ -19,8 +19,13 @@
+ # Qt 6.11.2 fixes the SVG, QXmlStreamReader and QDom advisories 6.10.2 is
+ # subject to (wiki.qt.io/List_of_known_vulnerabilities_in_Qt_products);
+ # axross renders SVG thumbnails of untrusted files.
+-# <6.12 as in pyproject: 6.12 dropped QtPdf from PyQt6 / PyQt6-Qt6, so a
+-# refresh of the lock would otherwise ship bundles without the PDF viewer.
++# <6.12 (pyproject.toml has no cap, so that a distribution can package axross
++# against its own PyQt6; the PDF viewer is optional there): 6.12 dropped QtPdf
++# from PyQt6 / PyQt6-Qt6, so a refresh of the lock would otherwise ship
++# bundles without the PDF viewer.
++# The floors in this file are the advisory floors of core/dep_floors.py for the
++# libraries it names (tests/test_dep_floors.py), higher than the functional
++# floors of pyproject.toml.
+ PyQt6>=6.11.0,<6.12
+ PyQt6-Qt6>=6.11.2,<6.12
+ PyQt6_sip>=13.11
+diff --git a/core/archive.py b/core/archive.py
+index 8f3bda1b..43080cc8 100644
+--- a/core/archive.py
++++ b/core/archive.py
+@@ -50,11 +50,13 @@ from __future__ import annotations
+ 
+ import contextlib
+ import contextvars
++import importlib.metadata
+ import importlib.util
+ import io
+ import logging
+ import os
+ import posixpath
++import re
+ import shutil
+ import stat
+ import sys
+@@ -80,7 +82,27 @@ def _installed(name: str) -> bool:
+ # Cryptodome, cffi and pycparser - about 70 % of this module's import time,
+ # paid on the GUI thread at the first double-click on any file and the
+ # first Find Files (core.file_search imports this module).
+-SEVEN_Z_AVAILABLE = _installed("py7zr")
++#: What the 7z code asks of py7zr: FileInfo.is_file and .is_symlink, which py7zr has since 1.0 (0.22, the
++#: release of Debian 13, lists neither: a symlink entry would pass as "no symlink"). An older py7zr is
++#: treated as not there, with a message that names its version.
++MIN_PY7ZR = (1, 0)
++
++
++def py7zr_problem() -> str:
++    """"" when a py7zr this code can use is installed, else the sentence that says what is wrong."""
++    if not _installed("py7zr"):
++        return "requires py7zr — install with: pip install py7zr"
++    try:
++        version = importlib.metadata.version("py7zr")
++    except Exception:  # noqa: BLE001 - metadata missing or broken: ask py7zr itself when it is used
++        return ""
++    numbers = tuple(int(n) for n in re.findall(r"\d+", version)[:2])
++    if numbers and numbers < MIN_PY7ZR:
++        return f"needs py7zr {'.'.join(map(str, MIN_PY7ZR))} or newer (installed: {version})"
++    return ""
++
++
++SEVEN_Z_AVAILABLE = not py7zr_problem()
+ py7zr = None  # the module once _seven_zip() has imported it
+ 
+ 
+@@ -182,6 +204,9 @@ def _seven_zip(what: str):
+                 f"{what} requires py7zr — install with: pip install py7zr",
+             ) from exc
+         py7zr = module
++    if py7zr_problem():     # (a py7zr from before 1.0: its listing carries no symlink flag)
++        SEVEN_Z_AVAILABLE = False
++        raise UnsafeArchive(f"{what} {py7zr_problem()}")
+     return py7zr
+ 
+ 
+@@ -1658,9 +1683,7 @@ def _extract_7z(
+     only after every path has passed the zip-slip check."""
+     sink = sink or _Sink(target)
+     if not SEVEN_Z_AVAILABLE:
+-        raise UnsafeArchive(
+-            "7z extraction requires py7zr — install with: pip install py7zr",
+-        )
++        raise UnsafeArchive(f"7z extraction {py7zr_problem() or 'is not available'}")
+     seven_zip = _seven_zip("7z extraction")
+     with seven_zip.SevenZipFile(archive_path, mode="r", password=_PASSWORD.get()) as sz:
+         # py7zr.list() returns FileInfo objects with uncompressed
+@@ -2376,9 +2399,7 @@ def _check_7z_count(sz, cap: int) -> None:
+ @_password_refusal
+ def _list_7z(p: str) -> list[ArchiveEntry]:
+     if not SEVEN_Z_AVAILABLE:
+-        raise UnsafeArchive(
+-            "7z listing requires py7zr — install with: pip install py7zr",
+-        )
++        raise UnsafeArchive(f"7z listing {py7zr_problem() or 'is not available'}")
+     seven_zip = _seven_zip("7z listing")
+     out: list[ArchiveEntry] = []
+     with seven_zip.SevenZipFile(p, mode="r", password=_PASSWORD.get()) as sz:
+diff --git a/core/backend_registry.py b/core/backend_registry.py
+index bd041288..8cb38ac5 100644
+--- a/core/backend_registry.py
++++ b/core/backend_registry.py
+@@ -544,7 +544,13 @@ def load_backend_class(protocol_id: str):
+         raise ValueError(f"Unknown protocol: {protocol_id}")
+     if not info.available:
+         if info.required_extra:
+-            hint = f"Install it with: pip install axross[{info.required_extra}]"
++            try:    # a distribution install names its packages (core.features.extra_hint), pip otherwise
++                from core import features
++
++                how = features.extra_hint(info.required_extra)
++            except ImportError:     # (a program that carries no core.features)
++                how = f"pip install axross[{info.required_extra}]"
++            hint = f"Install it with: {how}"
+         elif info.install_hint:
+             hint = f"It needs {info.install_hint}."
+         else:
+diff --git a/core/dep_floors.py b/core/dep_floors.py
+new file mode 100644
+index 00000000..ba835656
+--- /dev/null
++++ b/core/dep_floors.py
+@@ -0,0 +1,165 @@
++"""Which installed libraries are older than the releases axross's own builds ship.
++
++``pyproject.toml`` declares the *functional* floors: the oldest release of each
++dependency axross is tested with - the versions of Debian 13 and Fedora 44/45, so
++that a distribution can package axross against its own libraries. A floor there
++is not a security statement: a distribution fixes advisories inside the version
++it ships (Debian's ``python3-pil 11.1.0-5+deb13u3`` is not Pillow 11.1.0), and a
++version number cannot tell.
++
++What pip installs, though, should not be older than the first release without
++the advisories known when this was written. :data:`ADVISORY_FLOORS` holds those
++releases (they are the floors axross declared until 0.15.185, and the lock of the
++one-file builds, ``build/requirements-bundle.in``, still asks for them -
++``tests/test_dep_floors.py`` holds that). At start, :func:`log_findings` names an
++installed library below its advisory floor in the log, unless
++
++* a distribution package installed axross (:data:`core.self_update.DISTRIBUTION_MARKER`
++  exists) and the library comes from the distribution too (it lives under
++  ``/usr/lib``: the distribution backports fixes into it), or
++* axross runs as a one-file build (the bundle carries the locked releases).
++
++``python -m core.dep_floors`` prints the table for this installation.
++``python -m security.dep_floor_audit`` asks OSV whether these floors are free of
++advisories.
++"""
++
++from __future__ import annotations
++
++import logging
++import os
++import re
++import sys
++from dataclasses import dataclass
++from importlib import metadata
++
++log = logging.getLogger(__name__)
++
++#: Distribution name (PEP 503 normalised) -> the first release without the advisories known
++#: when the floor was set (the reasons are in the history of pyproject.toml).
++ADVISORY_FLOORS: dict[str, str] = {
++    "paramiko": "5.0",
++    "pillow": "13.0.0",
++    "pygments": "2.20.0",
++    "cryptography": "50.0.0",
++    "requests": "2.33.0",
++    "py7zr": "1.1.3",
++    "pymongo": "4.18.3",
++    "dulwich": "1.2.9",
++    "urllib3": "2.8.0",
++    "dnspython": "2.9.0",
++    "pypdf": "6.21.4",
++}
++
++#: Where a distribution's own Python packages live (apt: /usr/lib/python3/dist-packages, dnf:
++#: /usr/lib/python3.N/site-packages and /usr/lib64/...). /usr/local is pip's, not the distribution's.
++_SYSTEM_PREFIXES = ("/usr/lib/", "/usr/lib64/", "/usr/share/")
++_LOCAL_PREFIX = "/usr/local/"
++
++
++@dataclass(frozen=True)
++class Finding:
++    """One installed library older than its advisory floor."""
++
++    name: str
++    installed: str
++    floor: str
++
++    def describe(self) -> str:
++        return (f"{self.name} {self.installed} is older than {self.floor}, the first release without the "
++                f"security advisories known for it; update it (pip install -U {self.name})")
++
++
++def normalise(name: str) -> str:
++    """PEP 503 normalisation of a distribution name."""
++    return re.sub(r"[-_.]+", "-", name).lower()
++
++
++def version_tuple(version: str) -> tuple[int, ...]:
++    """The numeric release of *version* ("5.0.1rc1" -> (5, 0, 1)); ``()`` for text with none.
++
++    Pre-releases and local versions compare as their release: a floor is a release, and the
++    distributions' own suffixes ("43.0.0-3+deb13u1") are not part of what pip installs."""
++    version = re.sub(r"^\d+!", "", version.strip())
++    match = re.match(r"\d+(?:\.\d+)*", version)
++    return tuple(int(part) for part in match.group(0).split(".")) if match else ()
++
++
++def is_older(installed: str, floor: str) -> bool:
++    """True when *installed* is a lower release than *floor* (unreadable versions are not "older")."""
++    have, want = version_tuple(installed), version_tuple(floor)
++    if not have or not want:
++        return False
++    width = max(len(have), len(want))
++    return have + (0,) * (width - len(have)) < want + (0,) * (width - len(want))
++
++
++def _distribution_managed(dist: metadata.Distribution) -> bool:
++    """The library sits where the distribution's package manager puts its Python packages."""
++    try:
++        where = os.path.realpath(str(dist.locate_file("")))
++    except (OSError, ValueError, TypeError):
++        return False
++    where += "/"
++    return where.startswith(_SYSTEM_PREFIXES) and not where.startswith(_LOCAL_PREFIX)
++
++
++def findings(*, packaged: bool | None = None, floors: dict[str, str] | None = None,
++             get_dist=metadata.distribution) -> list[Finding]:
++    """The installed libraries below their advisory floor (*packaged*: axross is a distribution
++    package; None asks :func:`core.self_update.packaged_by_distribution`). Libraries that are not
++    installed are not findings: axross asks for them only when a feature needs them."""
++    if packaged is None:
++        from core import self_update
++
++        packaged = self_update.packaged_by_distribution()
++    out: list[Finding] = []
++    for name, floor in sorted((ADVISORY_FLOORS if floors is None else floors).items()):
++        try:
++            dist = get_dist(name)
++            installed = dist.version
++        except (metadata.PackageNotFoundError, ValueError, OSError):
++            continue
++        if not installed or not is_older(installed, floor):
++            continue
++        if packaged and _distribution_managed(dist):
++            continue            # the distribution fixes it inside the version it ships
++        out.append(Finding(name, installed, floor))
++    return out
++
++
++def log_findings(logger: logging.Logger | None = None) -> list[Finding]:
++    """Warn once per library in the log; never raises (a start must not fail on this)."""
++    if getattr(sys, "frozen", False):
++        return []               # a one-file build carries the locked releases
++    try:
++        found = findings()
++    except Exception:  # noqa: BLE001 - metadata of a broken installation
++        (logger or log).debug("dependency floors not checked", exc_info=True)
++        return []
++    for finding in found:
++        (logger or log).warning("%s", finding.describe())
++    return found
++
++
++def main() -> int:
++    """``python -m core.dep_floors``: the table for this installation (exit 1 when a library is below)."""
++    from core import self_update
++
++    packaged = self_update.packaged_by_distribution()
++    print("installed by a distribution package:", "yes" if packaged else "no")
++    found = {f.name: f for f in findings(packaged=packaged)}
++    for name, floor in sorted(ADVISORY_FLOORS.items()):
++        try:
++            dist = metadata.distribution(name)
++            installed = dist.version
++            source = "distribution" if _distribution_managed(dist) else "pip/other"
++        except metadata.PackageNotFoundError:
++            installed, source = "-", ""
++        flag = "BELOW" if name in found else ("not installed" if installed == "-" else "ok")
++        print(f"{name:14s} installed {installed:12s} advisory floor {floor:8s} {source:13s} {flag}")
++    return 1 if found else 0
++
++
++if __name__ == "__main__":  # pragma: no cover
++    raise SystemExit(main())
+diff --git a/core/distro_packages.py b/core/distro_packages.py
+new file mode 100644
+index 00000000..3eb369a0
+--- /dev/null
++++ b/core/distro_packages.py
+@@ -0,0 +1,132 @@
++"""The optional Python libraries as a Linux distribution packages them.
++
++A distribution package of axross cannot run ``pip install`` into the system's Python (PEP 668: the
++package manager owns it), so what a missing feature says to install - ``pip install axross[smb]`` for a
++pip install - is, for a distribution install (:func:`core.self_update.packaged_by_distribution`), the
++distribution's own package: ``sudo apt install python3-requests``. A library the distribution does not
++have says so and names the way that works anywhere: a virtual environment that sees the system's
++libraries (``python3 -m venv --system-site-packages``), where pip may add it.
++
++:data:`PACKAGES` is measured, not guessed: the package indexes of Debian 13 (trixie), Fedora 44 and
++Fedora 45 on 2026-11-30 (tools/distro-test.sh installs them). ``None`` is "not in that family's
++current releases". ``tests/test_distro_packages.py`` holds it to the extras of pyproject.toml.
++"""
++
++from __future__ import annotations
++
++import re
++import sys
++
++#: Distribution name of the library (PEP 503 normalised) -> (Debian package, Fedora package).
++PACKAGES: dict[str, tuple[str | None, str | None]] = {
++    "smbprotocol": (None, "python3-smbprotocol"),
++    "requests": ("python3-requests", "python3-requests"),
++    "defusedxml": ("python3-defusedxml", "python3-defusedxml"),
++    "boto3": ("python3-boto3", "python3-boto3"),
++    "azure-storage-blob": (None, "python3-azure-storage-blob"),
++    "azure-storage-file-share": (None, "python3-azure-storage-file-share"),
++    "msal": ("python3-msal", "python3-msal"),
++    "google-api-python-client": ("python3-googleapi", "python3-google-api-client"),
++    "google-auth-oauthlib": ("python3-google-auth-oauthlib", "python3-google-auth-oauthlib"),
++    "google-auth-httplib2": ("python3-google-auth-httplib2", "python3-google-auth-httplib2"),
++    "dropbox": ("python3-dropbox", "python3-dropbox"),
++    "fusepy": ("python3-fusepy", "python3-fusepy"),
++    "pywinrm": ("python3-winrm", "python3-winrm"),
++    "impacket": ("python3-impacket", "python3-impacket"),
++    "exchangelib": ("python3-exchangelib", None),
++    "adb-shell": (None, "python3-adb-shell"),
++    "libusb1": ("python3-usb1", "python3-libusb1"),
++    "py7zr": (None, None),                          # Debian 13 has 0.22: the 7z code needs 1.0, Fedora has none
++    "rarfile": ("python3-rarfile", "python3-rarfile"),
++    "backports-zstd": (None, None),                 # Python 3.14 has zstd itself
++    "tftpy": (None, "python3-tftpy"),
++    "psycopg": ("python3-psycopg", "python3-psycopg3"),
++    "redis": ("python3-redis", "python3-redis"),
++    "pymongo": ("python3-pymongo", "python3-pymongo"),
++    "dulwich": ("python3-dulwich", "python3-dulwich"),
++    "urllib3": ("python3-urllib3", "python3-urllib3"),
++    "dnspython": ("python3-dnspython", "python3-dns"),
++    "puremagic": ("python3-puremagic", "python3-puremagic"),
++    "chardet": ("python3-chardet", "python3-chardet"),
++    "pysnmp": (None, "python3-pysnmp"),             # Debian 13 has the old pysnmp4 (4.4), another API
++    "ldap3": ("python3-ldap3", "python3-ldap3"),
++    "manuf": (None, None),
++    "ipwhois": (None, None),
++    "ntplib": ("python3-ntplib", "python3-ntplib"),
++    "pypdf": ("python3-pypdf", "python3-pypdf"),
++    "sift-summarizer": (None, None),
++    "bumble": (None, None),
++    "numpy": ("python3-numpy", "python3-numpy"),
++    "matrix-nio": ("python3-matrix-nio", "python3-matrix-nio"),   # Fedora 45 has none
++    "vodozemac": (None, None),
++    "slixmpp": ("python3-slixmpp", "python3-slixmpp"),
++    "omemo": ("python3-omemo", "python3-omemo"),    # Debian 13 has 1.2, the chat extra asks for 2.1
++    "twomemo": ("python3-twomemo", "python3-twomemo"),
++    "piper-tts": (None, None),
++    "onnxruntime": ("python3-onnxruntime", "python3-onnxruntime"),
++    "faster-whisper": (None, None),
++    "ctranslate2": (None, None),
++}
++
++_FAMILY_INDEX = {"debian": 0, "fedora": 1}
++_INSTALL = {"debian": "sudo apt install {pkg}", "fedora": "sudo dnf install {pkg}"}
++_REQ_NAME = re.compile(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
++
++
++def requirement_name(requirement: str) -> str:
++    """The PEP 503 name of a requirement string ("psycopg[binary]>=3.1; python_version < '3.14'")."""
++    match = _REQ_NAME.match(requirement)
++    return re.sub(r"[-_.]+", "-", match.group(1)).lower() if match else ""
++
++
++def required_by(requirements, *, python: tuple[int, int] | None = None) -> list[str]:
++    """The library names of *requirements* that apply to this Python (a marker "python_version < '3.14'"
++    is understood; every other marker is taken as applying). adb-shell[usb] also needs libusb1, matrix-nio[e2e]
++    vodozemac."""
++    python = python or sys.version_info[:2]
++    names: list[str] = []
++    for req in requirements:
++        head, _, marker = req.partition(";")
++        match = re.search(r"python_version\s*<\s*['\"](\d+)\.(\d+)['\"]", marker)
++        if match and python >= (int(match.group(1)), int(match.group(2))):
++            continue
++        name = requirement_name(head)
++        if name and name not in names:
++            names.append(name)
++        # what an extra of the requirement brings that axross imports itself
++        for owner, extra, library in (("adb-shell", "[usb", "libusb1"), ("matrix-nio", "[e2e", "vodozemac")):
++            if name == owner and extra in head and library not in names:
++                names.append(library)
++    return names
++
++
++def plan(requirements, family: str, *, python: tuple[int, int] | None = None) -> tuple[list[str], list[str]]:
++    """``(packages, not_packaged)``: the packages of *family* that bring *requirements*, and the
++    libraries that family does not package."""
++    column = _FAMILY_INDEX[family]
++    packages: list[str] = []
++    missing: list[str] = []
++    for name in required_by(requirements, python=python):
++        package = PACKAGES.get(name, (None, None))[column]
++        if package:
++            if package not in packages:
++                packages.append(package)
++        else:
++            missing.append(name)
++    return packages, missing
++
++
++def how_to_get(requirements, family: str, *, python: tuple[int, int] | None = None) -> str:
++    """One line for a distribution install: the package command, and what the family does not have.
++    "" for a family this module does not know (the caller keeps its pip text)."""
++    if family not in _FAMILY_INDEX:
++        return ""
++    packages, missing = plan(requirements, family, python=python)
++    parts = []
++    if packages:
++        parts.append(_INSTALL[family].format(pkg=" ".join(packages)))
++    if missing:
++        parts.append(("not packaged by your distribution: " if packages else
++                      "your distribution has no package for ") + ", ".join(missing)
++                     + " (pip in a virtual environment: python3 -m venv --system-site-packages)")
++    return "; ".join(parts)
+diff --git a/core/features.py b/core/features.py
+index f5a009f1..bf2d3c2d 100644
+--- a/core/features.py
++++ b/core/features.py
+@@ -18,7 +18,9 @@ this module:
+ 
+ A pip feature is installed with this Python's pip into axross' own
+ environment (:func:`pip_command`), never in a frozen build: there the
+-answer is the axross-full download of the same release.
++answer is the axross-full download of the same release. Nor in a Linux
++distribution's package of axross, whose package manager owns the Python:
++there the answer is the distribution's packages (core.distro_packages).
+ """
+ 
+ from __future__ import annotations
+@@ -36,10 +38,10 @@ from core.i18n import tr
+ #: The pip extras of pyproject.toml without "all" (a test holds them equal).
+ EXTRAS: dict[str, tuple[str, ...]] = {
+     "smb": ("smbprotocol>=1.13",),
+-    "webdav": ("requests>=2.33.0", "defusedxml>=0.7"),
++    "webdav": ("requests>=2.32.3", "defusedxml>=0.7"),
+     "s3": ("boto3>=1.28",),
+     "azure": ("azure-storage-blob>=12.19", "azure-storage-file-share>=12.15"),
+-    "onedrive": ("msal>=1.26", "requests>=2.33.0"),
++    "onedrive": ("msal>=1.26", "requests>=2.32.3"),
+     "gdrive": ("google-api-python-client>=2.100", "google-auth-oauthlib>=1.1", "google-auth-httplib2>=0.2"),
+     "dropbox": ("dropbox>=12.0",),
+     "fuse": ("fusepy>=3.0",),
+@@ -51,17 +53,17 @@ EXTRAS: dict[str, tuple[str, ...]] = {
+     "tftp": ("tftpy>=0.8",),
+     "postgres": ("psycopg[binary]>=3.1",),
+     "redis": ("redis>=5.0",),
+-    "mongo": ("pymongo>=4.18.3",),
+-    "git": ("dulwich>=1.2.9", "urllib3>=2.8.0"),
+-    "dns": ("dnspython>=2.9.0",),
++    "mongo": ("pymongo>=4.10",),
++    "git": ("dulwich>=0.22.7", "urllib3>=2.3.0"),
++    "dns": ("dnspython>=2.7.0",),
+     "magic": ("puremagic>=1.20",),
+     "encoding": ("chardet>=5.2",),
+     "snmp": ("pysnmp>=6.2",),
+     "ldap": ("ldap3>=2.9",),
+     "mac": ("manuf>=1.1",),
+     "whois": ("ipwhois>=1.3",),
+-    "ntp": ("ntplib>=0.4",),
+-    "metadata": ("pypdf>=6.21.4",),
++    "ntp": ("ntplib>=0.3.3",),
++    "metadata": ("pypdf>=5.0.0",),
+     "sift": ("sift-summarizer>=0.1.86",),
+     "bluetooth-raw": ("bumble>=0.0.236",),
+     "media": ("numpy>=2.0",),
+@@ -303,7 +305,7 @@ def how_to_get(feature: Feature, *, family: str | None = None) -> str:
+             return tr("Download Model")
+         return tr("Download Model ({size} MB)").format(size=f"{model.size / 1e6:.0f}")
+     if feature.pip_extra:
+-        return f"pip install axross[{feature.pip_extra}]"
++        return extra_hint(feature.pip_extra, family=family)
+     tool = feature.tool
+     if tool is not None:
+         family = system_family() if family is None else family
+@@ -320,11 +322,36 @@ def is_frozen() -> bool:
+     return bool(getattr(sys, "frozen", False))
+ 
+ 
++def distribution_install() -> bool:
++    """axross was installed by a Linux distribution's package manager (core.self_update's marker): that
++    manager owns the system's Python, so a missing library is installed with it, not with pip."""
++    from core import self_update
++
++    return not is_frozen() and not in_virtualenv() and self_update.packaged_by_distribution()
++
++
++def extra_hint(extra: str, *, family: str | None = None) -> str:
++    """How to get the pip extra *extra*: ``pip install axross[extra]``, or - for a distribution install -
++    the distribution's packages for its libraries (core.distro_packages)."""
++    if distribution_install():
++        from core import distro_packages as DP
++
++        text = DP.how_to_get(EXTRAS.get(extra, ()), system_family() if family is None else family)
++        if text:
++            return text
++    return f"pip install axross[{extra}]"
++
++
+ def can_pip_install() -> tuple[bool, str]:
+     """Whether Install can run pip here, and why not."""
+     if is_frozen():
+         return False, ("This is a frozen axross build: pip cannot add to it. The axross-full "
+                        "build of the same release has every optional feature.")
++    if distribution_install():
++        return False, ("axross was installed by your distribution's package manager, which owns this "
++                       "Python: pip cannot add to it. Install the packages it names (apt, dnf), or run "
++                       "axross from a virtual environment that sees them "
++                       "(python3 -m venv --system-site-packages).")
+     # sys.path only, past the meta path: setuptools' distutils hack answers
+     # a lookup of "pip" by switching itself off for the process (so a later
+     # "import setuptools" in it fails on the standard library's distutils).
+diff --git a/core/git_fs_client.py b/core/git_fs_client.py
+index bf970037..1f47f7f2 100644
+--- a/core/git_fs_client.py
++++ b/core/git_fs_client.py
+@@ -304,6 +304,35 @@ def _without_credentials(url: str) -> str:
+     return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+ 
+ 
++_CONFIG_URL = re.compile(r"^(\s*url\s*=\s*)(.*?)(\s*)$", re.IGNORECASE)
++
++
++def _scrub_config_text(config_file: Path) -> bool:
++    """Take the credentials out of every ``url =`` line of the ``[remote ...]`` sections of a git config
++    file, as text. True when a line changed."""
++    with open(config_file, encoding="utf-8", errors="surrogateescape", newline="") as fh:
++        text = fh.read()                  # (newline="": a CRLF file stays a CRLF file)
++    out: list[str] = []
++    in_remote = changed = False
++    for line in text.splitlines(keepends=True):
++        stripped = line.strip()
++        if stripped.startswith("["):
++            in_remote = stripped.lower().startswith("[remote")
++        elif in_remote:
++            body = line.rstrip("\r\n")
++            match = _CONFIG_URL.match(body)
++            if match:
++                clean = _without_credentials(match.group(2))
++                if clean != match.group(2):
++                    line = match.group(1) + clean + match.group(3) + line[len(body):]
++                    changed = True
++        out.append(line)
++    if changed:
++        with open(config_file, "w", encoding="utf-8", errors="surrogateescape", newline="") as fh:
++            fh.write("".join(out))
++    return changed
++
++
+ def _make_cache_private(cache_dir: Path, repo=None) -> None:
+     """The cache folders 0700, and no credentials in the cache's config.
+ 
+@@ -337,6 +366,10 @@ def _make_cache_private(cache_dir: Path, repo=None) -> None:
+             config.write_to_path()
+             log.info("Git-FS: removed the credentials of a remote URL from %s", cache_dir)
+         config_file = cache_dir / "config"
++        # dulwich before 1.0 (Debian 13 has 0.22) adds a second "url" to a section that already has one
++        # instead of replacing it: whatever dulwich did, what stands in the file is checked.
++        if config_file.exists() and _scrub_config_text(config_file):
++            log.info("Git-FS: removed the credentials of a remote URL from %s (by text)", cache_dir)
+         if config_file.exists():
+             config_file.chmod(0o600)
+     except Exception as exc:  # noqa: BLE001 - a config dulwich cannot read stays as it is
+diff --git a/core/imap_client.py b/core/imap_client.py
+index 96267e94..55511e31 100644
+--- a/core/imap_client.py
++++ b/core/imap_client.py
+@@ -213,13 +213,22 @@ class _LiteralInSteps:
+         self.state = "LOGOUT"
+         raise ImapAnswerTooLarge(command, budget, seen)
+ 
++    def _axross_stream(self):
++        """The reply stream: Python 3.15 keeps it in ``_imaplib_file``, 3.14 in ``_file``, and both mark ``file`` as
++        unsupported (it warns, and is removed in 3.19); before 3.14 it is ``file``."""
++        for name in ("_imaplib_file", "_file"):
++            stream = getattr(self, name, None)
++            if stream is not None:
++                return stream
++        return self.file
++
+     def read(self, size):
+         if self._axross_used + size > self._axross_budget:
+             self._axross_over(self._axross_used + size)
+         buf = bytearray()
+         while len(buf) < size:
+             step = min(size - len(buf), _LITERAL_CHUNK)
+-            chunk = self.file.read(step)
++            chunk = self._axross_stream().read(step)
+             buf += chunk
+             if len(chunk) < step:
+                 break
+@@ -229,7 +238,7 @@ class _LiteralInSteps:
+     def readline(self):
+         left = self._axross_budget - self._axross_used
+         maxline = self._axross_maxline or imaplib._MAXLINE
+-        line = self.file.readline(min(maxline, left) + 1)
++        line = self._axross_stream().readline(min(maxline, left) + 1)
+         self._axross_used += len(line)
+         if self._axross_used > self._axross_budget:
+             self._axross_over(self._axross_used)
+diff --git a/core/log_areas.py b/core/log_areas.py
+index dfe17aaa..7c32dbba 100644
+--- a/core/log_areas.py
++++ b/core/log_areas.py
+@@ -173,7 +173,9 @@ AREAS: tuple[Area, ...] = (
+              "media_viewer", "image_viewer", "markdown_view", "markdown_viewer", "markdown_safe",
+              "markdown_html", "markdown_about", "markdown_theme_ui", "markdown_update_ui"),
+     )),
+-    Area("update", "Update and packs", (*_core("self_update", "packs", "units"), *_ui("update_ui", "packs_dialog"))),
++    Area("update", "Update and packs", (
++        *_core("self_update", "packs", "units", "dep_floors", "distro_packages"),
++        *_ui("update_ui", "packs_dialog"))),
+     Area("security", "Security / Credentials", (
+         *_core("credentials", "secure_storage", "security_mode", "sudo_password", "redaction",
+                "cred_attack", "safety_tarpit", "protected_places"),
 diff --git a/core/markdown_update.py b/core/markdown_update.py
-index bc620a1..016b829 100644
+index bc620a1b..92180bd9 100644
 --- a/core/markdown_update.py
 +++ b/core/markdown_update.py
-@@ -1069,11 +1069,17 @@ def seen_newer(current: str, path=None) -> str:
+@@ -9,7 +9,9 @@ Which file (:func:`detect_install`, :func:`asset_name` - the version in the
+ name: an older release's file can never stand for a newer one):
+ 
+ ====================  ==========================================================
+-pip, pipx, a source   never replaced: the notice says ``pip install -U axross-markdown``
++pip, pipx, a source   never replaced: the notice says ``pip install -U axross-markdown``;
++                      installed by a distribution package (/etc/axross-markdown/no-update-check
++                      exists): never replaced, the notice names the package manager
+ Linux binary          ``axross-markdown-X.Y.Z-linux-x86_64``
+ the AppImage          ``axross-markdown-X.Y.Z-x86_64.AppImage``, put in place of
+                       ``$APPIMAGE`` (the AppImage file itself, not the binary in it)
+@@ -214,7 +216,8 @@ def current_version() -> str:
+ 
+ @dataclass(frozen=True)
+ class Install:
+-    """How the running program was installed: *kind* "pip" (pip, pipx, a source tree), "binary", "appimage",
++    """How the running program was installed: *kind* "pip" (pip, pipx, a source tree), "distro" (a distribution
++    package: DISTRIBUTION_MARKER exists, its package manager updates it), "binary", "appimage",
+     "macapp" (not replaced in place) or "unsupported"; the *system* ("linux", "macos", "windows"), the
+     *program* (axross-markdown or axross-mdcat) and the *target* file an update replaces."""
+ 
+@@ -231,6 +234,8 @@ class Install:
+     def why_not(self) -> str:
+         if self.kind == "pip":
+             return f"installed with pip - to update it: {PIP_HINT}"
++        if self.kind == "distro":
++            return "installed by your distribution's package manager - it brings the new version (apt, dnf, ...)"
+         if self.kind == "macapp":
+             return f"the app is updated from the disk image of the release: {RELEASES_PAGE}/latest"
+         return self.why or "no release file for this system"
+@@ -246,7 +251,8 @@ def _system(platform: str) -> str:
+     return platform
+ 
+ 
+-def detect_install(*, frozen=None, executable=None, environ=None, platform=None, machine=None) -> Install:
++def detect_install(*, frozen=None, executable=None, environ=None, platform=None, machine=None,
++                   marker=None) -> Install:
+     """The Install of the running program."""
+     frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
+     environ = os.environ if environ is None else environ
+@@ -255,7 +261,7 @@ def detect_install(*, frozen=None, executable=None, environ=None, platform=None,
+     executable = Path(sys.executable if executable is None else executable)
+     program = TERMINAL_PROGRAM if executable.name.lower().startswith(TERMINAL_PROGRAM) else PROGRAM
+     if not frozen:
+-        return Install("pip", system, program)
++        return Install("distro" if packaged_by_distribution(marker) else "pip", system, program)
+     wanted = {"linux": ("x86_64", "amd64"), "windows": ("amd64", "x86_64"), "macos": ("arm64", "aarch64")}
+     if system not in wanted or machine not in wanted[system]:
+         return Install("unsupported", system, program, why=f"no release file for {system} {machine}")
+@@ -1069,11 +1075,26 @@ def seen_newer(current: str, path=None) -> str:
      return value if isinstance(value, str) and is_newer(value, current) else ""
  
  
@@ -21,21 +775,197 @@ index bc620a1..016b829 100644
 +DISTRIBUTION_MARKER = "/etc/axross-markdown/no-update-check"
 +
 +
-+def checks_allowed(environ=None, marker: str = DISTRIBUTION_MARKER) -> tuple[bool, str]:
++def packaged_by_distribution(marker: str | None = None) -> bool:
++    """True when a distribution package installed this program (its marker file exists)."""
++    marker = DISTRIBUTION_MARKER if marker is None else marker
++    try:
++        return os.path.exists(marker)
++    except (OSError, ValueError):
++        return False
++
++
++def checks_allowed(environ=None, marker: str | None = None) -> tuple[bool, str]:
      """Whether the checks at the start and every day may run (the environment's say)."""
      environ = os.environ if environ is None else environ
      if (environ.get(NO_CHECK_ENV) or "").strip().lower() in _TRUTHY:
          return False, f"{NO_CHECK_ENV} is set"
-+    if os.path.exists(marker):
-+        return False, f"installed by a distribution package ({marker})"
++    if not getattr(sys, "frozen", False) and packaged_by_distribution(marker):   # (a one-file program is not the package's)
++        return False, f"installed by a distribution package ({DISTRIBUTION_MARKER if marker is None else marker})"
      return True, ""
  
  
+diff --git a/core/metadata_formats.py b/core/metadata_formats.py
+index c1e0a62b..c4ac541a 100644
+--- a/core/metadata_formats.py
++++ b/core/metadata_formats.py
+@@ -1714,6 +1714,22 @@ def have_pypdf() -> bool:
+     return True
+ 
+ 
++def pypdf_cleaning_problem() -> str:
++    """"" when the installed pypdf can rewrite a PDF without its metadata, else why not: it needs a
++    settable ``PdfWriter.metadata`` and ``compress_identical_objects`` (pypdf 5.0; Fedora 44 ships 4.2,
++    which reads PDFs well and cannot do this)."""
++    try:
++        import pypdf
++        from pypdf import PdfWriter
++    except Exception:  # noqa: BLE001
++        return "pypdf is not installed"
++    if (getattr(getattr(PdfWriter, "metadata", None), "fset", None) is None
++            or not hasattr(PdfWriter, "compress_identical_objects")):
++        return (f"removing PDF metadata needs pypdf 5.0 or newer "
++                f"(installed: {getattr(pypdf, '__version__', 'unknown')})")
++    return ""
++
++
+ def have_qtpdf() -> bool:
+     try:
+         from PyQt6.QtPdf import QPdfDocument  # noqa: F401
+@@ -1926,6 +1942,9 @@ def pdf_clean(src: str, dst: str) -> None:
+     """Full rewrite without Info dictionary, XMP and PieceInfo (pypdf)."""
+     if not have_pypdf():
+         raise Unavailable("removing PDF metadata needs pypdf (pip install 'axross[metadata]')")
++    problem = pypdf_cleaning_problem()
++    if problem:
++        raise Unavailable(problem)
+     from pypdf import PdfReader, PdfWriter
+ 
+     try:
+@@ -2231,6 +2250,7 @@ __all__ = [
+     "pdf_clean",
+     "pdf_fields",
+     "pixels_equal",
++    "pypdf_cleaning_problem",
+     "run_bounded",
+     "sniff_image",
+ ]
+diff --git a/core/metadata_tools.py b/core/metadata_tools.py
+index c5282a32..e033610f 100644
+--- a/core/metadata_tools.py
++++ b/core/metadata_tools.py
+@@ -270,11 +270,13 @@ def capabilities() -> dict[str, Capability]:
+         OFFICE: Capability(OFFICE, True, True),
+     }
+     pypdf, qtpdf = MF.have_pypdf(), MF.have_qtpdf()
++    too_old = MF.pypdf_cleaning_problem() if pypdf else ""     # (a pypdf before 5.0 reads, never cleans)
+     caps[PDF] = Capability(
+         PDF,
+         pypdf or qtpdf,
+-        pypdf,
+-        "" if pypdf else (PYPDF_HINT if qtpdf else "reading PDF metadata needs pypdf or QtPdf"),
++        pypdf and not too_old,
++        too_old if too_old else (
++            "" if pypdf else (PYPDF_HINT if qtpdf else "reading PDF metadata needs pypdf or QtPdf")),
+     )
+     policy = current_policy()
+     for kind in (AUDIO, VIDEO):
+diff --git a/core/packer.py b/core/packer.py
+index 5a29bf49..3d25adf1 100644
+--- a/core/packer.py
++++ b/core/packer.py
+@@ -37,6 +37,7 @@ import atexit
+ import bz2
+ import errno
+ import gzip
++import importlib.util
+ import io
+ import logging
+ import lzma
+@@ -125,12 +126,23 @@ def zstd_decompress(data: bytes) -> bytes:
+     return mod[1].decompress(data)
+ 
+ 
+-def _have_py7zr() -> bool:
++def _installed(name: str) -> bool:
++    """Whether *name* can be imported - found, not imported (the Pack menu
++    asks for every right-click: importing py7zr pulled in Cryptodome,
++    cffi, brotli and multiprocessing on the GUI thread, half a second)."""
+     try:
+-        import py7zr  # noqa: F401
+-    except ImportError:
++        return importlib.util.find_spec(name) is not None
++    except (ImportError, ValueError):  # a broken install, or a parent that is no package
+         return False
+-    return True
++
++
++def _have_py7zr() -> bool:
++    """py7zr is installed and new enough for core.archive (1.0: the 7z code reads FileInfo.is_symlink)."""
++    if not _installed("py7zr"):
++        return False
++    from core import archive
++
++    return not archive.py7zr_problem()
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -152,6 +164,10 @@ class Format:
+                 "zstd needs Python 3.14 or backports.zstd (pip install 'axross[archive]')"
+             )
+         if self.fmt_id == "7z" and not _have_py7zr():
++            if _installed("py7zr"):
++                from core import archive
++
++                return False, f"7z {archive.py7zr_problem()}"
+             return False, "7z needs the py7zr package (pip install 'axross[archive]')"
+         return True, ""
+ 
 diff --git a/core/self_update.py b/core/self_update.py
-index 63f2838..558c94d 100644
+index 63f2838f..fa32a986 100644
 --- a/core/self_update.py
 +++ b/core/self_update.py
-@@ -1425,11 +1425,25 @@ def record_check(text: str, when: float | None = None) -> None:
+@@ -11,7 +11,10 @@ Which file (:func:`detect_install`):
+ 
+ =================  ==========================================================
+ Python install     pip or a source checkout: never replaced, the answer is
+-                   ``pip install -U axross``
++                   ``pip install -U axross``; installed by a distribution
++                   package (/etc/axross/no-update-check exists): never replaced,
++                   the package manager updates it, and the check at start
++                   stays off (:data:`DISTRIBUTION_MARKER`)
+ axross-full        Linux x86-64 one-file binary (asset ``axross-full``), macOS
+                    arm64 (``axross-full-macos-arm64``, from 0.15.179), Windows
+                    x64 (``axross-full-windows-x64.exe``, from 0.15.179)
+@@ -248,6 +251,9 @@ class Install:
+     machine: str = ""
+     #: the binary runs from inside axross.app (the macOS disk image)
+     app_bundle: bool = False
++    #: a Python install that a distribution package put there (DISTRIBUTION_MARKER exists):
++    #: the package manager updates it, never axross
++    distribution: bool = False
+ 
+     @property
+     def can_download(self) -> bool:
+@@ -265,6 +271,9 @@ class Install:
+     def why_not(self) -> str:
+         """Why the update cannot replace this axross ("" when it can)."""
+         if not self.frozen:
++            if self.distribution:
++                return ("This axross was installed by your distribution's package manager; "
++                        "it brings the new version (apt, dnf, ...), axross does not replace itself.")
+             return ("This axross runs from a Python installation (pip or a source checkout); "
+                     f"update it with: {PIP_HINT}")
+         if not self.flavor:
+@@ -366,7 +375,7 @@ def _variant_of(bundle_dir) -> str:
+ 
+ 
+ def detect_install(*, frozen=None, executable=None, bundle_dir=_UNSET, platform=None,
+-                   machine=None, environ=None) -> Install:
++                   machine=None, environ=None, marker=None) -> Install:
+     """This process's :class:`Install` (every argument is for tests). A
+     binary inside an AppImage (:func:`appimage_of`) is the AppImage file:
+     that is what an update replaces, with the AppImage asset of its flavour
+@@ -375,7 +384,8 @@ def detect_install(*, frozen=None, executable=None, bundle_dir=_UNSET, platform=
+     platform = platform or sys.platform
+     machine = (machine or _platform.machine() or "").lower()
+     if not frozen:
+-        return Install(False, platform=platform, machine=machine)
++        return Install(False, platform=platform, machine=machine,
++                       distribution=packaged_by_distribution(marker))
+     exe = Path(os.path.realpath(executable or sys.executable))
+     if bundle_dir is _UNSET:
+         bundle_dir = getattr(sys, "_MEIPASS", None)
+@@ -1425,11 +1435,26 @@ def record_check(text: str, when: float | None = None) -> None:
      })
  
  
@@ -45,26 +975,78 @@ index 63f2838..558c94d 100644
 +DISTRIBUTION_MARKER = "/etc/axross/no-update-check"
 +
 +
-+def packaged_by_distribution(marker: str = DISTRIBUTION_MARKER) -> bool:
++def packaged_by_distribution(marker: str | None = None) -> bool:
++    """True when a distribution package installed axross (its marker file exists)."""
 +    try:
-+        return os.path.exists(marker)
-+    except OSError:
++        return os.path.exists(DISTRIBUTION_MARKER if marker is None else marker)
++    except (OSError, ValueError):
 +        return False
 +
 +
-+def start_check_allowed(environ=None, marker: str = DISTRIBUTION_MARKER) -> tuple[bool, str]:
++def start_check_allowed(environ=None, marker: str | None = None) -> tuple[bool, str]:
      """Whether the check at start may run, and why not."""
      environ = os.environ if environ is None else environ
      if (environ.get(NO_CHECK_ENV) or "").strip().lower() in _TRUTHY:
          return False, f"{NO_CHECK_ENV} is set"
-+    if packaged_by_distribution(marker):
-+        return False, f"installed by a distribution package ({marker})"
++    if not getattr(sys, "frozen", False) and packaged_by_distribution(marker):   # (a bundle is not the package's)
++        return False, f"installed by a distribution package ({DISTRIBUTION_MARKER if marker is None else marker})"
      if not check_at_start():
          return False, "switched off in Settings > Updates"
      from core.security_mode import is_paranoid
+diff --git a/docs/PACKAGING.md b/docs/PACKAGING.md
+index 0615f946..ab1d9ad4 100644
+--- a/docs/PACKAGING.md
++++ b/docs/PACKAGING.md
+@@ -44,6 +44,29 @@ flow](#release-flow) below is the order in which a release is made; the
+ [Self-update](#self-update-what-a-release-must-carry) section lists what
+ it must carry for installed binaries to update.
+ 
++## Distribution packages (Debian, Fedora)
++
++A package for apt or dnf is built from the sdist against the **system's** Python libraries; nothing is bundled
++(distributions refuse a venv inside a package). What a packager needs, all in the sdist:
++
++- `pyproject.toml` declares the *oldest tested* floors, which Debian 13 and Fedora 44/45 meet
++  (paramiko 3.5, Pillow 11.1, cryptography 43, Pygments 2.18, PyQt6 without a cap, `setuptools>=78.1.1`
++  to build). The releases without the advisories known for pip installs are `core/dep_floors.py`
++  (`ADVISORY_FLOORS`): a pip install below them gets a line in the log, a distribution's own libraries
++  never do - it fixes advisories inside the version it ships. `build/requirements-bundle.in` keeps the
++  advisory floors, so the one-file builds are unchanged.
++- `pip install --no-deps --no-build-isolation .`; the dependency packages are the table in
++  [INSTALL.md](../INSTALL.md#linux-distributions-the-systems-python-libraries). Optional features whose
++  libraries a distribution lacks are off and say which package they need.
++- `packaging/linux/`: `io.github.c0decave.axross.desktop`, `.metainfo.xml` (bump the `<release>` entry
++  and the screenshot tags for a release) and `.svg`.
++- An empty `/etc/axross/no-update-check` (a config file of the package; axross-markdown:
++  `/etc/axross-markdown/no-update-check`): the check at start stays off and the update window sends the
++  user to the package manager (`core.self_update.DISTRIBUTION_MARKER`).
++- `tools/distro-test.sh` does the install and a test run in a fresh Debian or Fedora container (apt/dnf only,
++  `--profile core` or `full`); the `distro-native` workflow of c0decave/axross-packaging runs it on
++  Debian 13 and Fedora 44/45. Which tests it runs: `tools/distro-tests.txt`.
++
+ ## PyPI package
+ 
+ The PyPI artifact is the normal Python distribution: an sdist plus a
+diff --git a/main.py b/main.py
+index 78776362..ee536b23 100644
+--- a/main.py
++++ b/main.py
+@@ -538,6 +538,12 @@ def _add_mode_arguments(parser: argparse.ArgumentParser) -> None:
+ def _run(args) -> int:
+     setup_logging(args.debug, args.verbose)
+     log = logging.getLogger("axross")
++    # A pip install with a library older than the release axross's own builds ship (pyproject.toml
++    # declares the lower, functional floors that distribution packages are built against): the
++    # log says so. Nothing for a distribution's own libraries, nor for a one-file build.
++    from core import dep_floors
++
++    dep_floors.log_findings(logging.getLogger("core.dep_floors"))
+     crash_log = enable_crash_traces()
+     if crash_log is not None:
+         log.info("Crash traces go to %s", crash_log)
 diff --git a/packaging/linux/io.github.c0decave.axross.desktop b/packaging/linux/io.github.c0decave.axross.desktop
 new file mode 100644
-index 0000000..f6f7f70
+index 00000000..f6f7f70d
 --- /dev/null
 +++ b/packaging/linux/io.github.c0decave.axross.desktop
 @@ -0,0 +1,12 @@
@@ -82,7 +1064,7 @@ index 0000000..f6f7f70
 +Keywords=sftp;scp;ftp;smb;webdav;s3;rsync;nfs;adb;mtp;mcp;files;
 diff --git a/packaging/linux/io.github.c0decave.axross.metainfo.xml b/packaging/linux/io.github.c0decave.axross.metainfo.xml
 new file mode 100644
-index 0000000..842828b
+index 00000000..842828b6
 --- /dev/null
 +++ b/packaging/linux/io.github.c0decave.axross.metainfo.xml
 @@ -0,0 +1,73 @@
@@ -161,7 +1143,7 @@ index 0000000..842828b
 +</component>
 diff --git a/packaging/linux/io.github.c0decave.axross.svg b/packaging/linux/io.github.c0decave.axross.svg
 new file mode 100644
-index 0000000..e2e7b24
+index 00000000..e2e7b242
 --- /dev/null
 +++ b/packaging/linux/io.github.c0decave.axross.svg
 @@ -0,0 +1,35 @@
@@ -200,11 +1182,1480 @@ index 0000000..e2e7b24
 +  <text x="48" y="92" text-anchor="middle"
 +        font-family="ui-monospace, monospace" font-size="8" fill="#94A3B8" letter-spacing="2">AXROSS</text>
 +</svg>
+diff --git a/pyproject.toml b/pyproject.toml
+index 1277c006..d27aabfa 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,12 @@
+ [build-system]
+-requires = ["setuptools>=84.1.0", "wheel>=0.46.2"]
++# Oldest tools that build axross (setuptools 77 reads the SPDX licence
++# fields; 78.1.1 is Debian 13's, with its path-traversal fix; Fedora 44/45 and
++# Debian 13 ship wheel 0.45 / 0.46): a distribution builds against its own.
++# The releases of axross are built with the newer, hash-locked tools of
++# build/requirements-dist-tools.txt (setuptools 84.1.0 and wheel 0.46.2 clear
++# the advisories known for the older ones), and dev-requirements.txt asks for
++# those too (tests/test_pypi_packaging.py).
++requires = ["setuptools>=78.1.1", "wheel>=0.45"]
+ build-backend = "setuptools.build_meta"
+ 
+ [project]
+@@ -40,32 +47,40 @@ classifiers = [
+     "Topic :: System :: Filesystems",
+     "Topic :: Utilities",
+ ]
+-# Floors are security boundaries, not style: ``>=X`` tells a consumer's
+-# resolver that X is acceptable, so any advisory fixed after X stays
+-# reachable for anyone with a pinned lockfile, an old index mirror, or a
+-# co-dependency that drags the resolution downwards. Every floor below
+-# is at or above the highest known fix for that distribution.
+-# Verify with: python -m security.dep_floor_audit
++# Floors are the oldest releases axross is tested with, so that a Linux
++# distribution can package it against its own libraries (Debian 13 and
++# Fedora 44/45 ship these or newer; tools/distro-test.sh runs the tests on
++# them). They are not security statements: a distribution fixes advisories
++# inside the version it ships (Debian's python3-pil 11.1.0-5+deb13u3 is
++# not Pillow 11.1.0). The releases that are free of the advisories known
++# for pip installs are core/dep_floors.py's ADVISORY_FLOORS: an older
++# library is named in the log at start (not for a distribution's own
++# libraries), the one-file builds lock the newer ones
++# (build/requirements-bundle.in, tests/test_dep_floors.py holds that), and
++# ``python -m security.dep_floor_audit`` asks OSV about them.
+ dependencies = [
+-    # <6.12: PyQt6 6.12's wheels carry no QtPdf any more (the PDF viewer);
+-    # Riverbank ships it as the separate PyQt6-Pdf, first released on
+-    # 2026-11-02. The cap goes once the bundle lock moves to 6.12 together
+-    # with PyQt6-Pdf.
+-    "PyQt6>=6.6,<6.12",
+-    "paramiko>=5.0,<6.0",
++    # No upper bound: PyQt6 6.12's wheels carry no QtPdf (the PDF viewer);
++    # Riverbank ships it as the separate PyQt6-Pdf. The PDF viewer is
++    # optional - without QtPdf the file gets the generic viewer and the
++    # message names PyQt6-Pdf (core/media_load.py). The one-file builds
++    # stay below 6.12 (build/requirements-bundle.in) until their lock moves
++    # to 6.12 together with PyQt6-Pdf. 6.6 is the oldest release that has
++    # everything axross uses of Qt; Debian 13 ships 6.9, Fedora 6.11.
++    "PyQt6>=6.6",
++    # 3.5: Debian 13 and Fedora 44. 5.0 (the floor until 0.15.185) is the
++    # advisory floor for pip installs (core/dep_floors.py).
++    "paramiko>=3.5,<6.0",
+     "PySocks>=1.7",
+     "keyring>=25.0",
+-    # 41 advisories affect 12.3.0; 13.0.0 is the first release free of
+-    # them. It needs Python >= 3.11 - and 3.10 reached its end of life on
+-    # 2026-10-01 (no security fixes of its own any more), so axross needs
+-    # 3.11 too. The bundles pin it as well (build/requirements-bundle.txt).
+-    "Pillow>=13.0.0",
++    # 11.1: Debian 13's. 13.0.0 (core/dep_floors.py) is the first release free
++    # of the 41 advisories that affect 12.3.0; the one-file builds lock it.
++    "Pillow>=11.1",
+     # Syntax highlighting in the text editor (ui/code_editor.py imports it
+-    # unguarded). 2.20.0 is the lowest release free of known advisories.
+-    "Pygments>=2.20.0",
++    # unguarded). 2.18: Debian 13.
++    "Pygments>=2.18",
+     # The encrypted overlay and certificate inspection import it directly;
+-    # paramiko only asks for >=3.3. 50.0.0 clears the known advisories.
+-    "cryptography>=50.0.0",
++    # paramiko only asks for >=3.3. 43.0: Debian 13.
++    "cryptography>=43.0",
+     # Local panes see changes at once (inotify / FSEvents /
+     # ReadDirectoryChangesW) instead of listing the folder every 2 s
+     # (core/watch.py). 6.0.0: no known advisories.
+@@ -83,10 +98,10 @@ Documentation = "https://github.com/c0decave/axross#readme"
+ 
+ [project.optional-dependencies]
+ smb = ["smbprotocol>=1.13"]
+-webdav = ["requests>=2.33.0", "defusedxml>=0.7"]
++webdav = ["requests>=2.32.3", "defusedxml>=0.7"]
+ s3 = ["boto3>=1.28"]
+ azure = ["azure-storage-blob>=12.19", "azure-storage-file-share>=12.15"]
+-onedrive = ["msal>=1.26", "requests>=2.33.0"]
++onedrive = ["msal>=1.26", "requests>=2.32.3"]
+ gdrive = ["google-api-python-client>=2.100", "google-auth-oauthlib>=1.1", "google-auth-httplib2>=0.2"]
+ dropbox = ["dropbox>=12.0"]
+ fuse = ["fusepy>=3.0"]
+@@ -94,17 +109,19 @@ winrm = ["pywinrm>=0.4"]
+ wmi = ["impacket>=0.11"]
+ exchange = ["exchangelib>=5.0"]
+ adb = ["adb-shell[usb]>=0.4"]
++# py7zr: the 7z code needs 1.0 (FileInfo.is_symlink; core/archive.py names an older one and turns 7z off);
++# 1.1.3 is the first release free of 8 advisories. Debian 13 has 0.22, Fedora none.
+ archive = ["py7zr>=1.1.3", "rarfile>=4.0", "backports.zstd>=1.0; python_version < '3.14'"]
+ tftp = ["tftpy>=0.8"]
+ postgres = ["psycopg[binary]>=3.1"]
+ redis = ["redis>=5.0"]
+-# 4.18.3: the C BSON decoder no longer over-reads a truncated Regex element
+-# (GHSA-98qm-wvgf-w4cf); axross decodes what a server sends.
+-mongo = ["pymongo>=4.18.3"]
++# 4.18.3 (core/dep_floors.py): the C BSON decoder no longer over-reads a truncated
++# Regex element (GHSA-98qm-wvgf-w4cf); axross decodes what a server sends.
++mongo = ["pymongo>=4.10"]
+ # urllib3: core/proxy.py builds the proxied pool manager dulwich talks through.
+-git = ["dulwich>=1.2.9", "urllib3>=2.8.0"]
+-# 2.9.0: no CPU exhaustion on a crafted compressed name (GHSA-45c3-73f7-pv4m).
+-dns = ["dnspython>=2.9.0"]
++git = ["dulwich>=0.22.7", "urllib3>=2.3.0"]
++# 2.9.0 (core/dep_floors.py): no CPU exhaustion on a crafted compressed name (GHSA-45c3-73f7-pv4m).
++dns = ["dnspython>=2.7.0"]
+ magic = ["puremagic>=1.20"]
+ encoding = ["chardet>=5.2"]
+ snmp = ["pysnmp>=6.2"]
+@@ -115,13 +132,14 @@ mac = ["manuf>=1.1"]
+ # the operating system while axross uses it.
+ bluetooth-raw = ["bumble>=0.0.236"]
+ whois = ["ipwhois>=1.3"]
+-ntp = ["ntplib>=0.4"]
++ntp = ["ntplib>=0.3.3"]
+ # Removing PDF metadata (Info dictionary + XMP, full rewrite). Reading works
+ # without it through QtPdf. Not mutagen: GPL-2.0+ would bind the binary.
+-# 6.21.4 fixes the parser advisories of 6.21.2 and 6.21.3
++# 6.21.4 (core/dep_floors.py) fixes the parser advisories of 6.21.2 and 6.21.3
+ # (GHSA-5849-834g-hvw5, GHSA-mfr5-77xh-9j7h, GHSA-cggf-277g-3q54 and four
+-# fixed in 6.21.3); axross opens untrusted PDFs with it.
+-metadata = ["pypdf>=6.21.4"]
++# fixed in 6.21.3); axross opens untrusted PDFs with it. 5.0 is the first release whose writer
++# can drop the Info dictionary (core.metadata_formats names an older one; Fedora 44 has 4.2).
++metadata = ["pypdf>=5.0.0"]
+ # File analysis (Analysis dock), an opt-in extra: not part of "all".
+ sift = ["sift-summarizer>=0.1.86"]
+ # Media Player extension: equalizer and spectrum (playback works without).
+@@ -141,7 +159,7 @@ all = [
+     "azure-storage-blob>=12.19",
+     "azure-storage-file-share>=12.15",
+     "msal>=1.26",
+-    "requests>=2.33.0",
++    "requests>=2.32.3",
+     "google-api-python-client>=2.100",
+     "google-auth-oauthlib>=1.1",
+     "google-auth-httplib2>=0.2",
+@@ -152,18 +170,18 @@ all = [
+     "tftpy>=0.8",
+     "psycopg[binary]>=3.1",
+     "redis>=5.0",
+-    "pymongo>=4.18.3",
+-    "dulwich>=1.2.9",
+-    "urllib3>=2.8.0",
+-    "dnspython>=2.9.0",
++    "pymongo>=4.10",
++    "dulwich>=0.22.7",
++    "urllib3>=2.3.0",
++    "dnspython>=2.7.0",
+     "puremagic>=1.20",
+     "chardet>=5.2",
+     "pysnmp>=6.2",
+     "ldap3>=2.9",
+     "manuf>=1.1",
+     "ipwhois>=1.3",
+-    "ntplib>=0.4",
+-    "pypdf>=6.21.4",
++    "ntplib>=0.3.3",
++    "pypdf>=5.0.0",
+ ]
+ 
+ [project.scripts]
+@@ -175,6 +193,7 @@ py-modules = ["main"]
+ packages = [
+     "axross",
+     "core",
++    "core.arcade",
+     "security",
+     "ui",
+     "models",
+diff --git a/security/dep_floor_audit.py b/security/dep_floor_audit.py
+index ade509a4..a27acf35 100644
+--- a/security/dep_floor_audit.py
++++ b/security/dep_floor_audit.py
+@@ -27,9 +27,18 @@ every pin there is checked against OSV - in one batch request - and any
+ advisory fails, malicious-package entries (``MAL-*``) included. A floor can
+ be clean while the pinned release is not, and the other way round.
+ 
++Which floors: pyproject.toml declares the *functional* floors (the oldest
++releases axross is tested with, so a distribution can package it against its
++own libraries). The floors that matter for what pip installs are the
++advisory floors of ``core.dep_floors.ADVISORY_FLOORS``: by default each
++declared floor is raised to its advisory floor before OSV is asked, so the
++audit answers "can a pip user get a vulnerable release from our metadata and
++our runtime check?". ``--declared`` audits the floors exactly as pyproject
++declares them (a distribution's patched versions are not what OSV knows).
++
+ Usage
+ -----
+-    python -m security.dep_floor_audit [--pyproject PATH] [--json]
++    python -m security.dep_floor_audit [--pyproject PATH] [--declared] [--json]
+     python -m security.dep_floor_audit --lock build/requirements-bundle.txt [--json]
+ 
+ Exit codes:
+@@ -134,6 +143,36 @@ def declared_requirements(project_metadata: dict) -> list[str]:
+     return list(dict.fromkeys(reqs))
+ 
+ 
++def with_advisory_floors(project_metadata: dict, floors: dict[str, str] | None = None) -> dict:
++    """A copy of the project metadata in which every requirement named in *floors* (default:
++    ``core.dep_floors.ADVISORY_FLOORS``) has at least that floor: ``paramiko>=3.5,<6.0`` becomes
++    ``paramiko>=5.0,<6.0``. A requirement without a lower bound gets one; one that already asks
++    for more keeps it."""
++    if floors is None:
++        from core.dep_floors import ADVISORY_FLOORS as floors  # noqa: N811
++
++    def raised(requirement: str) -> str:
++        name, floor = parse_requirement(requirement)
++        want = floors.get(name)
++        if want is None or (floor is not None and _version_key(floor) >= _version_key(want)):
++            return requirement
++        head, sep, marker = requirement.partition(";")
++        match = _LOWER_BOUND_RE.search(head)
++        if match:
++            head = head[:match.start(1)] + want + head[match.end(1):]
++        else:
++            head = head.rstrip() + f">={want}"
++        return head + sep + marker
++
++    out = dict(project_metadata)
++    out["dependencies"] = [raised(r) for r in project_metadata.get("dependencies", [])]
++    out["optional-dependencies"] = {
++        extra: [raised(r) for r in reqs]
++        for extra, reqs in project_metadata.get("optional-dependencies", {}).items()
++    }
++    return out
++
++
+ def _version_key(version: str) -> tuple:
+     """Sort key for PyPI versions, newest highest.
+ 
+@@ -384,6 +423,13 @@ def main(argv: list[str] | None = None) -> int:
+         help="path to pyproject.toml (default: repo root)",
+     )
+     parser.add_argument("--json", action="store_true", help="machine-readable output")
++    parser.add_argument(
++        "--declared",
++        action="store_true",
++        help="audit the floors exactly as pyproject.toml declares them (they are the functional "
++        "floors of distribution packages); the default raises each to its advisory floor "
++        "(core.dep_floors.ADVISORY_FLOORS) first",
++    )
+     parser.add_argument(
+         "--lock",
+         type=Path,
+@@ -401,7 +447,9 @@ def main(argv: list[str] | None = None) -> int:
+         return 2
+ 
+     try:
+-        findings = audit_floors(metadata)
++        # (osv_query looked up at call time, so that a test can replace the network call)
++        findings = audit_floors(metadata if args.declared else with_advisory_floors(metadata),
++                                query=lambda name, version: osv_query(name, version))
+     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+         print(f"floor audit could not complete: {exc}", file=sys.stderr)
+         return 2
+@@ -410,9 +458,10 @@ def main(argv: list[str] | None = None) -> int:
+         print(json.dumps([f.__dict__ for f in findings], indent=2))
+     elif not findings:
+         total = len(declared_requirements(metadata))
+-        print(f"OK — no known advisories against any declared floor ({total} requirements)")
++        what = "declared floor" if args.declared else "floor (declared, or advisory where that is higher)"
++        print(f"OK — no known advisories against any {what} ({total} requirements)")
+     else:
+-        print(f"{len(findings)} declared floor(s) admit a known-vulnerable release:\n")
++        print(f"{len(findings)} floor(s) admit a known-vulnerable release:\n")
+         for finding in findings:
+             print(f"  {finding.describe()}")
+     return 1 if findings else 0
+diff --git a/tests/metadata_testkit.py b/tests/metadata_testkit.py
+index eaf88827..4e197a25 100644
+--- a/tests/metadata_testkit.py
++++ b/tests/metadata_testkit.py
+@@ -567,3 +567,15 @@ def ffmpeg_make(path: Path, kind: str) -> Path:
+     if cover.exists():
+         cover.unlink()
+     return path
++
++
++def need_pypdf_cleaning() -> None:
++    """Skip a test that rewrites a PDF: it needs pypdf 5.0 or newer (Fedora 44 has 4.2, which reads PDFs only)."""
++    import pytest
++
++    pytest.importorskip("pypdf")
++    from core import metadata_formats as MF
++
++    problem = MF.pypdf_cleaning_problem()
++    if problem:
++        pytest.skip(problem)
+diff --git a/tests/test_archive_py7zr_version.py b/tests/test_archive_py7zr_version.py
+new file mode 100644
+index 00000000..409a24ce
+--- /dev/null
++++ b/tests/test_archive_py7zr_version.py
+@@ -0,0 +1,69 @@
++"""The 7z code needs py7zr 1.0: its listing carries is_file and is_symlink. Debian 13 ships py7zr 0.22, whose
++FileInfo has neither - a symlink entry would have passed the symlink refusal as "not a symlink". An older py7zr is
++treated as not installed, with a message that names its version."""
++
++from __future__ import annotations
++
++import importlib.metadata
++import sys
++from pathlib import Path
++
++import pytest
++
++sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
++
++from core import archive as A  # noqa: E402
++from core import packer as P  # noqa: E402
++
++
++@pytest.fixture
++def py7zr_is(monkeypatch):
++    def set_to(version, installed=True):
++        monkeypatch.setattr(A, "_installed", lambda name: installed if name == "py7zr" else True)
++        monkeypatch.setattr(P, "_installed", lambda name: installed if name == "py7zr" else True)
++
++        def fake(name):
++            if name != "py7zr" or version is None:
++                raise importlib.metadata.PackageNotFoundError(name)
++            return version
++
++        monkeypatch.setattr(importlib.metadata, "version", fake)
++
++    return set_to
++
++
++@pytest.mark.parametrize("version", ["1.0.0", "1.1.4", "2.0", "10.1.1", "1.0.0rc1"])
++def test_happy_py7zr_1_or_newer_is_usable(py7zr_is, version):
++    py7zr_is(version)
++    assert A.py7zr_problem() == ""
++    assert P._have_py7zr() is True
++
++
++@pytest.mark.parametrize("version", ["0.22.0", "0.9", "0.99.99"])
++def test_sad_an_older_py7zr_says_so_and_is_no_7z_support(py7zr_is, version, monkeypatch):
++    py7zr_is(version)
++    text = A.py7zr_problem()
++    assert text == f"needs py7zr 1.0 or newer (installed: {version})"
++    assert P._have_py7zr() is False
++    ok, why = P.FORMATS["7z"].available()
++    assert ok is False and why == f"7z {text}"
++    # listing and extracting refuse by name and version, never with "unsupported type"
++    monkeypatch.setattr(A, "SEVEN_Z_AVAILABLE", False)
++    with pytest.raises(A.UnsafeArchive, match=r"7z listing needs py7zr 1\.0 or newer \(installed: " + version):
++        A._list_7z.__wrapped__("/no/such.7z") if hasattr(A._list_7z, "__wrapped__") else A._list_7z("/no/such.7z")
++
++
++def test_edge_no_py7zr_and_unreadable_metadata(py7zr_is):
++    py7zr_is(None, installed=False)
++    assert "requires py7zr — install with: pip install py7zr" == A.py7zr_problem()
++    assert P._have_py7zr() is False and P.FORMATS["7z"].available()[1].startswith("7z needs the py7zr package")
++    # installed but no metadata (a source copy): not judged, py7zr itself decides when it is used
++    py7zr_is(None, installed=True)
++    assert A.py7zr_problem() == ""
++    py7zr_is("not a version", installed=True)
++    assert A.py7zr_problem() == ""
++
++
++def test_happy_the_installed_py7zr_is_judged_by_the_same_rule():
++    """Whatever this environment has: the flag and the problem text agree."""
++    assert A.SEVEN_Z_AVAILABLE == (A.py7zr_problem() == "")
+diff --git a/tests/test_archive_tar_declared_bytes.py b/tests/test_archive_tar_declared_bytes.py
+index d838b5e6..21e20fb8 100644
+--- a/tests/test_archive_tar_declared_bytes.py
++++ b/tests/test_archive_tar_declared_bytes.py
+@@ -121,7 +121,9 @@ def test_sad_a_huge_long_name_header_is_not_read_whole(tmp_path, monkeypatch):
+     path = tmp_path / "longname.tar.gz"
+     head = _header("././@LongLink", 64 * 2**20, kind=tarfile.GNUTYPE_LONGNAME)
+     path.write_bytes(gzip.compress(head + b"\0" * (64 * 2**20), 1))
+-    with pytest.raises(AR.UnsafeArchive):
++    # (newer CPython - 3.13.1x, 3.14, 3.15 - refuses such a header in tarfile itself, with a ReadError: either
++    # way nothing is read whole)
++    with pytest.raises((AR.UnsafeArchive, tarfile.ReadError)):
+         AR.list_archive(str(path))
+     assert max(reads) <= AR.MAX_TAR_READ
+ 
+diff --git a/tests/test_bundle_lock.py b/tests/test_bundle_lock.py
+index f2b79dc2..444f175a 100644
+--- a/tests/test_bundle_lock.py
++++ b/tests/test_bundle_lock.py
+@@ -191,12 +191,15 @@ def _cap(spec: str) -> str | None:
+ 
+ 
+ def test_sad_no_pyqt6_without_qtpdf_is_locked():
+-    """PyQt6 6.12 dropped QtPdf (now the separate PyQt6-Pdf): pyproject and the
+-    lock's input cap PyQt6 below 6.12 alike, so a refresh of the lock cannot
+-    ship bundles without the PDF viewer."""
++    """PyQt6 6.12 dropped QtPdf (now the separate PyQt6-Pdf): the lock's input
++    caps PyQt6 below 6.12, so a refresh of the lock cannot ship bundles without
++    the PDF viewer. pyproject.toml has no cap (a distribution may package axross
++    against its PyQt6 6.12, whose PDF viewer is optional: core.media_load names
++    PyQt6-Pdf), the one-file builds are what the lock decides."""
+     pyproject = {_requirement(s)[0]: _cap(s) for s in _pyproject_requirements()}
+     given = {_requirement(s)[0]: _cap(s) for s in _in_requirements()}
+-    assert pyproject["pyqt6"] == given["pyqt6"] == given["pyqt6-qt6"] == "6.12"
++    assert pyproject["pyqt6"] is None
++    assert given["pyqt6"] == given["pyqt6-qt6"] == "6.12"
+     for name in ("PyQt6", "PyQt6-Qt6"):
+         (pin,) = _pins(name)
+         assert not _ge(pin.version, "6.12"), pin
+diff --git a/tests/test_db_url_tls_parameters.py b/tests/test_db_url_tls_parameters.py
+index 24a49f56..0d7dbf32 100644
+--- a/tests/test_db_url_tls_parameters.py
++++ b/tests/test_db_url_tls_parameters.py
+@@ -113,9 +113,11 @@ def test_happy_mongo_tls_options_reach_the_driver(mongo):
+             host="",
+             port=0,
+         )
+-    kw = captured["kw"]
++    # (pymongo before 4.11 - Debian 13 has 4.10 - lower-cases the option names of parse_uri; MongoClient
++    # takes them in any case)
++    kw = {key.lower(): value for key, value in captured["kw"].items()}
+     assert kw["tls"] is True
+-    assert kw["authSource"] == "admin"
++    assert kw["authsource"] == "admin"
+     assert kw["host"] == "db.example.invalid" and kw["username"] == "alice"
+ 
+ 
+diff --git a/tests/test_declared_dependencies.py b/tests/test_declared_dependencies.py
+index 242c5a7e..34e3fc0b 100644
+--- a/tests/test_declared_dependencies.py
++++ b/tests/test_declared_dependencies.py
+@@ -11,6 +11,7 @@ from __future__ import annotations
+ 
+ import ast
+ import importlib.metadata as md
++import importlib.util
+ import re
+ import sys
+ import tomllib
+@@ -102,6 +103,8 @@ def test_sad_every_unguarded_import_is_declared():
+         for top, guarded in third_party_imports(path.read_text("utf-8")):
+             if guarded or _distributions(top) & (BASE | EXTRA):
+                 continue
++            if importlib.util.find_spec(top) is None:
++                continue        # not installed here (a system without the extra): its distribution cannot be looked up
+             undeclared.setdefault(top, []).append(str(path.relative_to(ROOT)))
+     assert undeclared == {}, undeclared
+ 
+diff --git a/tests/test_dep_floors.py b/tests/test_dep_floors.py
+new file mode 100644
+index 00000000..191bd99c
+--- /dev/null
++++ b/tests/test_dep_floors.py
+@@ -0,0 +1,245 @@
++"""core.dep_floors: pyproject's floors are the functional ones (what a distribution ships), the advisory
++floors are what pip installs should not go below - named in the log, never for a distribution's own libraries.
++
++Also the policy that ties the two together: the one-file builds' lock input keeps the advisory floors, and
++security.dep_floor_audit audits them.
++"""
++
++from __future__ import annotations
++
++import logging
++import re
++import sys
++import tomllib
++from importlib import metadata
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(ROOT))
++
++from core import dep_floors as DF  # noqa: E402
++from security import dep_floor_audit as AUDIT  # noqa: E402
++
++
++class FakeDist:
++    def __init__(self, version, where="/home/u/venv/lib/python3.13/site-packages"):
++        self.version = version
++        self._where = where
++
++    def locate_file(self, path):
++        return self._where
++
++
++def getter(**installed):
++    """A get_dist that knows *installed* (name -> FakeDist | version | exception)."""
++    def get(name):
++        value = installed.get(name.replace("-", "_"))
++        if value is None:
++            raise metadata.PackageNotFoundError(name)
++        if isinstance(value, Exception):
++            raise value
++        return FakeDist(value) if isinstance(value, str) else value
++    return get
++
++
++# -- versions ------------------------------------------------------------------------------------------
++
++@pytest.mark.parametrize("installed, floor, older", [
++    ("3.5.1", "5.0", True),
++    ("5.0", "5.0", False),
++    ("5.0.0", "5.0", False),
++    ("5", "5.0.1", True),
++    ("10.0", "9.9.9", False),            # numeric, not alphabetic
++    ("2.18.0", "2.20.0", True),
++    ("13.0.0rc1", "13.0.0", False),      # a pre-release counts as its release: a floor is a release
++    ("43.0.0-3+deb13u1", "50.0.0", True),   # a distribution's version, as one may read it
++    ("1!2.0", "1.5", False),             # a PEP 440 epoch
++    ("unknown", "1.0", False),           # unreadable: not "older"
++    ("", "1.0", False),
++    ("1.0", "bad", False),
++])
++def test_edge_is_older(installed, floor, older):
++    assert DF.is_older(installed, floor) is older
++
++
++def test_edge_version_tuple():
++    assert DF.version_tuple("5.0.1rc2") == (5, 0, 1)
++    assert DF.version_tuple("v1.2") == ()
++    assert DF.version_tuple("1!3.4") == (3, 4)
++
++
++def test_edge_normalise():
++    assert DF.normalise("Pillow") == "pillow" and DF.normalise("a_b.c") == "a-b-c"
++
++
++# -- findings --------------------------------------------------------------------------------------------
++
++def test_happy_a_pip_install_below_the_floor_is_named():
++    found = DF.findings(packaged=False, floors={"paramiko": "5.0", "pillow": "13.0.0"},
++                        get_dist=getter(paramiko="3.5.1", pillow="13.0.0"))
++    assert [(f.name, f.installed, f.floor) for f in found] == [("paramiko", "3.5.1", "5.0")]
++    assert "pip install -U paramiko" in found[0].describe()
++
++
++def test_happy_a_distributions_own_library_is_never_named():
++    """Debian's python3-pil 11.1.0-5+deb13u3 carries the fixes of a newer Pillow."""
++    system = FakeDist("11.1.0", "/usr/lib/python3/dist-packages")
++    fedora = FakeDist("43.0.0", "/usr/lib64/python3.14/site-packages")
++    floors = {"pillow": "13.0.0", "cryptography": "50.0.0"}
++    assert DF.findings(packaged=True, floors=floors, get_dist=getter(pillow=system, cryptography=fedora)) == []
++    # the same libraries when axross is not a distribution package: named
++    assert len(DF.findings(packaged=False, floors=floors, get_dist=getter(pillow=system, cryptography=fedora))) == 2
++
++
++def test_sad_a_pip_library_beside_a_distribution_package_is_still_named():
++    """/usr/local is pip's (and so are a venv and ~/.local), even on a system that packaged axross."""
++    local = FakeDist("3.5.1", "/usr/local/lib/python3.13/dist-packages")
++    venv = FakeDist("2.18.0", "/home/u/.venv/lib/python3.13/site-packages")
++    found = DF.findings(packaged=True, floors={"paramiko": "5.0", "pygments": "2.20.0"},
++                        get_dist=getter(paramiko=local, pygments=venv))
++    assert {f.name for f in found} == {"paramiko", "pygments"}
++
++
++def test_edge_missing_broken_and_unreadable_libraries_are_no_finding():
++    class Odd:
++        version = None
++
++        def locate_file(self, path):
++            raise OSError("gone")
++
++    floors = {"paramiko": "5.0", "pillow": "13.0.0", "pygments": "2.20.0", "cryptography": "50.0.0"}
++    assert DF.findings(packaged=False, floors=floors,
++                       get_dist=getter(pillow=Odd(), pygments=ValueError("bad metadata"),
++                                       cryptography=OSError("io"))) == []
++    # not distribution-managed when the location cannot be read: named
++    assert [f.name for f in DF.findings(packaged=True, floors={"pillow": "13.0.0"},
++                                        get_dist=getter(pillow=FakeDist("11.0", None)))] == ["pillow"]
++
++
++def test_happy_packaged_defaults_to_the_distribution_marker(monkeypatch, tmp_path):
++    from core import self_update
++
++    marker = tmp_path / "no-update-check"
++    monkeypatch.setattr(self_update, "DISTRIBUTION_MARKER", str(marker))
++    system = FakeDist("3.5.1", "/usr/lib/python3/dist-packages")
++    get = getter(paramiko=system)
++    assert len(DF.findings(floors={"paramiko": "5.0"}, get_dist=get)) == 1
++    marker.write_text("")
++    assert DF.findings(floors={"paramiko": "5.0"}, get_dist=get) == []
++
++
++def test_happy_the_real_installation_is_checked_without_an_error():
++    found = DF.findings(packaged=False)
++    assert all(isinstance(f, DF.Finding) and DF.is_older(f.installed, f.floor) for f in found)
++
++
++# -- the log at start --------------------------------------------------------------------------------------
++
++def test_happy_log_findings_warns_once_per_library(monkeypatch, caplog):
++    monkeypatch.setattr(DF, "findings", lambda **_: [DF.Finding("paramiko", "3.5.1", "5.0"),
++                                                      DF.Finding("pillow", "11.1.0", "13.0.0")])
++    with caplog.at_level(logging.WARNING, logger="core.dep_floors"):
++        found = DF.log_findings()
++    assert len(found) == 2
++    texts = [r.getMessage() for r in caplog.records]
++    assert any(t.startswith("paramiko 3.5.1 is older than 5.0") for t in texts) and len(texts) == 2
++
++
++def test_edge_log_findings_never_raises_and_skips_a_frozen_build(monkeypatch, caplog):
++    def boom(**_):
++        raise RuntimeError("broken metadata")
++
++    monkeypatch.setattr(DF, "findings", boom)
++    assert DF.log_findings() == []
++    monkeypatch.setattr(DF, "findings", lambda **_: [DF.Finding("paramiko", "3.5.1", "5.0")])
++    monkeypatch.setattr(sys, "frozen", True, raising=False)
++    assert DF.log_findings() == []          # a one-file build carries the locked releases
++
++
++def test_happy_main_prints_a_table_and_exits_1_below(monkeypatch, capsys):
++    monkeypatch.setattr(DF, "findings", lambda **_: [DF.Finding("paramiko", "3.5.1", "5.0")])
++    assert DF.main() == 1
++    out = capsys.readouterr().out
++    assert "paramiko" in out and "BELOW" in out and "installed by a distribution package" in out
++    monkeypatch.setattr(DF, "findings", lambda **_: [])
++    assert DF.main() == 0
++
++
++# -- the policy: functional floors below, advisory floors kept where our own builds are made -------------
++
++def _requirements(text):
++    project = tomllib.loads(text)["project"]
++    specs = list(project["dependencies"])
++    for extra in project["optional-dependencies"].values():
++        specs.extend(extra)
++    out = {}
++    for spec in specs:
++        name, floor = AUDIT.parse_requirement(spec)
++        if floor is not None:
++            out[name] = floor
++    return out
++
++
++def test_happy_advisory_floors_are_at_or_above_every_declared_floor():
++    declared = _requirements((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
++    for name, advisory in DF.ADVISORY_FLOORS.items():
++        assert name in declared, f"{name} is no dependency of pyproject.toml"
++        assert not DF.is_older(advisory, declared[name]), f"{name}: advisory {advisory} < declared {declared[name]}"
++
++
++def test_happy_the_one_file_builds_keep_the_advisory_floors():
++    """build/requirements-bundle.in is the input of the lock the releases are built from: it asks for the
++    advisory floors (the lock itself pins newer releases, tests/test_bundle_lock.py)."""
++    path = ROOT / "build" / "requirements-bundle.in"
++    if not path.is_file():
++        pytest.skip("build/ is not in this tree (an sdist)")
++    text = path.read_text(encoding="utf-8")
++    given = {}
++    for line in text.splitlines():
++        line = line.split("#")[0].split(";")[0].strip()
++        match = re.match(r"([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*>=\s*([0-9][^,\s]*)", line)
++        if match:
++            given[AUDIT._normalise(match.group(1))] = match.group(2)
++    for name, advisory in DF.ADVISORY_FLOORS.items():
++        assert name in given, f"{name} is not in build/requirements-bundle.in"
++        assert not DF.is_older(given[name], advisory), f"{name}: lock input {given[name]} < advisory {advisory}"
++
++
++def test_happy_the_declared_floors_are_the_functional_ones_a_distribution_can_meet():
++    """Debian 13 ships paramiko 3.5.1, Pillow 11.1.0, cryptography 43.0.0 and Pygments 2.18.0, PyQt6 6.9.0;
++    Fedora 44 paramiko 3.5.1: pyproject.toml must not ask for more (tools/distro-test.sh proves it)."""
++    declared = _requirements((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
++    oldest = {"paramiko": "3.5.1", "pillow": "11.1.0", "cryptography": "43.0.0", "pygments": "2.18.0",
++              "pyqt6": "6.9.0", "pysocks": "1.7.1", "keyring": "25.6.0", "watchdog": "6.0.0"}
++    for name, version in oldest.items():
++        assert not DF.is_older(version, declared[name]), f"{name}>={declared[name]} is above {version}"
++
++
++def test_happy_the_audit_asks_about_the_advisory_floor_not_the_functional_one():
++    metadata_ = {"dependencies": ["paramiko>=3.5,<6.0", "PySocks>=1.7", "Pillow>=11.1"],
++                 "optional-dependencies": {"x": ["cryptography>=43.0; python_version >= '3.11'",
++                                                  "requests", "dulwich>=2.0"]}}
++    out = AUDIT.with_advisory_floors(metadata_, {"paramiko": "5.0", "pillow": "13.0.0", "cryptography": "50.0.0",
++                                                 "requests": "2.33.0", "dulwich": "1.2.9"})
++    assert out["dependencies"] == ["paramiko>=5.0,<6.0", "PySocks>=1.7", "Pillow>=13.0.0"]
++    assert out["optional-dependencies"]["x"] == ["cryptography>=50.0.0; python_version >= '3.11'",
++                                                 "requests>=2.33.0", "dulwich>=2.0"]
++    assert metadata_["dependencies"][0] == "paramiko>=3.5,<6.0"      # the input is not changed
++    asked = []
++    AUDIT.audit_floors(out, query=lambda name, floor: asked.append((name, floor)) or [])
++    assert ("paramiko", "5.0") in asked and ("pillow", "13.0.0") in asked
++
++
++def test_happy_the_audit_main_uses_the_advisory_floors_unless_declared(monkeypatch, tmp_path, capsys):
++    pyproject = tmp_path / "pyproject.toml"
++    pyproject.write_text('[project]\nname="x"\nversion="1"\ndependencies=["paramiko>=3.5"]\n', encoding="utf-8")
++    asked = []
++    monkeypatch.setattr(AUDIT, "osv_query", lambda name, floor, **kw: asked.append((name, floor)) or [])
++    assert AUDIT.main(["--pyproject", str(pyproject)]) == 0
++    assert asked == [("paramiko", DF.ADVISORY_FLOORS["paramiko"])]
++    asked.clear()
++    assert AUDIT.main(["--pyproject", str(pyproject), "--declared"]) == 0
++    assert asked == [("paramiko", "3.5")]
++    assert "declared floor" in capsys.readouterr().out
+diff --git a/tests/test_distro_packages.py b/tests/test_distro_packages.py
+new file mode 100644
+index 00000000..7fae5cbb
+--- /dev/null
++++ b/tests/test_distro_packages.py
+@@ -0,0 +1,145 @@
++"""core.distro_packages: what a missing optional feature says to install on a distribution's package of
++axross (a package manager that owns the system's Python), against pip's text everywhere else."""
++
++from __future__ import annotations
++
++import dataclasses
++import os
++import sys
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(ROOT))
++os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
++
++from core import backend_registry as BR  # noqa: E402
++from core import distro_packages as DP  # noqa: E402
++from core import features as F  # noqa: E402
++from core import self_update as SU  # noqa: E402
++
++
++@pytest.fixture
++def marker(monkeypatch, tmp_path):
++    """The distribution marker, absent; a test makes it with ``marker.write_text("")``."""
++    path = tmp_path / "no-update-check"
++    monkeypatch.setattr(SU, "DISTRIBUTION_MARKER", str(path))
++    monkeypatch.setattr(F, "in_virtualenv", lambda: False)
++    return path
++
++
++# -- the table ---------------------------------------------------------------------------------------------
++
++def test_happy_the_table_names_exactly_the_libraries_of_the_extras():
++    wanted = set()
++    for requirements in F.EXTRAS.values():
++        wanted.update(DP.required_by(requirements, python=(3, 13)))
++    assert wanted == set(DP.PACKAGES), (wanted ^ set(DP.PACKAGES))
++
++
++def test_happy_package_names_are_the_distributions_python_names():
++    for name, (debian, fedora) in DP.PACKAGES.items():
++        assert debian is None or debian.startswith("python3-"), (name, debian)
++        assert fedora is None or fedora.startswith("python3-"), (name, fedora)
++        assert debian != "python3-pil" or name == "pillow"
++
++
++@pytest.mark.parametrize("text, name", [
++    ("psycopg[binary]>=3.1", "psycopg"), ("Matrix_NIO[e2e]>=0.26", "matrix-nio"),
++    ("backports.zstd>=1.0; python_version < '3.14'", "backports-zstd"), ("  requests", "requests"), ("", ""),
++])
++def test_edge_requirement_name(text, name):
++    assert DP.requirement_name(text) == name
++
++
++def test_edge_a_python_marker_is_understood():
++    archive = F.EXTRAS["archive"]
++    assert "backports-zstd" in DP.required_by(archive, python=(3, 13))
++    assert "backports-zstd" not in DP.required_by(archive, python=(3, 14))
++    assert DP.required_by(["adb-shell[usb]>=0.4"]) == ["adb-shell", "libusb1"]
++
++
++# -- the plan ------------------------------------------------------------------------------------------------
++
++def test_happy_a_packaged_extra_is_one_command():
++    assert DP.how_to_get(F.EXTRAS["webdav"], "debian") == "sudo apt install python3-requests python3-defusedxml"
++    assert DP.how_to_get(F.EXTRAS["s3"], "fedora") == "sudo dnf install python3-boto3"
++    assert DP.how_to_get(F.EXTRAS["gdrive"], "debian").startswith("sudo apt install python3-googleapi ")
++
++
++def test_happy_a_library_the_family_lacks_is_said_not_hidden():
++    text = DP.how_to_get(F.EXTRAS["smb"], "debian")
++    assert text.startswith("your distribution has no package for smbprotocol")
++    assert "--system-site-packages" in text and "sudo" not in text
++    assert DP.how_to_get(F.EXTRAS["smb"], "fedora") == "sudo dnf install python3-smbprotocol"
++
++
++def test_happy_part_packaged_extras_name_both():
++    text = DP.how_to_get(F.EXTRAS["azure"], "debian")
++    assert text.startswith("your distribution has no package for azure-storage-blob, azure-storage-file-share")
++    mixed = DP.how_to_get(F.EXTRAS["archive"], "debian", python=(3, 13))
++    assert mixed.startswith("sudo apt install python3-rarfile; not packaged by your distribution: py7zr, backports-zstd")
++    assert "backports-zstd" not in DP.how_to_get(F.EXTRAS["archive"], "fedora", python=(3, 14))
++
++
++def test_edge_a_family_without_a_table_keeps_the_callers_text():
++    assert DP.how_to_get(F.EXTRAS["s3"], "arch") == ""
++    assert DP.how_to_get(F.EXTRAS["s3"], "") == ""
++    assert DP.plan(["not-in-the-table>=1"], "debian") == ([], ["not-in-the-table"])
++
++
++# -- the places that say it ------------------------------------------------------------------------------------
++
++def test_happy_a_pip_install_keeps_pip_everywhere(marker):
++    assert F.extra_hint("s3", family="debian") == "pip install axross[s3]"
++    assert F.can_pip_install()[0] in (True, False)       # (pip may be absent here), but never for the distribution's reason
++    assert "distribution" not in F.can_pip_install()[1]
++    feature = next(f for f in F.collect() if f.key == "backend:s3")
++    assert F.how_to_get(feature) == "pip install axross[s3]"
++
++
++def test_happy_a_distribution_install_names_the_distributions_packages(marker):
++    marker.write_text("")
++    assert F.distribution_install() is True
++    assert F.extra_hint("s3", family="debian") == "sudo apt install python3-boto3"
++    assert F.extra_hint("webdav", family="fedora") == "sudo dnf install python3-requests python3-defusedxml"
++    assert F.extra_hint("s3", family="arch") == "pip install axross[s3]"      # no table for that family
++    feature = next(f for f in F.collect() if f.key == "backend:s3")
++    assert F.how_to_get(feature, family="debian") == "sudo apt install python3-boto3"
++    ok, why = F.can_pip_install()
++    assert ok is False and "package manager" in why and "--system-site-packages" in why
++
++
++def test_happy_a_virtual_environment_may_use_pip_even_beside_the_marker(marker, monkeypatch):
++    marker.write_text("")
++    monkeypatch.setattr(F, "in_virtualenv", lambda: True)
++    assert F.distribution_install() is False
++    assert F.extra_hint("s3", family="debian") == "pip install axross[s3]"
++
++
++def test_sad_a_frozen_build_is_never_a_distribution_install(marker, monkeypatch):
++    marker.write_text("")
++    monkeypatch.setattr(sys, "frozen", True, raising=False)
++    assert F.distribution_install() is False and "frozen" in F.can_pip_install()[1]
++
++
++def test_happy_the_unavailable_backends_message_and_the_connection_label_follow(marker, monkeypatch):
++    BR.init_registry()
++    try:
++        BR.register(dataclasses.replace(BR.get("s3"), available=False))
++        with pytest.raises(ImportError) as pip_form:
++            BR.load_backend_class("s3")
++        assert "pip install axross[s3]" in str(pip_form.value)
++        marker.write_text("")
++        monkeypatch.setattr(F, "system_family", lambda: "debian")
++        with pytest.raises(ImportError) as distro_form:
++            BR.load_backend_class("s3")
++        assert "Install it with: sudo apt install python3-boto3" in str(distro_form.value)
++        assert "pip install" not in str(distro_form.value)
++        from ui.connection_dialog import ConnectionDialog
++
++        label = ConnectionDialog._protocol_label(BR.get("s3"), False)
++        assert "sudo apt install python3-boto3" in label and "pip install" not in label
++    finally:
++        BR.init_registry()
+diff --git a/tests/test_distro_test_script.py b/tests/test_distro_test_script.py
+new file mode 100644
+index 00000000..476fc727
+--- /dev/null
++++ b/tests/test_distro_test_script.py
+@@ -0,0 +1,153 @@
++"""tools/distro-test.sh and tools/distro_check.py: what the distro-native CI job of c0decave/axross-packaging
++runs in Debian and Fedora containers. The containers are not here; what can be held here is that the
++scripts parse, that the list of test files names files that exist (and none the public mirror leaves out),
++and the parts of distro_check.py that only read metadata.
++"""
++
++from __future__ import annotations
++
++import importlib.util
++import py_compile
++import re
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++TOOLS = ROOT / "tools"
++LIST = TOOLS / "distro-tests.txt"
++
++pytestmark = pytest.mark.skipif(not (TOOLS / "distro-test.sh").is_file(), reason="tools/ is not in this tree")
++
++
++def _check_module():
++    spec = importlib.util.spec_from_file_location("distro_check", TOOLS / "distro_check.py")
++    module = importlib.util.module_from_spec(spec)
++    sys.modules["distro_check"] = module
++    spec.loader.exec_module(module)
++    return module
++
++
++def _listed() -> list[str]:
++    return [line.strip() for line in LIST.read_text(encoding="utf-8").splitlines()
++            if line.strip() and not line.lstrip().startswith("#")]
++
++
++def test_happy_the_scripts_parse():
++    py_compile.compile(str(TOOLS / "distro_check.py"), doraise=True, cfile=str(ROOT / ".distro_check.pyc"))
++    (ROOT / ".distro_check.pyc").unlink(missing_ok=True)
++    for shell in ("sh", "bash"):
++        if shutil.which(shell):
++            done = subprocess.run([shell, "-n", str(TOOLS / "distro-test.sh")], capture_output=True, text=True)
++            assert done.returncode == 0, done.stderr
++
++
++@pytest.mark.skipif(not shutil.which("shellcheck"), reason="shellcheck is not installed")
++def test_happy_shellcheck_is_clean():
++    done = subprocess.run(["shellcheck", "-S", "warning", str(TOOLS / "distro-test.sh")],
++                          capture_output=True, text=True)
++    assert done.returncode == 0, done.stdout
++
++
++def test_happy_the_help_is_the_header():
++    done = subprocess.run(["sh", str(TOOLS / "distro-test.sh"), "--help"], capture_output=True, text=True)
++    assert done.returncode == 0 and "--profile P" in done.stdout and "set -eu" not in done.stdout
++
++
++def test_sad_it_refuses_what_it_does_not_know(tmp_path):
++    done = subprocess.run(["sh", str(TOOLS / "distro-test.sh"), "--no-such-option"], capture_output=True, text=True)
++    assert done.returncode == 2 and "unknown option" in done.stderr
++    done = subprocess.run(["sh", str(TOOLS / "distro-test.sh"), "--profile", "everything"],
++                          capture_output=True, text=True)
++    assert done.returncode == 2
++    done = subprocess.run(["sh", str(TOOLS / "distro-test.sh"), "--source", str(tmp_path)],
++                          capture_output=True, text=True)
++    assert done.returncode == 2 and "no pyproject.toml" in done.stderr
++
++
++def test_happy_no_listed_test_is_one_the_public_mirror_leaves_out():
++    """The CI job runs the public repository: a test of the private tree only would be "not found" there."""
++    export = ROOT / "scripts" / "export-public.py"
++    if not export.is_file():
++        pytest.skip("this is the public tree: the list was held against the mirror's exclusions before")
++    spec = importlib.util.spec_from_file_location("export_public_for_distro_list", export)
++    module = importlib.util.module_from_spec(spec)
++    sys.modules[spec.name] = module
++    spec.loader.exec_module(module)
++    left_out = [name for name in _listed()
++                if any(name == e or name.startswith(e) for e in module.MIRROR_EXCLUDE_PREFIXES)]
++    assert left_out == []
++
++
++def test_happy_the_test_list_names_existing_files():
++    names = _listed()
++    assert names, "tools/distro-tests.txt is empty"
++    assert len(names) == len(set(names)), "a test file is listed twice"
++    missing = [name for name in names if not (ROOT / name).is_file()]
++    assert missing == []
++    assert all(name.startswith("tests/test_") and name.endswith(".py") for name in names)
++
++
++def test_happy_the_test_list_has_what_a_distribution_is_about():
++    names = set(_listed())
++    for needed in ("tests/test_self_update.py", "tests/test_dep_floors.py", "tests/test_distro_packages.py",
++                   "tests/test_pypi_packaging.py", "tests/test_declared_dependencies.py"):
++        assert needed in names, needed
++
++
++def test_happy_distro_check_knows_its_optional_only_modules():
++    module = _check_module()
++    for name, needs in module.OPTIONAL_ONLY.items():
++        # (a module the tree may not have yet - core.adb_wire is newer than some releases)
++        assert re.fullmatch(r"[a-z_]+(\.[a-z_0-9]+)+", name), name
++        assert needs and all(isinstance(n, str) for n in needs)
++
++
++def test_happy_distro_check_reads_the_installed_requirements(monkeypatch, capsys):
++    """`requirements` on a fake installation: an installed library inside its floor passes, below it fails,
++    a missing one fails, an extra only reports."""
++    pytest.importorskip("packaging")
++    module = _check_module()
++    monkeypatch.setattr(module.md, "version", lambda name: "1.0" if name == "demo" else "9.9")
++    monkeypatch.setattr(module.md, "requires", lambda name: [
++        "ok-lib>=1.0", "low-lib>=3.0", "gone-lib>=1", "extra-lib>=1; extra == 'x'",
++        "py7-lib>=1; python_version < '3.0'", "all-lib>=1; extra == 'all'"])
++    versions = {"ok-lib": "2.0", "low-lib": "2.0", "extra-lib": "0.1"}
++    monkeypatch.setattr(module, "installed_version", lambda name: versions.get(name))
++    module.FAILURES.clear()
++    module.cmd_requirements(["demo"])
++    out = capsys.readouterr().out
++    assert [f.split(":")[1].strip().split(">")[0] for f in module.FAILURES] == ["low-lib", "gone-lib"]
++    assert "[x] extra-lib>=1: installed 0.1  below the floor" in out
++    assert "py7-lib" not in out and "all-lib" not in out
++    module.FAILURES.clear()
++
++
++def test_happy_distro_check_finds_what_is_not_the_distributions(monkeypatch, capsys, tmp_path):
++    module = _check_module()
++
++    class Dist:
++        def __init__(self, name, where):
++            self.metadata = {"Name": name}
++            self.version = "1"
++            self._where = where
++
++        def locate_file(self, path):
++            return self._where
++
++    monkeypatch.setattr(module.md, "distributions", lambda: [
++        Dist("axross", "/usr/local/lib/python3.13/dist-packages"),
++        Dist("PyQt6", "/usr/lib/python3/dist-packages"),
++        Dist("python3-fedora-thing", "/usr/lib64/python3.14/site-packages"),
++        Dist("pip-extra", "/usr/local/lib/python3.13/dist-packages"),
++        Dist("user-thing", str(tmp_path / ".local")),
++    ])
++    module.FAILURES.clear()
++    module.cmd_only_distro(["axross"])
++    failures = list(module.FAILURES)
++    module.FAILURES.clear()
++    assert len(failures) == 2 and "pip-extra" in failures[0] and "user-thing" in failures[1]
++    assert "PyQt6" not in " ".join(failures)
+diff --git a/tests/test_fuzz_git.py b/tests/test_fuzz_git.py
+index 720973cf..ad494a3f 100644
+--- a/tests/test_fuzz_git.py
++++ b/tests/test_fuzz_git.py
+@@ -39,16 +39,13 @@ def pristine():
+     (repo_dir / "sub" / "b.bin").write_bytes(bytes(range(256)))
+     porcelain.add(str(repo_dir), paths=[str(repo_dir / "a.txt"), str(repo_dir / "sub" / "b.bin")])
+     # Fixed times: the same objects (and so the same mutants) every run.
+-    porcelain.commit(
+-        str(repo_dir),
+-        message=b"init",
+-        author=b"t <t@t>",
+-        committer=b"t <t@t>",
+-        author_timestamp=1_700_000_000,
+-        author_timezone=0,
+-        commit_timestamp=1_700_000_000,
+-        commit_timezone=0,
+-    )
++    stamps = dict(message=b"init", author=b"t <t@t>", committer=b"t <t@t>",
++                  author_timestamp=1_700_000_000, author_timezone=0,
++                  commit_timestamp=1_700_000_000, commit_timezone=0)
++    try:
++        porcelain.commit(str(repo_dir), **stamps)
++    except TypeError:       # dulwich before 1.0 (Debian 13 has 0.22): the timestamps go to the repository
++        repo.do_commit(**stamps)
+     repo.close()
+     try:
+         yield repo_dir
+diff --git a/tests/test_git_cache_private_and_no_token.py b/tests/test_git_cache_private_and_no_token.py
+index 3467136b..b3f0abc7 100644
+--- a/tests/test_git_cache_private_and_no_token.py
++++ b/tests/test_git_cache_private_and_no_token.py
+@@ -79,3 +79,25 @@ def test_edge_strip_userinfo() -> None:
+     assert G._without_credentials("ssh://git@h/r") == "ssh://git@h/r"
+     assert G._without_credentials("ssh://git" + ":pw@h/r") == "ssh://git@h/r"
+     assert G._without_credentials("/local/path") == "/local/path"
++
++
++def test_sad_the_config_text_is_scrubbed_whatever_dulwich_did(tmp_path) -> None:
++    """dulwich before 1.0 (Debian 13 ships 0.22) answers set() for a section that has a "url" by adding a
++    second one: the token stayed in the file. What stands in the file is what counts."""
++    config = tmp_path / "config"
++    secret = "https://alice" + ":" + "S3CRET" + "@example.org/r.git"
++    config.write_text(
++        "[core]\n\tbare = true\n"
++        f'[remote "origin"]\n\turl = {secret}\n\turl = https://example.org/r.git\n\tfetch = +refs/*:refs/*\n'
++        '[remote "mirror"]\r\n\turl = https://ghp_TOKEN@example.org/m.git\r\n'
++        f'[url "{secret}"]\n\tinsteadOf = x\n'
++        '[branch "main"]\n\turl = https://keep:me@example.org/not-a-remote\n',
++        encoding="utf-8")
++    assert G._scrub_config_text(config) is True
++    after = config.read_text(encoding="utf-8")
++    assert "S3CRET" not in after.split("[url", 1)[0] and "ghp_TOKEN" not in after
++    assert after.count("url = https://example.org/r.git") == 2
++    assert b"url = https://example.org/m.git\r\n" in config.read_bytes()     # the line ending stays
++    assert "fetch = +refs/*:refs/*" in after and "bare = true" in after      # nothing else is touched
++    assert "keep:me@example.org/not-a-remote" in after                       # only remotes' urls
++    assert G._scrub_config_text(config) is False                              # and it is done
+diff --git a/tests/test_imap_answer_budget.py b/tests/test_imap_answer_budget.py
+index 9bffe4ba..a7336897 100644
+--- a/tests/test_imap_answer_budget.py
++++ b/tests/test_imap_answer_budget.py
+@@ -151,7 +151,7 @@ def test_sad_an_announced_huge_literal_is_refused_before_reading():
+     with pytest.raises(IC.ImapAnswerTooLarge) as info:
+         reader.read(99_999_999_999)
+     assert info.value.errno == errno.EFBIG and "larger than 256 KiB" in str(info.value)
+-    assert reader.state == "LOGOUT" and reader.file.closed
++    assert reader.state == "LOGOUT" and reader._axross_stream().closed
+ 
+ 
+ def test_sad_a_literal_that_lies_about_its_size_still_counts():
+@@ -238,6 +238,14 @@ def test_edge_a_line_is_counted_and_cut_at_what_is_left():
+ 
+ def _reader(data: bytes) -> IC._IMAP4:
+     imap = IC._IMAP4.__new__(IC._IMAP4)
+-    imap.file = io.BufferedReader(io.BytesIO(data))
++    reader = io.BufferedReader(io.BytesIO(data))
++    # where imaplib keeps the reply stream: 3.15 `_imaplib_file`, 3.14 `_file` (`file` is a property there)
++    # and before that `file`
++    import imaplib
++    import inspect
++
++    shutdown = inspect.getsource(imaplib.IMAP4.shutdown)
++    name = "_imaplib_file" if "_imaplib_file" in shutdown else "_file" if "_file" in shutdown else "file"
++    setattr(imap, name, reader)
+     imap.state = "SELECTED"
+     return imap
+diff --git a/tests/test_imap_literal_responses.py b/tests/test_imap_literal_responses.py
+index b55cf92a..11e9429d 100644
+--- a/tests/test_imap_literal_responses.py
++++ b/tests/test_imap_literal_responses.py
+@@ -139,7 +139,15 @@ def test_edge_a_utf8_subject_literal_decodes():
+ 
+ def _reader(data: bytes) -> IC._IMAP4:
+     imap = IC._IMAP4.__new__(IC._IMAP4)
+-    imap.file = io.BufferedReader(io.BytesIO(data))
++    reader = io.BufferedReader(io.BytesIO(data))
++    # where imaplib keeps the reply stream: 3.15 `_imaplib_file`, 3.14 `_file` (`file` is a property there)
++    # and before that `file`
++    import imaplib
++    import inspect
++
++    shutdown = inspect.getsource(imaplib.IMAP4.shutdown)
++    name = "_imaplib_file" if "_imaplib_file" in shutdown else "_file" if "_file" in shutdown else "file"
++    setattr(imap, name, reader)
+     return imap
+ 
+ 
+diff --git a/tests/test_linux_packaging_metadata.py b/tests/test_linux_packaging_metadata.py
+new file mode 100644
+index 00000000..18f2e1db
+--- /dev/null
++++ b/tests/test_linux_packaging_metadata.py
+@@ -0,0 +1,92 @@
++"""packaging/linux/: the desktop entry, AppStream metadata and icon a distribution's package installs
++(axross, and axross-markdown's in scripts/standalone_repo/axross-markdown/packaging/linux). The tools that
++validate them (desktop-file-validate, appstreamcli) are not here; what a distribution's review trips on first is."""
++
++from __future__ import annotations
++
++import re
++import sys
++import xml.etree.ElementTree as ET
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(ROOT))
++
++from axross._version import __version__  # noqa: E402
++
++APPS = {
++    "axross": (ROOT / "packaging" / "linux", "io.github.c0decave.axross", "axross"),
++    "axross-markdown": (ROOT / "scripts" / "standalone_repo" / "axross-markdown" / "packaging" / "linux",
++                        "io.github.c0decave.axross-markdown", "axross-markdown"),
++}
++
++
++def _desktop(path: Path) -> dict[str, str]:
++    text = path.read_text(encoding="utf-8")
++    assert text.startswith("[Desktop Entry]\n")
++    return dict(line.split("=", 1) for line in text.splitlines()[1:] if "=" in line)
++
++
++@pytest.fixture(params=sorted(APPS))
++def app(request):
++    folder, app_id, command = APPS[request.param]
++    if not folder.is_dir():
++        pytest.skip(f"{folder} is not in this tree")
++    return request.param, folder, app_id, command
++
++
++def test_happy_the_desktop_entry_starts_the_command_with_the_icon_of_the_id(app):
++    _name, folder, app_id, command = app
++    entry = _desktop(folder / f"{app_id}.desktop")
++    assert entry["Type"] == "Application" and entry["Name"] and entry["Comment"]
++    assert entry["Exec"].split()[0] == command and re.fullmatch(rf"{command} %[UuFf]", entry["Exec"])
++    assert entry["Icon"] == app_id                       # a theme icon name, installed as <id>.svg / <id>.png
++    assert entry["Categories"].endswith(";") and entry["Keywords"].endswith(";")
++    assert entry["Terminal"] == "false"
++
++
++def test_happy_the_metainfo_names_the_same_id_launchable_and_binary(app):
++    _name, folder, app_id, command = app
++    tree = ET.parse(folder / f"{app_id}.metainfo.xml").getroot()
++    assert tree.tag == "component" and tree.get("type") == "desktop-application"
++    assert tree.findtext("id") == app_id
++    assert tree.findtext("launchable") == f"{app_id}.desktop"
++    assert command in [b.text for b in tree.findall("provides/binary")]
++    assert tree.findtext("metadata_license") == "CC0-1.0" and tree.findtext("project_license") == "Apache-2.0"
++    assert tree.findtext("name") and tree.findtext("summary") and tree.find("description/p") is not None
++    assert tree.find("content_rating") is not None
++
++
++def test_happy_the_release_list_is_not_ahead_of_the_version_and_its_urls_name_a_tag(app):
++    """A release entry for a version that does not exist yet would send a software centre to a missing tag."""
++    name, folder, app_id, _command = app
++    tree = ET.parse(folder / f"{app_id}.metainfo.xml").getroot()
++    releases = tree.findall("releases/release")
++    assert releases
++    if name == "axross":
++        newest = tuple(int(n) for n in releases[0].get("version").split("."))
++        assert newest <= tuple(int(n) for n in __version__.split("."))
++    for release in releases:
++        assert re.fullmatch(r"\d+\.\d+\.\d+", release.get("version")) and re.fullmatch(r"\d{4}-\d\d-\d\d", release.get("date"))
++    shots = [i.text for i in tree.findall("screenshots/screenshot/image")]
++    assert shots and all(s.startswith("https://raw.githubusercontent.com/c0decave/") and f"/v{releases[0].get('version')}/" in s
++                         for s in shots)
++
++
++def test_happy_the_icon_is_a_valid_svg_where_the_app_ships_one():
++    folder, app_id, _command = APPS["axross"]
++    icon = folder / f"{app_id}.svg"
++    if not icon.is_file():
++        pytest.skip("no icon in this tree")
++    root = ET.parse(icon).getroot()
++    assert root.tag.endswith("}svg") and root.get("viewBox")
++    text = icon.read_text(encoding="utf-8")
++    assert "<script" not in text and "href=" not in text.replace("xmlns:xlink", "")   # nothing the icon loads or runs
++
++
++def test_happy_the_sdist_carries_them():
++    manifest = (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
++    assert "packaging/linux/*.desktop" in manifest and "packaging/linux/*.metainfo.xml" in manifest
++    assert "packaging/linux/*.svg" in manifest
+diff --git a/tests/test_markdown_update.py b/tests/test_markdown_update.py
+index dcd89daa..702845a0 100644
+--- a/tests/test_markdown_update.py
++++ b/tests/test_markdown_update.py
+@@ -43,6 +43,7 @@ def _own_key_and_settings(monkeypatch, tmp_path):
+     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+     monkeypatch.delenv("AXROSS_MARKDOWN_SETTINGS", raising=False)
+     monkeypatch.delenv(MU.NO_CHECK_ENV, raising=False)
++    monkeypatch.setattr(MU, "DISTRIBUTION_MARKER", str(tmp_path / "no-such-marker"))
+ 
+ 
+ # -- a fake GitHub ----------------------------------------------------------------------------------------
+@@ -188,6 +189,38 @@ def test_happy_the_pinned_key_is_one_key_of_32_bytes():
+ 
+ # -- what runs here ---------------------------------------------------------------------------------------
+ 
++def test_happy_a_distribution_package_keeps_the_checks_off_and_names_its_package_manager(tmp_path, monkeypatch):
++    marker = tmp_path / "no-update-check"
++    assert MU.packaged_by_distribution(str(marker)) is False
++    assert MU.checks_allowed({}, marker=str(marker)) == (True, "")
++    assert MU.detect_install(frozen=False, marker=str(marker)).kind == "pip"
++    marker.write_text("")
++    assert MU.packaged_by_distribution(str(marker)) is True
++    allowed, why = MU.checks_allowed({}, marker=str(marker))
++    assert allowed is False and "distribution package" in why and str(marker) in why
++    # the environment's reason comes first; a bad path is "no marker"
++    assert MU.checks_allowed({MU.NO_CHECK_ENV: "1"}, marker=str(marker))[1] == f"{MU.NO_CHECK_ENV} is set"
++    assert MU.packaged_by_distribution("bad\0path") is False
++    distro = MU.detect_install(frozen=False, marker=str(marker))
++    assert distro.kind == "distro" and not distro.can_update
++    assert "package manager" in distro.why_not() and MU.PIP_HINT not in distro.why_not()
++    # a one-file program checks on its own whatever /etc says about a package of the same name
++    with monkeypatch.context() as patched:
++        patched.setattr(sys, "frozen", True, raising=False)
++        assert MU.checks_allowed({}, marker=str(marker)) == (True, "")
++    frozen = MU.detect_install(frozen=True, executable="/opt/axross-markdown", environ={}, platform="linux",
++                               machine="x86_64", marker=str(marker))
++    assert frozen.kind == "binary"
++
++
++def test_happy_the_distribution_marker_is_read_at_call_time(monkeypatch, tmp_path):
++    marker = tmp_path / "no-update-check"
++    monkeypatch.setattr(MU, "DISTRIBUTION_MARKER", str(marker))
++    assert MU.checks_allowed({})[0] is True
++    marker.write_text("")
++    assert MU.checks_allowed({})[0] is False and MU.detect_install(frozen=False).kind == "distro"
++
++
+ def test_happy_each_build_gets_its_own_version_bound_file(tmp_path):
+     linux = MU.detect_install(frozen=True, executable="/opt/axross-markdown", environ={}, platform="linux",
+                               machine="x86_64")
+diff --git a/tests/test_metadata_formats.py b/tests/test_metadata_formats.py
+index 5bfc9b0a..1b296bea 100644
+--- a/tests/test_metadata_formats.py
++++ b/tests/test_metadata_formats.py
+@@ -457,7 +457,7 @@ def test_sad_broken_pdf_is_an_error_not_a_crash(tmp_path, monkeypatch):
+ 
+ 
+ def test_happy_pypdf_removes_info_xmp_and_old_revisions(tmp_path):
+-    pytest.importorskip("pypdf")
++    K.need_pypdf_cleaning()
+     from pypdf import PdfReader
+ 
+     src = K.write(tmp_path / "doc.pdf", K.pdf_bytes(incremental=True))
+@@ -477,7 +477,7 @@ def test_happy_pypdf_removes_info_xmp_and_old_revisions(tmp_path):
+ def test_edge_pypdf_cleaning_uses_no_deprecated_call(tmp_path):
+     # pypdf 6 deprecated remove_orphans (gone in 7.0); the cleaner must
+     # pick the keyword the installed pypdf understands.
+-    pytest.importorskip("pypdf")
++    K.need_pypdf_cleaning()
+     import warnings
+ 
+     src = K.write(tmp_path / "doc.pdf", K.pdf_bytes(incremental=True))
+@@ -488,7 +488,7 @@ def test_edge_pypdf_cleaning_uses_no_deprecated_call(tmp_path):
+ 
+ 
+ def test_sad_pypdf_refuses_an_encrypted_pdf(tmp_path):
+-    pytest.importorskip("pypdf")
++    K.need_pypdf_cleaning()
+     from tests.media_testkit import encrypted_pdf_bytes
+ 
+     src = K.write(tmp_path / "locked.pdf", encrypted_pdf_bytes())
+@@ -595,3 +595,44 @@ def test_edge_the_fixture_colour_profile_is_stable_across_seconds():
+     first = K.icc_profile()
+     time.sleep(1.05)
+     assert K.icc_profile() == first
++
++
++def _fake_pypdf(monkeypatch, *, setter: bool, compress: bool, version: str = "4.2.0") -> None:
++    import types
++
++    class Writer:
++        metadata = property(lambda self: None, (lambda self, value: None) if setter else None)
++
++    if compress:
++        Writer.compress_identical_objects = lambda self, **kwargs: None
++    module = types.ModuleType("pypdf")
++    module.PdfWriter, module.PdfReader, module.__version__ = Writer, object, version
++    monkeypatch.setitem(sys.modules, "pypdf", module)
++
++
++def test_sad_a_pypdf_before_5_reads_but_does_not_clean_and_says_so(tmp_path, monkeypatch):
++    """Fedora 44 ships pypdf 4.2: PdfWriter.metadata cannot be set there. The answer is "unavailable"
++    with the version, never "the PDF could not be rewritten: property 'metadata' ... no setter"."""
++    from core import metadata_tools as MT
++
++    _fake_pypdf(monkeypatch, setter=False, compress=False)
++    problem = MF.pypdf_cleaning_problem()
++    assert "pypdf 5.0 or newer" in problem and "installed: 4.2.0" in problem
++    src = K.write(tmp_path / "doc.pdf", K.pdf_bytes())
++    with pytest.raises(MF.Unavailable, match="pypdf 5.0 or newer"):
++        MF.pdf_clean(str(src), str(tmp_path / "out.pdf"))
++    assert not (tmp_path / "out.pdf").exists()
++    cap = MT.capabilities()[MF.PDF]
++    assert cap.read and not cap.remove and "5.0" in cap.reason
++
++
++def test_happy_a_pypdf_that_can_clean_has_no_problem(monkeypatch):
++    _fake_pypdf(monkeypatch, setter=True, compress=True, version="5.0.0")
++    assert MF.pypdf_cleaning_problem() == ""
++    _fake_pypdf(monkeypatch, setter=True, compress=False)      # a setter without compress_identical_objects
++    assert MF.pypdf_cleaning_problem() != ""
++
++
++def test_edge_no_pypdf_at_all_is_a_problem_not_an_exception(monkeypatch):
++    monkeypatch.setitem(sys.modules, "pypdf", None)
++    assert MF.pypdf_cleaning_problem() == "pypdf is not installed"
+diff --git a/tests/test_metadata_review.py b/tests/test_metadata_review.py
+index 480d119a..bc66534f 100644
+--- a/tests/test_metadata_review.py
++++ b/tests/test_metadata_review.py
+@@ -225,7 +225,7 @@ def test_sad_pdf_xmp_on_images_and_forms_is_listed_and_removed(tmp_path):
+     """Measured before: XMP on an image or form XObject and a form's
+     PieceInfo were neither listed nor removed - with nothing else in the
+     file the result was "unchanged" and the file stayed as it was."""
+-    pytest.importorskip("pypdf")
++    K.need_pypdf_cleaning()
+     path = tmp_path / "x.pdf"
+     path.write_bytes(_xobject_pdf())
+     report = MT.read_metadata(FS, str(path))
+@@ -261,7 +261,7 @@ def test_sad_an_earlier_pdf_revision_is_listed_and_dropped(tmp_path):
+     """Measured before: a PDF whose author is left only in an earlier
+     revision (an incremental save that "removed" it) read as empty and was
+     left "unchanged" - the author still in the file."""
+-    pytest.importorskip("pypdf")
++    K.need_pypdf_cleaning()
+     path = tmp_path / "old.pdf"
+     path.write_bytes(_two_revisions())
+     assert MT.read_metadata(FS, str(path)).removable >= 1
+@@ -273,7 +273,7 @@ def test_sad_an_earlier_pdf_revision_is_listed_and_dropped(tmp_path):
+ 
+ 
+ def test_sad_an_object_nothing_uses_is_listed_and_dropped(tmp_path):
+-    pytest.importorskip("pypdf")
++    K.need_pypdf_cleaning()
+     path = tmp_path / "orphan.pdf"
+     path.write_bytes(_pdf([
+         b"<< /Type /Catalog /Pages 2 0 R >>",
+@@ -288,7 +288,7 @@ def test_sad_an_object_nothing_uses_is_listed_and_dropped(tmp_path):
+ 
+ 
+ def test_happy_a_clean_pdf_is_still_unchanged(tmp_path):
+-    pytest.importorskip("pypdf")
++    K.need_pypdf_cleaning()
+     path = tmp_path / "plain.pdf"
+     path.write_bytes(_pdf([
+         b"<< /Type /Catalog /Pages 2 0 R >>",
+diff --git a/tests/test_pypi_packaging.py b/tests/test_pypi_packaging.py
+index 9bea8ebc..528ace0c 100644
+--- a/tests/test_pypi_packaging.py
++++ b/tests/test_pypi_packaging.py
+@@ -34,8 +34,9 @@ def _floors(specs) -> dict[str, tuple[int, ...]]:
+ 
+ def test_happy_dev_floors_are_at_least_the_build_and_runtime_floors() -> None:
+     """dev-requirements.txt builds the sdist with --no-isolation and runs the
+-    tests: its setuptools and wheel meet [build-system] (setuptools 84.1.0,
+-    wheel 0.46.2 - CVE-2026-24049), and a package it shares with
++    tests: its setuptools and wheel are the release build's (setuptools 84.1.0,
++    wheel 0.46.2 - CVE-2026-24049; [build-system] asks for what a distribution
++    has: the build of a release does not use that), and a package it shares with
+     pyproject.toml (cryptography) has at least pyproject's floor - it named
+     42.0, below the advisories (fixed up to 49.0.0) that 50.0.0 clears."""
+     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+@@ -45,7 +46,8 @@ def test_happy_dev_floors_are_at_least_the_build_and_runtime_floors() -> None:
+     ]
+     dev = _floors(line for line in dev_lines if line)
+     build = _floors(pyproject["build-system"]["requires"])
+-    assert build["setuptools"] >= (84, 1, 0) and build["wheel"] >= (0, 46, 2)
++    assert build["setuptools"] >= (78, 1, 1)         # 77 reads the SPDX licence fields
++    assert dev["setuptools"] >= (84, 1, 0) and dev["wheel"] >= (0, 46, 2)
+     runtime_specs = list(pyproject["project"]["dependencies"])
+     for extra in pyproject["project"]["optional-dependencies"].values():
+         runtime_specs.extend(extra)
+@@ -85,7 +87,9 @@ def test_module_cli_reports_version_without_qt_import() -> None:
+ def test_pyproject_declares_publishable_package_metadata() -> None:
+     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+ 
+-    assert pyproject["build-system"]["requires"] == ["setuptools>=84.1.0", "wheel>=0.46.2"]
++    # the oldest build tools a distribution has (Debian 13: setuptools 78.1.1, wheel 0.46.1; Fedora 44:
++    # wheel 0.45.1); the releases are built with the locked newer ones (dev-requirements.txt asks for them)
++    assert pyproject["build-system"]["requires"] == ["setuptools>=78.1.1", "wheel>=0.45"]
+     assert pyproject["project"]["readme"] == {
+         "file": "README_PYPI.md",
+         "content-type": "text/markdown",
+@@ -291,3 +295,20 @@ def test_built_wheel_contains_runtime_resources() -> None:
+                 package in line for package in ("pywinrm", "impacket", "exchangelib", "fusepy")
+             )
+     assert "axross = axross.cli:main" in entry_points
++
++
++def test_every_package_of_the_source_tree_is_in_the_wheel() -> None:
++    """``packages`` is an explicit list: core/arcade/ was missing from it, so a pip or distribution
++    install had ui.arcade_*.py without the games they import (ModuleNotFoundError: core.arcade)."""
++    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
++    listed = set(pyproject["tool"]["setuptools"]["packages"])
++    tops = {"axross", "core", "security", "ui", "models", "examples"}
++    missing = []
++    for top in tops:
++        for init in (REPO_ROOT / top).rglob("__init__.py"):
++            if "__pycache__" in init.parts:
++                continue
++            package = ".".join(init.parent.relative_to(REPO_ROOT).parts)
++            if package not in listed:
++                missing.append(package)
++    assert missing == []
+diff --git a/tests/test_scripting_examples.py b/tests/test_scripting_examples.py
+index 801db156..e12a48ed 100644
+--- a/tests/test_scripting_examples.py
++++ b/tests/test_scripting_examples.py
+@@ -47,6 +47,7 @@ def test_example_modules_compile(tmp_path: Path) -> None:
+ 
+ 
+ def test_local_scripting_examples_run(tmp_path: Path) -> None:
++    pytest.importorskip("requests")      # network_diagnostics asks for the webdav extra's requests
+     results = {
+         "local_file_workflows": local_file_workflows.run(tmp_path / "files"),
+         "script_store": script_store.run(tmp_path / "store"),
 diff --git a/tests/test_self_update.py b/tests/test_self_update.py
-index deea828..8d59046 100644
+index deea8281..cddcf4b2 100644
 --- a/tests/test_self_update.py
 +++ b/tests/test_self_update.py
-@@ -888,3 +888,12 @@ def test_sad_update_and_download_refuse_a_release_that_is_not_newer(binary, tmp_
+@@ -51,6 +51,12 @@ def _no_env_proxy(monkeypatch):
+         monkeypatch.delenv(name, raising=False)
+ 
+ 
++@pytest.fixture(autouse=True)
++def _no_distribution_marker(monkeypatch, tmp_path):
++    """The tests run the same where a distribution package has put its marker in /etc."""
++    monkeypatch.setattr(SU, "DISTRIBUTION_MARKER", str(tmp_path / "no-such-marker"))
++
++
+ @pytest.fixture(autouse=True)
+ def _trust_the_test_key(monkeypatch):
+     """Every fake release is signed with the test key (tests/fake_github.py)."""
+@@ -888,3 +894,61 @@ def test_sad_update_and_download_refuse_a_release_that_is_not_newer(binary, tmp_
          assert binary.read_bytes() == OLD_BYTES and leftovers(tmp_path) == []
      finally:
          server.close()
@@ -217,3 +2668,1394 @@ index deea828..8d59046 100644
 +    assert SU.packaged_by_distribution(str(marker)) is True
 +    allowed, why = SU.start_check_allowed({}, marker=str(marker))
 +    assert allowed is False and "distribution package" in why
++
++
++def test_distribution_marker_is_read_at_call_time(monkeypatch, tmp_path):
++    """The marker path is the module's constant, looked up when asked (a test, or a packager's
++    patch of the constant, takes effect without passing it everywhere)."""
++    marker = tmp_path / "no-update-check"
++    monkeypatch.setattr(SU, "DISTRIBUTION_MARKER", str(marker))
++    assert SU.packaged_by_distribution() is False
++    assert SU.start_check_allowed({})[0] is True
++    marker.write_text("")
++    assert SU.packaged_by_distribution() is True
++    allowed, why = SU.start_check_allowed({})
++    assert allowed is False and str(marker) in why
++    # An unreadable path (a NUL byte, a too long name) is "no marker", never an exception.
++    assert SU.packaged_by_distribution("bad\0path") is False
++    assert SU.packaged_by_distribution("x" * 5000) is False
++
++
++def test_distribution_marker_keeps_every_other_rule(tmp_path):
++    marker = tmp_path / "no-update-check"
++    assert SU.start_check_allowed({SU.NO_CHECK_ENV: "1"}, marker=str(marker))[1] == f"{SU.NO_CHECK_ENV} is set"
++    marker.write_text("")
++    # the environment's own reason is named first, the marker's when it is the only one
++    assert SU.start_check_allowed({SU.NO_CHECK_ENV: "1"}, marker=str(marker))[1] == f"{SU.NO_CHECK_ENV} is set"
++    assert "distribution package" in SU.start_check_allowed({}, marker=str(marker))[1]
++
++
++def test_a_one_file_build_is_not_the_distributions_whatever_etc_says(monkeypatch, tmp_path):
++    """An AppImage beside a distribution's package of axross keeps its own update check."""
++    marker = tmp_path / "no-update-check"
++    marker.write_text("")
++    assert SU.start_check_allowed({}, marker=str(marker))[0] is False
++    monkeypatch.setattr(sys, "frozen", True, raising=False)
++    assert "distribution package" not in SU.start_check_allowed({}, marker=str(marker))[1]
++
++
++def test_a_distribution_install_is_never_replaced_and_says_who_updates_it(tmp_path):
++    marker = tmp_path / "no-update-check"
++    pip = SU.detect_install(frozen=False, marker=str(marker))
++    assert pip.distribution is False and SU.PIP_HINT in pip.why_not()
++    marker.write_text("")
++    distro = SU.detect_install(frozen=False, marker=str(marker))
++    assert distro.distribution is True and not distro.frozen
++    assert not distro.can_download and not distro.can_self_replace
++    assert "package manager" in distro.why_not() and SU.PIP_HINT not in distro.why_not()
++    # a frozen binary is never a "distribution" install, whatever /etc says
++    frozen = SU.detect_install(frozen=True, executable=sys.executable, bundle_dir=None,
++                               platform="linux", machine="x86_64", marker=str(marker))
++    assert frozen.distribution is False
+diff --git a/tests/test_smb_acl_dfs.py b/tests/test_smb_acl_dfs.py
+index 8c3da33c..293ca5ae 100644
+--- a/tests/test_smb_acl_dfs.py
++++ b/tests/test_smb_acl_dfs.py
+@@ -19,6 +19,8 @@ import pytest
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+ 
++pytest.importorskip("smbprotocol")      # (the smb extra: Debian 13 has no package for it)
++
+ from smbprotocol.security_descriptor import (  # noqa: E402
+     AccessAllowedAce,
+     AccessDeniedAce,
+diff --git a/tests/test_transfer_backend_write_traits.py b/tests/test_transfer_backend_write_traits.py
+index 48e5902c..0612d538 100644
+--- a/tests/test_transfer_backend_write_traits.py
++++ b/tests/test_transfer_backend_write_traits.py
+@@ -252,6 +252,7 @@ class _AzureFiles:
+     not kept: only sizes matter here)."""
+ 
+     def __init__(self) -> None:
++        pytest.importorskip("azure.core.exceptions")      # (the Azure SDK is not in every system)
+         from azure.core.exceptions import ResourceNotFoundError
+ 
+         self.missing = ResourceNotFoundError
+diff --git a/tests/test_webdav_malformed_xml.py b/tests/test_webdav_malformed_xml.py
+index f3ee5d00..10b07b75 100644
+--- a/tests/test_webdav_malformed_xml.py
++++ b/tests/test_webdav_malformed_xml.py
+@@ -17,6 +17,8 @@ import pytest
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ 
++pytest.importorskip("requests")   # (the webdav extra: not in every system)
++
+ from core import webdav_client as W  # noqa: E402
+ 
+ GOOD = (
+diff --git a/tools/distro-test.sh b/tools/distro-test.sh
+new file mode 100755
+index 00000000..359029bf
+--- /dev/null
++++ b/tools/distro-test.sh
+@@ -0,0 +1,249 @@
++#!/bin/sh
++# Install axross (and, with --markdown DIR, axross-markdown) from source into a Debian or Fedora system
++# with ONLY the distribution's own packages, then run a part of the test suite offscreen and a headless
++# smoke test. It is what a distribution's packager does: apt/dnf for every dependency, `pip install
++# --no-deps --no-build-isolation` (the distribution's setuptools) for axross itself, nothing from PyPI.
++#
++# Meant for a fresh container, as root (it installs packages and writes /etc/axross):
++#
++#   docker run --rm -v "$PWD:/src" debian:trixie /src/tools/distro-test.sh
++#   docker run --rm -v "$PWD:/src" -v "$PWD/../axross-markdown:/md" fedora:45 \
++#       /src/tools/distro-test.sh --markdown /md
++#
++# Options:
++#   --source DIR     the axross source tree (default: the tree this script is in)
++#   --markdown DIR   also install and test axross-markdown from this tree
++#   --profile P      core: the packages axross cannot start without, and nothing else (the optional
++#                    features must be hidden or say what to install); full: every optional Python module
++#                    that the distribution has (default)
++#   --tests FILE     the list of test files to run (default: tools/distro-tests.txt of the source)
++#   --workers N      pytest-xdist workers (default 4)
++#   --skip-tests     the install checks and the smoke test only
++#   --no-install     do not install packages (the container has them already)
++#
++# Exit status: 0 when every step passed. Each step is announced with "== ..." so that a failure is
++# found in a long log; GitHub Actions annotations are written for failures when it runs there.
++set -eu
++
++SRC=""
++MARKDOWN=""
++PROFILE="full"
++TESTS=""
++WORKERS="4"
++SKIP_TESTS=0
++DO_INSTALL=1
++while [ $# -gt 0 ]; do
++    case "$1" in
++        --source) SRC="$2"; shift 2 ;;
++        --markdown) MARKDOWN="$2"; shift 2 ;;
++        --profile) PROFILE="$2"; shift 2 ;;
++        --tests) TESTS="$2"; shift 2 ;;
++        --workers) WORKERS="$2"; shift 2 ;;
++        --skip-tests) SKIP_TESTS=1; shift ;;
++        --no-install) DO_INSTALL=0; shift ;;
++        -h|--help) sed -n '2,/^set -eu/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
++        *) echo "unknown option: $1" >&2; exit 2 ;;
++    esac
++done
++case "$PROFILE" in core|full) ;; *) echo "--profile is core or full" >&2; exit 2 ;; esac
++if [ -z "$SRC" ]; then
++    SRC="$(cd "$(dirname "$0")/.." && pwd)"
++fi
++[ -f "$SRC/pyproject.toml" ] || { echo "no pyproject.toml in $SRC" >&2; exit 2; }
++[ -z "$MARKDOWN" ] || [ -f "$MARKDOWN/pyproject.toml" ] || { echo "no pyproject.toml in $MARKDOWN" >&2; exit 2; }
++[ -n "$TESTS" ] || TESTS="$SRC/tools/distro-tests.txt"
++[ "$(id -u)" = 0 ] || { echo "run as root (it installs packages and /etc/axross/no-update-check)" >&2; exit 2; }
++
++step() { printf '\n== %s\n' "$*"; }
++fail() {
++    echo "FAILED: $*" >&2
++    if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=distro-test::$*"; fi
++    exit 1
++}
++
++# -- which system -----------------------------------------------------------------------------------
++# (DISTRO_TEST_OS_RELEASE: a test of this script on a machine that is neither)
++# shellcheck disable=SC1090
++. "${DISTRO_TEST_OS_RELEASE:-/etc/os-release}"
++case "${ID:-}:${ID_LIKE:-}" in
++    debian:*|ubuntu:*|*:*debian*) FAMILY=debian ;;
++    fedora:*|*:*fedora*|*:*rhel*) FAMILY=fedora ;;
++    *) fail "not a Debian or Fedora system: ${PRETTY_NAME:-unknown}" ;;
++esac
++step "system: ${PRETTY_NAME:-${ID:-unknown} ${VERSION_ID:-}} ($FAMILY), profile $PROFILE"
++
++# -- the packages -----------------------------------------------------------------------------------
++# What axross cannot start without (pyproject.toml [project].dependencies, as the distribution names them),
++# the Qt libraries offscreen needs, the build tools, and the test tools.
++if [ "$FAMILY" = debian ]; then
++    CORE="python3 python3-pip python3-setuptools python3-wheel ca-certificates fonts-dejavu-core \
++python3-pyqt6 python3-pyqt6.qtsvg python3-pyqt6.qtmultimedia python3-pyqt6.qtpdf qt6-svg-plugins \
++python3-paramiko python3-socks python3-keyring python3-pil python3-pygments python3-cryptography python3-watchdog"
++    TOOLS="python3-pytest python3-pytest-xdist python3-pytest-timeout python3-yaml python3-packaging rsync openssh-client"
++    # Optional Python modules (pyproject [project.optional-dependencies]) that Debian 13 has; the others
++    # (smbprotocol, tftpy, adb-shell, azure-storage-*, pysnmp, manuf, ipwhois, bumble, sift-summarizer,
++    # backports.zstd, vodozemac, voice packages) are not in Debian 13: those features must say so. Not
++    # installed although Debian has it: python3-py7zr 0.22 - axross's 7z code needs py7zr 1.0 (it names
++    # the old one and turns 7z off; tests/test_archive_py7zr_version.py), so the 7z tests skip.
++    EXTRA="python3-requests python3-defusedxml python3-boto3 python3-msal python3-googleapi \
++python3-google-auth-oauthlib python3-google-auth-httplib2 python3-dropbox python3-fusepy python3-winrm \
++python3-impacket python3-exchangelib python3-rarfile python3-psycopg python3-redis \
++python3-pymongo python3-dulwich python3-urllib3 python3-dnspython python3-puremagic python3-chardet \
++python3-ldap3 python3-ntplib python3-pypdf python3-numpy python3-matrix-nio python3-slixmpp \
++python3-jsonschema python3-markdown-it python3-mdit-py-plugins python3-linkify-it"
++    MD_PKGS="python3-markdown-it python3-mdit-py-plugins python3-linkify-it"
++    export DEBIAN_FRONTEND=noninteractive
++    pm_update() { apt-get update -qq; }
++    pm_install() { apt-get install -y -qq --no-install-recommends "$@"; }
++else
++    CORE="python3 python3-pip python3-setuptools python3-wheel ca-certificates tar dejavu-sans-fonts \
++python3-pyqt6 python3-paramiko python3-pysocks python3-keyring python3-pillow python3-pygments \
++python3-cryptography python3-watchdog"
++    TOOLS="python3-pytest python3-pytest-xdist python3-pytest-timeout python3-pyyaml python3-packaging rsync openssh-clients"
++    # Fedora 44/45 have what Debian 13 has, except exchangelib, py7zr, manuf, ipwhois, bumble, sift,
++    # backports.zstd (3.14 has zstd itself), matrix-nio on 45; and in addition smbprotocol, tftpy,
++    # adb-shell, azure-storage-*, pysnmp.
++    EXTRA="python3-requests python3-defusedxml python3-boto3 python3-msal python3-google-api-client \
++python3-google-auth-oauthlib python3-google-auth-httplib2 python3-dropbox python3-fusepy python3-winrm \
++python3-impacket python3-rarfile python3-psycopg3 python3-redis python3-pymongo python3-dulwich \
++python3-urllib3 python3-dns python3-puremagic python3-chardet python3-ldap3 python3-ntplib python3-pypdf \
++python3-numpy python3-slixmpp python3-smbprotocol python3-tftpy python3-adb-shell python3-libusb1 \
++python3-azure-storage-blob python3-azure-storage-file-share python3-pysnmp python3-jsonschema \
++python3-markdown-it-py python3-mdit-py-plugins python3-linkify-it-py"
++    MD_PKGS="python3-markdown-it-py python3-mdit-py-plugins python3-linkify-it-py"
++    pm_update() { :; }
++    pm_install() { dnf -y -q --setopt=install_weak_deps=False install "$@"; }
++fi
++
++# A package a distribution release does not have is not an error of the test: it is a finding. It is
++# listed, and the step goes on with the rest (the same for 'full' where only some versions have it).
++install_each() {
++    # install_each PACKAGE... : all at once; when that fails, one by one, naming what is missing
++    if pm_install "$@" >/tmp/distro-pm.log 2>&1; then return 0; fi
++    echo "(installing all at once failed; one by one)"
++    tail -n 5 /tmp/distro-pm.log || true
++    for p in "$@"; do
++        if pm_install "$p" >/dev/null 2>&1; then :; else echo "NOT AVAILABLE: $p" | tee -a /tmp/distro-missing.txt; fi
++    done
++}
++: >/tmp/distro-missing.txt
++
++if [ "$DO_INSTALL" = 1 ]; then
++    step "install the distribution's packages (core + test tools)"
++    pm_update
++    # shellcheck disable=SC2086
++    pm_install $CORE $TOOLS || fail "the core packages of $PRETTY_NAME could not be installed"
++    if [ "$PROFILE" = full ]; then
++        step "install the optional Python modules the distribution has"
++        # shellcheck disable=SC2086
++        install_each $EXTRA
++    fi
++    if [ -n "$MARKDOWN" ]; then
++        step "install axross-markdown's libraries"
++        # shellcheck disable=SC2086
++        pm_install $MD_PKGS || fail "the markdown packages could not be installed"
++    fi
++fi
++
++PY=python3
++PYVER="$($PY -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
++step "python $PYVER, setuptools $($PY -c 'import setuptools; print(setuptools.__version__)'), pip $($PY -m pip --version | cut -d' ' -f2)"
++SYSTEM_MODULES="$($PY -c 'import importlib.metadata as m; print(len(list(m.distributions())))')"
++echo "distributions installed by the distribution: $SYSTEM_MODULES"
++
++# -- install from source, offline, without dependencies -----------------------------------------------
++pipi() {
++    # pipi DIR: pip builds a local directory in place (build/, *.egg-info): so from a copy, and the tree
++    # stays what it was. --break-system-packages: the container is the test, and /usr/local is where the
++    # distribution's own `pip install` of a local package goes; --no-index: nothing may come from PyPI.
++    copy="$(mktemp -d)"
++    tar -C "$1" --exclude=.git -cf - . | tar -C "$copy" -xf -
++    $PY -m pip install --no-deps --no-build-isolation --no-index --check-build-dependencies \
++        --break-system-packages --disable-pip-version-check -q "$copy"
++    status=$?
++    rm -rf "$copy"
++    return $status
++}
++step "pip install --no-deps (axross from $SRC)"
++pipi "$SRC" || fail "axross does not install with the distribution's build tools (pyproject [build-system])"
++if [ -n "$MARKDOWN" ]; then
++    step "pip install --no-deps (axross-markdown from $MARKDOWN)"
++    pipi "$MARKDOWN" || fail "axross-markdown does not install with the distribution's build tools"
++fi
++
++CHECK="$SRC/tools/distro_check.py"
++NAMES="axross"
++[ -z "$MARKDOWN" ] || NAMES="axross axross-markdown"
++step "the declared dependencies are met by the distribution's versions"
++# shellcheck disable=SC2086
++$PY "$CHECK" requirements $NAMES || fail "a declared dependency floor is above what $PRETTY_NAME ships"
++step "no package of PyPI came along: only $NAMES are outside the distribution's directories"
++# shellcheck disable=SC2086
++$PY "$CHECK" only-distro-packages $NAMES || fail "something other than the distribution's packages is installed"
++
++# -- the tests (without the update marker, as a build chroot has none; the marker comes after them) -------
++if [ "$SKIP_TESTS" = 0 ] && [ -f "$TESTS" ]; then
++    # The files of the list that this tree has (a test renamed or left out of a release is not an error here).
++    LIST="$(mktemp)"
++    grep -v '^[[:space:]]*#' "$TESTS" | grep -v '^[[:space:]]*$' | while read -r name; do
++        if [ -f "$SRC/$name" ]; then echo "$name"; else echo "(not in this tree: $name)" >&2; fi
++    done > "$LIST"
++    step "tests: $(wc -l < "$LIST") files of $SRC/tests, offscreen, $WORKERS workers"
++    cd "$SRC"
++    # shellcheck disable=SC2046
++    env QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 \
++        PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring \
++        $PY -m pytest -q -p no:cacheprovider -n "$WORKERS" --timeout 300 -rfE \
++        $(cat "$LIST") || fail "tests failed on $PRETTY_NAME"
++    if [ -n "$MARKDOWN" ]; then
++        # Its functional tests; not the timing sweeps (test_markdown_freeze_sweep.py and the "holds the window"
++        # tests measure how long a turn of the event loop takes: a shared runner fails them), and not
++        # test_markdown_md4c_bugs29.py (Qt's own markdown parser strikes "a~b~~c~d" differently before Qt 6.10).
++        step "tests of axross-markdown (smoke, update marker, renderer, golden files, images, terminal)"
++        cd "$MARKDOWN"
++        MD_TESTS=""
++        for name in test_smoke test_markdown_update test_markdown_full test_markdown_golden test_markdown_corpus \
++                    test_markdown_raw_html test_markdown_about test_markdown_mdcat_bugs29; do
++            [ -f "tests/$name.py" ] && MD_TESTS="$MD_TESTS tests/$name.py"
++        done
++        # shellcheck disable=SC2086
++        env QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 \
++            $PY -m pytest -q -p no:cacheprovider -n "$WORKERS" --timeout 300 -rfE $MD_TESTS \
++            || fail "axross-markdown tests failed on $PRETTY_NAME"
++    fi
++fi
++
++# -- the smoke test: the installed program, not the source tree ---------------------------------------
++cd /
++step "headless smoke test of the installed axross (offscreen window, no source tree)"
++$PY "$CHECK" smoke axross || fail "the smoke test of axross failed"
++if [ -n "$MARKDOWN" ]; then
++    step "headless smoke test of the installed axross-markdown"
++    $PY "$CHECK" smoke axross-markdown || fail "the smoke test of axross-markdown failed"
++fi
++
++step "the update marker of a distribution package (installed by the package, here by hand)"
++mkdir -p /etc/axross /etc/axross-markdown
++: > /etc/axross/no-update-check
++: > /etc/axross-markdown/no-update-check
++# shellcheck disable=SC2086
++$PY "$CHECK" marker $NAMES || fail "the update marker is not honoured"
++
++if [ -f "$SRC/packaging/linux/io.github.c0decave.axross.desktop" ]; then
++    step "desktop entry and AppStream metainfo of axross (validated when the tools are in the distribution)"
++    if [ "$FAMILY" = debian ]; then pm_install desktop-file-utils appstream >/dev/null 2>&1 || true
++    else pm_install desktop-file-utils libappstream-glib >/dev/null 2>&1 || true; fi
++    if command -v desktop-file-validate >/dev/null 2>&1; then
++        desktop-file-validate "$SRC"/packaging/linux/*.desktop || fail "desktop-file-validate"
++    fi
++    if command -v appstreamcli >/dev/null 2>&1; then
++        # no network in the check (the screenshot URLs are fetched by the packaging repository's CI)
++        appstreamcli validate --no-net "$SRC"/packaging/linux/*.metainfo.xml || fail "appstreamcli validate"
++    fi
++fi
++
++step "PASSED on $PRETTY_NAME ($PROFILE profile, python $PYVER)"
++if [ -s /tmp/distro-missing.txt ]; then
++    echo "packages $PRETTY_NAME does not have (features that need them are optional):"
++    sed 's/^/  /' /tmp/distro-missing.txt
++fi
+diff --git a/tools/distro-tests.txt b/tools/distro-tests.txt
+new file mode 100644
+index 00000000..40bfd05c
+--- /dev/null
++++ b/tools/distro-tests.txt
+@@ -0,0 +1,615 @@
++# The test files tools/distro-test.sh runs (offscreen, pytest-xdist) in a Debian 13 or Fedora 44/45 container with the
++# distribution's own Python libraries. One path per line; a path this tree does not have is skipped (a test renamed or
++# left out of a release is not an error). tests/test_distro_test_script.py holds that every line names a file.
++#
++# Chosen: what is not about the timing of a window on a shared machine and does not need a library the distributions
++# lack. Measured on Debian 13's versions (Python 3.13, Qt 6.9), Fedora 44's (3.14) and Fedora 45's (3.15), with and
++# without the optional libraries (core / full profile).
++#
++# Left out, and why:
++#   test_markdown_reader_bugs*, test_markdown_freeze_sweep, test_markdown_regex_audit, test_markdown_timing_marks
++#       measure how long a turn of the event loop takes: a shared runner fails them (axross-markdown runs its own).
++#   test_markdown_md4c_bugs29, test_markdown_full_bugs*, test_markdown_editor_bugs*
++#       Qt's own markdown parser differs before Qt 6.10 (Debian 13 has 6.8); exercised by axross-markdown's CI.
++#   test_viewer_window_state
++#       the maximized state of a window on Qt's offscreen platform before Qt 6.10.
++#   test_find_files_dialog, test_first_start_layout, test_pane_filter_cache, test_terminal_pane_drag,
++#   test_terminal_render_throttle, test_settings_no_sideways_scroll, test_settings_matrix
++#       a window test that crashed or failed now and then on a loaded machine (each passes alone).
++#   test_markdown_image_safety
++#       crashed a worker where Pillow's own libtiff and Qt's TIFF plugin met in one process (a pip install; the
++#       distributions share one libtiff).
++tests/test_arcade_audio_latency.py
++tests/test_arcade_audio_pull.py
++tests/test_arcade_daemon_pace.py
++tests/test_arcade_extension_off.py
++tests/test_arcade_flash_safe.py
++tests/test_arcade_keys_intro.py
++tests/test_arcade_long_play.py
++tests/test_arcade_pause_keys.py
++tests/test_arcade_rockfall_campaign.py
++tests/test_arcade_rockfall_creatures.py
++tests/test_arcade_rules.py
++tests/test_arcade_sound.py
++tests/test_arcade_sound_cache.py
++tests/test_arcade_tilt.py
++tests/test_arcade_tilt_blink.py
++tests/test_arcade_tilt_view.py
++tests/test_arcade_trails_arena.py
++tests/test_arcade_window.py
++tests/test_archive_7z_modes_and_count.py
++tests/test_archive_keeps_mode_and_mtime.py
++tests/test_archive_lazy_py7zr.py
++tests/test_archive_links_skipped.py
++tests/test_archive_list_off_gui.py
++tests/test_archive_listing.py
++tests/test_archive_member_count_bomb.py
++tests/test_archive_member_open_off_gui.py
++tests/test_archive_member_viewers_keep_files.py
++tests/test_archive_nested.py
++tests/test_archive_nested_ui.py
++tests/test_archive_new_formats.py
++tests/test_archive_pane_bidi_label.py
++tests/test_archive_pane_columns.py
++tests/test_archive_pane_integration.py
++tests/test_archive_pane_model.py
++tests/test_archive_partial_extract.py
++tests/test_archive_password.py
++tests/test_archive_py7zr_version.py
++tests/test_archive_rar_safety.py
++tests/test_archive_ratio_floor.py
++tests/test_archive_root_entry.py
++tests/test_archive_selection_cost.py
++tests/test_archive_skipped_links_reported.py
++tests/test_archive_tar_declared_bytes.py
++tests/test_archive_zip_name_encoding.py
++tests/test_backend_install_hint.py
++tests/test_bookmark_dialogs.py
++tests/test_bookmark_drop_main_window.py
++tests/test_bookmark_drop_sidebar.py
++tests/test_bookmark_groups.py
++tests/test_bookmark_icons.py
++tests/test_bookmark_manager_dialog.py
++tests/test_bookmark_multi_select.py
++tests/test_bookmark_sidebar_group_depth.py
++tests/test_bookmark_sidebar_keyboard_open.py
++tests/test_bookmark_sidebar_tree.py
++tests/test_bookmark_sort.py
++tests/test_bookmarks_export_script_kinds.py
++tests/test_bookmarks_forward_compat.py
++tests/test_bookmarks_round2.py
++tests/test_bookmarks_two_writers_groups.py
++tests/test_bookmarks_unreadable_file.py
++tests/test_bundle_lock.py
++tests/test_code_editor.py
++tests/test_code_editor_lex_child.py
++tests/test_connection_dialog_async_labels.py
++tests/test_connection_dialog_edit_keeps_fields.py
++tests/test_connection_dialog_production.py
++tests/test_connection_dialog_profile_switch.py
++tests/test_connection_dialog_protocol_matrix.py
++tests/test_connection_dialog_save_collision.py
++tests/test_connection_dialog_shares_cloud.py
++tests/test_connection_dialog_shell_and_file_protocols.py
++tests/test_connection_dialog_starttls.py
++tests/test_connection_errors_follow_cause.py
++tests/test_connection_manager_probe_outside_lock.py
++tests/test_connection_manager_release_race.py
++tests/test_connection_manager_stale_replace.py
++tests/test_connection_release_pac.py
++tests/test_connection_test_asks_host_key.py
++tests/test_connection_wiring_shell_and_file_protocols.py
++tests/test_declared_dependencies.py
++tests/test_dep_floor_audit.py
++tests/test_dep_floors.py
++tests/test_distro_packages.py
++tests/test_distro_test_script.py
++tests/test_docker_images.py
++tests/test_editor_close_button.py
++tests/test_editor_edit_after_view.py
++tests/test_editor_failed_load.py
++tests/test_editor_file_actions.py
++tests/test_editor_find_regex_lines.py
++tests/test_editor_large_files.py
++tests/test_editor_roundtrip.py
++tests/test_editor_save_as_unknown_target.py
++tests/test_editor_save_off_gui.py
++tests/test_editor_window_close.py
++tests/test_editors_read_across_short_reads.py
++tests/test_extension_activation_guard.py
++tests/test_extension_callbacks_after_unload.py
++tests/test_extension_error_throttle.py
++tests/test_extension_examples.py
++tests/test_extension_host.py
++tests/test_extension_host_hostile_r3.py
++tests/test_extension_manifest_parser_errors.py
++tests/test_extension_manifest_text_as_text.py
++tests/test_extension_marker_pid_reuse.py
++tests/test_extension_names_as_text.py
++tests/test_extension_pane_closed_during_job.py
++tests/test_extension_panels_on_workspaces.py
++tests/test_extension_pause.py
++tests/test_extension_start_matrix.py
++tests/test_extension_sys_exit.py
++tests/test_extension_unload_releases.py
++tests/test_features_dialog_async.py
++tests/test_features_forensic_tools.py
++tests/test_features_overview.py
++tests/test_features_review4_small_fixes.py
++tests/test_features_voice.py
++tests/test_file_analysis.py
++tests/test_file_categories.py
++tests/test_file_model_sort.py
++tests/test_file_operation_contracts.py
++tests/test_file_ops_review.py
++tests/test_file_ops_review_dialogs.py
++tests/test_file_pane_column_drag.py
++tests/test_file_pane_column_headers.py
++tests/test_file_pane_columns.py
++tests/test_file_search.py
++tests/test_file_search_ignore_fast.py
++tests/test_file_search_live.py
++tests/test_file_search_one_rg.py
++tests/test_file_type.py
++tests/test_file_type_dialog.py
++tests/test_find_files_defuses_names.py
++tests/test_find_files_sort_fast.py
++tests/test_find_files_tags.py
++tests/test_find_in_index_is_modeless.py
++tests/test_ftp_checksum_slow_server.py
++tests/test_ftp_connect_modes_and_errors.py
++tests/test_ftp_dash_a_fallbacks.py
++tests/test_ftp_download_streams.py
++tests/test_ftp_exists_lab.py
++tests/test_ftp_exists_mlst.py
++tests/test_ftp_exists_only_not_found_is_false.py
++tests/test_ftp_hash_reply_and_control_char_paths.py
++tests/test_ftp_hostile_server.py
++tests/test_ftp_list_fallback.py
++tests/test_ftp_listing_like_vsftpd.py
++tests/test_ftp_liveness_check.py
++tests/test_ftp_missing_path.py
++tests/test_ftp_mlsd_from_feat.py
++tests/test_ftp_mlst_parsing.py
++tests/test_ftp_non_utf8_names.py
++tests/test_ftp_parallel_connections.py
++tests/test_ftp_pasv_retry.py
++tests/test_ftp_permission_denied_is_permissionerror.py
++tests/test_ftp_protocol_errors.py
++tests/test_ftp_rename_to_a_folder_path.py
++tests/test_ftp_stream_final_reply_and_listing_cap.py
++tests/test_ftp_symlink_delete.py
++tests/test_ftp_unreadable_folder.py
++tests/test_git_cache_private_and_no_token.py
++tests/test_git_corrupt_objects.py
++tests/test_git_fs_branch_moved.py
++tests/test_git_fs_copy_target_tips_and_timeouts.py
++tests/test_git_fs_errors.py
++tests/test_git_fs_exists_only_not_found_is_false.py
++tests/test_git_fs_mode_and_checked_out_branch.py
++tests/test_git_fs_slash_branches.py
++tests/test_git_fs_tree_integrity.py
++tests/test_git_fs_versions.py
++tests/test_git_home_branch.py
++tests/test_git_push_conflict.py
++tests/test_git_refuses_dotgit_paths.py
++tests/test_git_rename_one_commit.py
++tests/test_git_url_schemes.py
++tests/test_git_url_session_follows_origin.py
++tests/test_git_url_session_sees_upstream.py
++tests/test_gui_smoke_hook.py
++tests/test_handbook.py
++tests/test_handbook_contents_rows.py
++tests/test_handbook_tools_sections.py
++tests/test_hex_editor_ascii_column_keys.py
++tests/test_hex_editor_matrix.py
++tests/test_hex_editor_read_only.py
++tests/test_hex_paint_static_text.py
++tests/test_i18n.py
++tests/test_i18n_coverage.py
++tests/test_image_batch_never_overwrites.py
++tests/test_image_exif_orientation.py
++tests/test_image_viewer_decode_off_gui.py
++tests/test_image_viewer_delete_while_decoding.py
++tests/test_image_viewer_steps_past_a_broken_picture.py
++tests/test_image_worker.py
++tests/test_imap_answer_budget.py
++tests/test_imap_attachment_folder_and_typed_errors.py
++tests/test_imap_attachment_paths.py
++tests/test_imap_big_mailbox_listing.py
++tests/test_imap_close_and_move_keep_others_mail.py
++tests/test_imap_connection_state.py
++tests/test_imap_duplicate_attachments.py
++tests/test_imap_exists_only_not_found_is_false.py
++tests/test_imap_hostile_server.py
++tests/test_imap_inbox_namespace_root.py
++tests/test_imap_literal_responses.py
++tests/test_imap_login_and_locking.py
++tests/test_imap_mailbox_tree_remove.py
++tests/test_imap_names_and_failed_answers.py
++tests/test_imap_nested_mailboxes.py
++tests/test_imap_remove_not_expunged.py
++tests/test_imap_uid_ascii_digits.py
++tests/test_imap_write_target_selection.py
++tests/test_imap_writer_after_reconnect.py
++tests/test_linux_packaging_metadata.py
++tests/test_local_copy_never_lands_inside_folder.py
++tests/test_local_copy_special_sources.py
++tests/test_local_fs_unstattable.py
++tests/test_local_listing_vanished_entry.py
++tests/test_local_mounts_exists_only_not_found_is_false.py
++tests/test_local_name_cache.py
++tests/test_mail_dns.py
++tests/test_mail_dns_review.py
++tests/test_mail_dock.py
++tests/test_mail_dock_folder_and_approval.py
++tests/test_mail_dock_marks_listed_mail_after_a_good_run.py
++tests/test_mail_dock_panel_controls.py
++tests/test_mail_dock_plain_smtp_remote.py
++tests/test_mail_dock_review_fixes.py
++tests/test_mail_dock_settings_keep_missing_names.py
++tests/test_mail_docks_ui.py
++tests/test_mail_html.py
++tests/test_mail_html_never_hangs.py
++tests/test_mail_ldap_starttls.py
++tests/test_mail_link_confirm_bidi.py
++tests/test_mail_links_linear.py
++tests/test_mail_malformed_links.py
++tests/test_mail_message_analyse.py
++tests/test_mail_names_fit_a_local_file_system.py
++tests/test_mail_project_batch_commits.py
++tests/test_mail_project_damaged_pst.py
++tests/test_mail_project_switch_during_import.py
++tests/test_mail_project_table_limit.py
++tests/test_mail_remove_checks_identity.py
++tests/test_mail_send.py
++tests/test_main_script_exit.py
++tests/test_markdown_about.py
++tests/test_markdown_corpus.py
++tests/test_markdown_emoji_font_scan_budget.py
++tests/test_markdown_fallback.py
++tests/test_markdown_feature_py312.py
++tests/test_markdown_fonts.py
++tests/test_markdown_full.py
++tests/test_markdown_golden.py
++tests/test_markdown_packaging.py
++tests/test_markdown_preview_loads_no_resource.py
++tests/test_markdown_preview_off_gui_thread.py
++tests/test_markdown_raw_html.py
++tests/test_markdown_reader_features.py
++tests/test_markdown_settings.py
++tests/test_markdown_single_tilde_in_link.py
++tests/test_markdown_themes.py
++tests/test_markdown_update.py
++tests/test_markdown_viewer.py
++tests/test_markdown_viewer_window.py
++tests/test_metadata_decode_budget.py
++tests/test_metadata_formats.py
++tests/test_metadata_index_backslash.py
++tests/test_metadata_index_cancel.py
++tests/test_metadata_index_casefold.py
++tests/test_metadata_index_folded.py
++tests/test_metadata_index_perf.py
++tests/test_metadata_index_private.py
++tests/test_metadata_index_prune.py
++tests/test_metadata_review.py
++tests/test_metadata_scripting.py
++tests/test_metadata_search_results.py
++tests/test_metadata_tools.py
++tests/test_metadata_ui.py
++tests/test_metadata_undo.py
++tests/test_pane_async_delete.py
++tests/test_pane_async_navigation.py
++tests/test_pane_bench_script.py
++tests/test_pane_commands_keep_the_focus.py
++tests/test_pane_content_width_fast.py
++tests/test_pane_context_menu.py
++tests/test_pane_context_menu_layout.py
++tests/test_pane_create_stale_folder.py
++tests/test_pane_cut_paste.py
++tests/test_pane_delete_asks_confirmation.py
++tests/test_pane_dir_size_async.py
++tests/test_pane_dot_entry.py
++tests/test_pane_filter_escape.py
++tests/test_pane_filter_keeps_selection.py
++tests/test_pane_filter_model_fast.py
++tests/test_pane_footer_elides.py
++tests/test_pane_go_up_lands_on_the_folder_left.py
++tests/test_pane_hover_activation.py
++tests/test_pane_hover_name.py
++tests/test_pane_item_count_visible.py
++tests/test_pane_jitter.py
++tests/test_pane_layout_regressions.py
++tests/test_pane_menu_stale_folder.py
++tests/test_pane_mouse_buttons.py
++tests/test_pane_open_off_gui.py
++tests/test_pane_opens_pdf_in_viewer.py
++tests/test_pane_ops_off_gui.py
++tests/test_pane_production_gate.py
++tests/test_pane_refresh_after_change.py
++tests/test_pane_refresh_keeps_scroll.py
++tests/test_pane_rubber_band.py
++tests/test_pane_selection_from_ranges.py
++tests/test_pane_selection_perf.py
++tests/test_pane_space_marks_and_refresh_current.py
++tests/test_pane_stale_targets.py
++tests/test_pane_status_shows_backend_note.py
++tests/test_pane_style_cache.py
++tests/test_pane_sync_navigate_supersedes.py
++tests/test_pdf_worker.py
++tests/test_pypi_packaging.py
++tests/test_rsync_connection_review.py
++tests/test_rsync_exists_only_not_found_is_false.py
++tests/test_rsync_filter_names.py
++tests/test_rsync_listing_names_and_remove_result.py
++tests/test_rsync_listing_under_a_grouping_locale.py
++tests/test_rsync_read_streams.py
++tests/test_rsync_remove_folder.py
++tests/test_rsync_rename_never_lands_inside.py
++tests/test_rsync_rename_onto_itself.py
++tests/test_rsync_source_is_never_a_glob.py
++tests/test_rsync_symlink_read.py
++tests/test_rsync_unescape.py
++tests/test_rsync_utf8_without_locale.py
++tests/test_s3_connect_answers.py
++tests/test_s3_folder_keys_missing_keys_and_big_copies.py
++tests/test_s3_head_errors.py
++tests/test_s3_list_versions_pages.py
++tests/test_s3_listing_without_keycount.py
++tests/test_s3_recursive_delete_reports_refused_keys.py
++tests/test_s3_thread_safe.py
++tests/test_scp_exec_drains_large_output.py
++tests/test_scp_huge_folder_and_slow_commands.py
++tests/test_scp_large_read.py
++tests/test_scp_large_upload.py
++tests/test_scp_non_utf8_names.py
++tests/test_scp_ops_do_not_wait_for_a_transfer.py
++tests/test_scp_protocol_transfer.py
++tests/test_scp_read_hostile_header.py
++tests/test_scp_restricted_shell.py
++tests/test_scp_stat_any_server_locale.py
++tests/test_scp_utc_listing_missing_remove_and_tree_ops.py
++tests/test_scripting_api_manifest.py
++tests/test_scripting_api_schema.py
++tests/test_scripting_bookmark_calls.py
++tests/test_scripting_examples.py
++tests/test_scripting_guide.py
++tests/test_scripting_guide_nav.py
++tests/test_scripting_move_changed_source.py
++tests/test_scripting_profile_save_reports_truth.py
++tests/test_scripting_session_lifecycle.py
++tests/test_scripting_translations_in_step.py
++tests/test_scripting_type_hints.py
++tests/test_sdist_manifest.py
++tests/test_search_review.py
++tests/test_search_review_dialog.py
++tests/test_search_review_encodings.py
++tests/test_search_review_index.py
++tests/test_search_review_pane.py
++tests/test_search_windows_fit_1024x600.py
++tests/test_sec_round2_display_invisible.py
++tests/test_sec_round2_link_repoint.py
++tests/test_sec_round2_mail_dock_exfil.py
++tests/test_sec_round2_mcp_caps.py
++tests/test_sec_round2_own_code.py
++tests/test_sec_round2_runner_names.py
++tests/test_sec_round2_supply.py
++tests/test_sec_round2_trash_mac.py
++tests/test_sec_round3_mail_dock_false_alarms.py
++tests/test_sec_round3_own_code_shadow.py
++tests/test_sec_round3_starttls_injection.py
++tests/test_self_update.py
++tests/test_self_update_asset_pages.py
++tests/test_self_update_signature.py
++tests/test_self_update_ui.py
++tests/test_settings_dialog.py
++tests/test_settings_lazy_pages.py
++tests/test_settings_matrix_agent.py
++tests/test_settings_matrix_agent_mcp.py
++tests/test_settings_matrix_agent_profile_access.py
++tests/test_settings_matrix_agent_profiles.py
++tests/test_settings_matrix_agent_sessions.py
++tests/test_settings_matrix_logging.py
++tests/test_settings_matrix_network_llm.py
++tests/test_settings_regressions.py
++tests/test_settings_search_german.py
++tests/test_settings_stores_unique_temp_and_merge.py
++tests/test_settings_testkit.py
++tests/test_sftp_channels_of_ended_threads.py
++tests/test_sftp_close_status.py
++tests/test_sftp_dropped_connection.py
++tests/test_sftp_exec_non_utf8_names.py
++tests/test_sftp_is_dir_only_not_found_is_false.py
++tests/test_sftp_listing_pipelined.py
++tests/test_sftp_liveness_probe.py
++tests/test_sftp_non_utf8_names.py
++tests/test_sftp_readahead.py
++tests/test_sftp_readv_lengths.py
++tests/test_sftp_rmtree_pipelined.py
++tests/test_sftp_scp_unusable_names_listed.py
++tests/test_sftp_silent_network.py
++tests/test_sftp_testkit_like_openssh.py
++tests/test_smb_acl_dfs.py
++tests/test_smb_connect_answers.py
++tests/test_smb_custom_port.py
++tests/test_smb_dfs_link_recursive_remove.py
++tests/test_smb_dial_thread_scoped.py
++tests/test_smb_exists_lstat_and_dfs_target_port.py
++tests/test_smb_exists_only_not_found_is_false.py
++tests/test_smb_library_errors.py
++tests/test_smb_listing_cost.py
++tests/test_smb_reconnect_keeps_identity.py
++tests/test_smb_recursive_delete_links.py
++tests/test_smb_rename_onto_existing.py
++tests/test_smb_shares_list_secret.py
++tests/test_smb_typed_errors.py
++tests/test_sqlite_fs_foreign_rows.py
++tests/test_sqlite_fs_memory.py
++tests/test_ssh_agent_auth.py
++tests/test_ssh_checksum_memory_and_setstat.py
++tests/test_ssh_checksum_names_and_missing_tools.py
++tests/test_ssh_config_import_semantics.py
++tests/test_ssh_config_include_and_first_value.py
++tests/test_ssh_dead_sftp_channel.py
++tests/test_ssh_dropped_connection_says_so.py
++tests/test_ssh_exec_honours_its_timeout.py
++tests/test_ssh_hardlink_onto_an_existing_path.py
++tests/test_ssh_host_key_names_ignore_case.py
++tests/test_ssh_known_host_key_type_is_preferred.py
++tests/test_ssh_known_hosts_file_is_kept.py
++tests/test_ssh_proxy_command_refuses_shell_names.py
++tests/test_ssh_shell_start_off_gui.py
++tests/test_ssh_silent_network_reports_disconnected.py
++tests/test_ssh_stalled_handshake.py
++tests/test_ssh_tcp_nodelay.py
++tests/test_ssh_windows_command_not_found.py
++tests/test_startup_imports.py
++tests/test_telnet_busy_shell.py
++tests/test_telnet_failed_command.py
++tests/test_telnet_large_read.py
++tests/test_telnet_login_verdict.py
++tests/test_telnet_profile_username_optional.py
++tests/test_telnet_raw_transfer_is_byte_exact.py
++tests/test_telnet_scp_exists_only_not_found_is_false.py
++tests/test_telnet_subnegotiation_cap.py
++tests/test_telnet_timeout_and_marker_names.py
++tests/test_telnet_transfer_framing.py
++tests/test_telnet_upload_speed.py
++tests/test_telnet_utf8_chunks.py
++tests/test_telnet_uuencode_transfer.py
++tests/test_terminal_bookmarks.py
++tests/test_terminal_bracketed_paste.py
++tests/test_terminal_dock_local_start_fails.py
++tests/test_terminal_dock_no_second_copy.py
++tests/test_terminal_dock_session_identity.py
++tests/test_terminal_fork_child_never_escapes.py
++tests/test_terminal_here.py
++tests/test_terminal_host_bookmarks.py
++tests/test_terminal_keys_as_xterm_sends_them.py
++tests/test_terminal_keys_macos.py
++tests/test_terminal_keys_reach_the_shell.py
++tests/test_terminal_output_drain.py
++tests/test_terminal_pane_session_refs.py
++tests/test_terminal_paste_does_not_block.py
++tests/test_terminal_paste_goes_to_the_shell.py
++tests/test_terminal_pin_captures_focused_widgets.py
++tests/test_terminal_screen_widget.py
++tests/test_terminal_ssh_paste_does_not_block.py
++tests/test_terminal_winpty.py
++tests/test_terminal_winpty_paste_does_not_block.py
++tests/test_testrunner_requirements.py
++tests/test_text_document_save_time.py
++tests/test_text_editor_dialog_background.py
++tests/test_text_editor_dialog_utf16.py
++tests/test_text_editor_mixed_endings.py
++tests/test_text_editor_save_fidelity.py
++tests/test_third_party_credits.py
++tests/test_transfer_backend_write_traits.py
++tests/test_transfer_backslash_names.py
++tests/test_transfer_batch_checksum.py
++tests/test_transfer_cancel_before_start.py
++tests/test_transfer_cancel_during_conflict_check.py
++tests/test_transfer_cancel_during_walk.py
++tests/test_transfer_cancel_network_phase.py
++tests/test_transfer_cancel_partial_and_names.py
++tests/test_transfer_chunking.py
++tests/test_transfer_clears_source_selection.py
++tests/test_transfer_conflict_rename_batch.py
++tests/test_transfer_conflict_same_name.py
++tests/test_transfer_conflict_window.py
++tests/test_transfer_conflicts.py
++tests/test_transfer_direct_destination_kept.py
++tests/test_transfer_direct_route_aliased_move.py
++tests/test_transfer_dock_failed_batch.py
++tests/test_transfer_dock_job_menu.py
++tests/test_transfer_dock_overall.py
++tests/test_transfer_done_bytes.py
++tests/test_transfer_enqueue_cost.py
++tests/test_transfer_folder_errors_reported.py
++tests/test_transfer_folder_links_as_links.py
++tests/test_transfer_history_bounded.py
++tests/test_transfer_integrity_ignores_storage_fingerprints.py
++tests/test_transfer_into_linked_self.py
++tests/test_transfer_keeps_mode_and_mtime.py
++tests/test_transfer_live_partial_r8.py
++tests/test_transfer_local_fast_paths.py
++tests/test_transfer_local_per_file_cost.py
++tests/test_transfer_many_small_files.py
++tests/test_transfer_merged_batch_folder.py
++tests/test_transfer_messages_translated.py
++tests/test_transfer_model_direction.py
++tests/test_transfer_move_changed_source.py
++tests/test_transfer_move_folder_cleanup.py
++tests/test_transfer_move_retry_cleanup.py
++tests/test_transfer_move_short_copy.py
++tests/test_transfer_object_store_verify_backup.py
++tests/test_transfer_out_of_space_partial.py
++tests/test_transfer_parallel.py
++tests/test_transfer_parallel_window.py
++tests/test_transfer_production_target_gate.py
++tests/test_transfer_progress_final_size.py
++tests/test_transfer_progress_visible.py
++tests/test_transfer_read_only_source_mode.py
++tests/test_transfer_refused_partial_rewinds.py
++tests/test_transfer_remote_keeps_mtime.py
++tests/test_transfer_resume_foreign_partial.py
++tests/test_transfer_resume_offset.py
++tests/test_transfer_retry_after_reconnect.py
++tests/test_transfer_retry_once.py
++tests/test_transfer_round_trips_per_file.py
++tests/test_transfer_rows_per_burst.py
++tests/test_transfer_same_folder.py
++tests/test_transfer_same_location.py
++tests/test_transfer_same_server_move.py
++tests/test_transfer_selected_stat_batch.py
++tests/test_transfer_skip_summary.py
++tests/test_transfer_skipped_row.py
++tests/test_transfer_skips_folder_symlinks.py
++tests/test_transfer_special_files.py
++tests/test_transfer_verify_before_replace.py
++tests/test_transfer_verify_skips_unusable_local_hash.py
++tests/test_transfer_walk_commit_slices.py
++tests/test_transfer_walk_off_gui_thread.py
++tests/test_trash_browser_async.py
++tests/test_trash_delete_permanently_keeps_failed_entry.py
++tests/test_trash_empty_data_before_sidecar.py
++tests/test_trash_folder_is_a_file.py
++tests/test_trash_hard_link_edited.py
++tests/test_trash_journal_backend.py
++tests/test_trash_list_cost.py
++tests/test_trash_malformed_sidecar.py
++tests/test_trash_question_verb.py
++tests/test_trash_restore_missing_folder.py
++tests/test_trash_restore_over_cross_device.py
++tests/test_undo_batch.py
++tests/test_undo_batch_beyond_window.py
++tests/test_undo_folder_move.py
++tests/test_undo_no_pingpong.py
++tests/test_undo_off_gui.py
++tests/test_undo_production_gate.py
++tests/test_undo_question_translated.py
++tests/test_undo_refused_move_skipped.py
++tests/test_undo_renamed_move.py
++tests/test_undo_replaced_dest.py
++tests/test_undo_stale_entry.py
++tests/test_undo_tags_follow.py
++tests/test_undo_transfer_journal.py
++tests/test_undo_trash_root.py
++tests/test_undo_window_targets.py
++tests/test_viewer_ctrl_zoom.py
++tests/test_viewer_delete_trashes.py
++tests/test_viewer_drag_move_confirmed.py
++tests/test_viewer_file_actions.py
++tests/test_viewer_held_key_pace.py
++tests/test_viewer_names_shown_safely.py
++tests/test_viewer_windows_independent.py
++tests/test_webdav_connect_and_slow_server.py
++tests/test_webdav_encoded_base.py
++tests/test_webdav_malformed_xml.py
++tests/test_webdav_mkcol_and_delete_report_what_happened.py
++tests/test_webdav_move_never_deletes_a_folder.py
++tests/test_webdav_oc_checksums_in_one_element.py
++tests/test_webdav_redirects_and_utf8_login.py
++tests/test_webdav_retry_busy.py
++tests/test_webdav_thread_sessions.py
++tests/test_webdav_written_checksums.py
+diff --git a/tools/distro_check.py b/tools/distro_check.py
+new file mode 100644
+index 00000000..5aa39118
+--- /dev/null
++++ b/tools/distro_check.py
+@@ -0,0 +1,407 @@
++#!/usr/bin/env python3
++"""The checks of tools/distro-test.sh that are easier in Python: ``distro_check.py COMMAND NAME...``.
++
++NAME is ``axross`` or ``axross-markdown``, as installed (not the source tree).
++
++requirements          every dependency axross declares (no extra) is installed in a version its floor allows;
++                      the extras are listed with what is there and what is not
++only-distro-packages  nothing but NAME itself is installed outside the distribution's own directories
++smoke                 the installed program starts offscreen and works on the distribution's libraries
++marker                the distribution package's update marker (/etc/axross/no-update-check) is honoured
++"""
++
++from __future__ import annotations
++
++import importlib
++import importlib.metadata as md
++import json
++import os
++import pkgutil
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++from pathlib import Path
++
++#: Libraries whose distribution packages do not always carry Python metadata: name -> (module, attribute).
++VERSION_FROM_MODULE = {
++    "pyqt6": ("PyQt6.QtCore", "PYQT_VERSION_STR"),
++    "pysocks": ("socks", "__version__"),
++    "pillow": ("PIL", "__version__"),
++    "pygments": ("pygments", "__version__"),
++    "cryptography": ("cryptography", "__version__"),
++    "paramiko": ("paramiko", "__version__"),
++}
++#: Modules of the installed program that need an optional library to import (the rest must import
++#: without any: the optional features are hidden or say what to install - never an import error).
++OPTIONAL_ONLY = {"core.adb_wire": {"adb_shell"}}
++#: Where a distribution's package manager puts Python packages.
++SYSTEM_DIRS = tuple(os.environ.get("DISTRO_CHECK_SYSTEM_DIRS", "").split(":")) if os.environ.get(
++    "DISTRO_CHECK_SYSTEM_DIRS") else ("/usr/lib/", "/usr/lib64/", "/usr/share/")
++
++FAILURES: list[str] = []
++
++
++def fail(message: str) -> None:
++    FAILURES.append(message)
++    print(f"  FAIL  {message}")
++    if os.environ.get("GITHUB_ACTIONS"):
++        print(f"::error title=distro_check::{message}")
++
++
++def ok(message: str) -> None:
++    print(f"  ok    {message}")
++
++
++def norm(name: str) -> str:
++    return re.sub(r"[-_.]+", "-", name).lower()
++
++
++def installed_version(name: str) -> str | None:
++    try:
++        return md.version(name)
++    except md.PackageNotFoundError:
++        pass
++    probe = VERSION_FROM_MODULE.get(norm(name))
++    if probe:
++        try:
++            return str(getattr(importlib.import_module(probe[0]), probe[1]))
++        except Exception:  # noqa: BLE001
++            return None
++    return None
++
++
++def where(dist: md.Distribution) -> str:
++    try:
++        return os.path.realpath(str(dist.locate_file("")))
++    except Exception:  # noqa: BLE001
++        return ""
++
++
++# -- requirements --------------------------------------------------------------------------------------
++
++def cmd_requirements(names: list[str]) -> None:
++    from packaging.requirements import Requirement
++
++    for name in names:
++        print(f"{name} {md.version(name)} requires:")
++        for text in md.requires(name) or []:
++            req = Requirement(text)
++            extra = None
++            if req.marker is not None:
++                if "extra" in str(req.marker):
++                    m = re.search(r"extra\s*==\s*['\"]([^'\"]+)['\"]", str(req.marker))
++                    extra = m.group(1) if m else "?"
++                elif not req.marker.evaluate():
++                    continue
++            have = installed_version(req.name)
++            if extra is not None:
++                if extra == "all":
++                    continue
++                state = "missing" if have is None else (
++                    "ok" if req.specifier.contains(have, prereleases=True) else f"below the floor ({req.specifier})")
++                print(f"    [{extra}] {req.name}{req.specifier}: installed {have or '-'}  {state}")
++                continue
++            if have is None:
++                fail(f"{name}: {req.name}{req.specifier} is not installed")
++            elif not req.specifier.contains(have, prereleases=True):
++                fail(f"{name}: {req.name}{req.specifier} but the distribution has {have}")
++            else:
++                ok(f"{req.name}{req.specifier}: {have}")
++
++
++# -- only the distribution's packages --------------------------------------------------------------------
++
++def cmd_only_distro(names: list[str]) -> None:
++    expected = {norm(n) for n in names}
++    foreign = []
++    for dist in md.distributions():
++        loc = where(dist)
++        label = norm(dist.metadata["Name"] or "?")
++        if label in expected:
++            ok(f"{label} {dist.version} at {loc} (the one thing installed from source)")
++            continue
++        if loc and not loc.rstrip("/").startswith(tuple(d.rstrip("/") for d in SYSTEM_DIRS)):
++            foreign.append(f"{label} {dist.version} at {loc}")
++    if foreign:
++        for f in foreign:
++            fail(f"not from the distribution: {f}")
++    else:
++        ok("every other Python package is in the distribution's directories")
++
++
++# -- the smoke test --------------------------------------------------------------------------------------
++
++def run(argv, *, env=None, timeout=180):
++    return subprocess.run(argv, capture_output=True, text=True, env=env, timeout=timeout, cwd="/")
++
++
++def clean_env(home: str, **extra) -> dict:
++    env = {k: v for k, v in os.environ.items()
++           if not k.startswith(("AXROSS_", "PYTEST_")) and k not in ("PYTHONPATH",)}
++    env.update(
++        HOME=home,
++        XDG_CONFIG_HOME=f"{home}/.config", XDG_DATA_HOME=f"{home}/.local/share",
++        XDG_STATE_HOME=f"{home}/.local/state", XDG_CACHE_HOME=f"{home}/.cache",
++        QT_QPA_PLATFORM="offscreen",
++        PYTHON_KEYRING_BACKEND="keyring.backends.null.Keyring",
++        AXROSS_NO_UPDATE_CHECK="1", AXROSS_MARKDOWN_NO_UPDATE_CHECK="1",
++    )
++    env.update(extra)
++    return env
++
++
++def import_all(packages: tuple[str, ...], allowed: dict[str, set[str]]) -> int:
++    count = 0
++    for pkg in packages:
++        try:
++            top = importlib.import_module(pkg)
++        except Exception as exc:  # noqa: BLE001
++            fail(f"import {pkg}: {type(exc).__name__}: {exc}")
++            continue
++        for info in pkgutil.walk_packages(top.__path__, pkg + "."):
++            if info.name.endswith("__main__"):
++                continue
++            count += 1
++            try:
++                importlib.import_module(info.name)
++            except ModuleNotFoundError as exc:
++                if (exc.name or "").split(".")[0] in allowed.get(info.name, set()):
++                    continue
++                fail(f"import {info.name}: {exc}")
++            except BaseException as exc:  # noqa: BLE001
++                fail(f"import {info.name}: {type(exc).__name__}: {exc}")
++    return count
++
++
++def smoke_axross() -> None:
++    home = tempfile.mkdtemp(prefix="axross-smoke-home-")
++    exe = shutil.which("axross")
++    if not exe:
++        fail("the command `axross` is not installed")
++        return
++    out = run([exe, "--version"], env=clean_env(home))
++    if out.returncode == 0 and out.stdout.startswith("axross "):
++        ok(f"`axross --version`: {out.stdout.strip()}")
++    else:
++        fail(f"`axross --version` returned {out.returncode}: {out.stderr[-300:]}")
++
++    # The installed modules, not a source tree: the running directory is /.
++    import core  # noqa: PLC0415
++    import ui  # noqa: PLC0415
++
++    for mod in (core, ui):
++        if "/site-packages/" in mod.__file__ or "/dist-packages/" in mod.__file__:
++            ok(f"{mod.__name__} comes from {os.path.dirname(mod.__file__)}")
++        else:
++            fail(f"{mod.__name__} is not the installed copy: {mod.__file__}")
++
++    os.environ["QT_QPA_PLATFORM"] = "offscreen"
++    os.environ["HOME"] = home
++    n = import_all(("core", "ui", "models", "axross"), OPTIONAL_ONLY)
++    ok(f"{n} modules import without a failure (optional libraries or not)")
++
++    # The window: the real start path (main.py), a window shown on the offscreen platform, a clean quit.
++    out = run([exe], env=clean_env(home, AXROSS_SMOKE_GUI_MS="2500"), timeout=240)
++    if out.returncode == 0 and "gui smoke: window shown on offscreen" in out.stdout:
++        ok("the main window comes up offscreen and quits cleanly")
++    else:
++        fail(f"GUI smoke returned {out.returncode}; stdout {out.stdout[-300:]!r}; stderr {out.stderr[-600:]!r}")
++    if "Traceback" in out.stderr:
++        fail(f"the start wrote a traceback: {out.stderr[-600:]}")
++
++    # The libraries the distribution gave it, doing real work.
++    from PyQt6.QtCore import QT_VERSION_STR, PYQT_VERSION_STR  # noqa: PLC0415
++    from PyQt6.QtGui import QGuiApplication, QImage, QPainter  # noqa: PLC0415
++    from PyQt6.QtSvg import QSvgRenderer  # noqa: PLC0415
++
++    ok(f"Qt {QT_VERSION_STR}, PyQt6 {PYQT_VERSION_STR}")
++    app = QGuiApplication.instance() or QGuiApplication([])
++    svg = (b'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" '
++           b'fill="#e00"/></svg>')
++    renderer = QSvgRenderer(svg)
++    image = QImage(16, 16, QImage.Format.Format_ARGB32)
++    image.fill(0)
++    painter = QPainter(image)
++    renderer.render(painter)
++    painter.end()
++    if image.pixelColor(8, 8).red() > 200:
++        ok("QtSvg renders")
++    else:
++        fail("QtSvg rendered nothing")
++    for module in ("QtPdf", "QtMultimedia", "QtDBus"):
++        try:
++            importlib.import_module("PyQt6." + module)
++            ok(f"PyQt6.{module} is there")
++        except ImportError as exc:
++            print(f"  note  PyQt6.{module} is not there ({exc}): the feature is off, not broken")
++    del app
++
++    import cryptography  # noqa: PLC0415
++    import paramiko  # noqa: PLC0415
++    import PIL  # noqa: PLC0415
++    import pygments  # noqa: PLC0415
++    from cryptography.fernet import Fernet  # noqa: PLC0415
++    from PIL import Image  # noqa: PLC0415
++    from pygments import highlight  # noqa: PLC0415
++    from pygments.formatters import HtmlFormatter  # noqa: PLC0415
++    from pygments.lexers import PythonLexer  # noqa: PLC0415
++
++    key = paramiko.RSAKey.generate(2048)
++    if key.sign_ssh_data(b"x", "rsa-sha2-256"):
++        ok(f"paramiko {paramiko.__version__} makes and signs with an RSA key (cryptography {cryptography.__version__})")
++    token = Fernet(Fernet.generate_key())
++    if token.decrypt(token.encrypt(b"abc")) == b"abc":
++        ok("cryptography encrypts and decrypts")
++    img = Image.new("RGB", (4, 4), (1, 2, 3))
++    buf = Path(home) / "x.png"
++    img.save(buf)
++    if Image.open(buf).getpixel((1, 1)) == (1, 2, 3):
++        ok(f"Pillow {PIL.__version__} writes and reads a PNG")
++    if "<span" in highlight("def f(): pass", PythonLexer(), HtmlFormatter()):
++        ok(f"Pygments {pygments.__version__} highlights")
++
++    from watchdog.events import FileSystemEventHandler  # noqa: PLC0415
++    from watchdog.observers import Observer  # noqa: PLC0415
++    import threading  # noqa: PLC0415
++
++    seen = threading.Event()
++
++    class Handler(FileSystemEventHandler):
++        def on_created(self, event):
++            seen.set()
++
++    obs = Observer()
++    watched = tempfile.mkdtemp(prefix="axross-watch-")
++    obs.schedule(Handler(), watched)
++    obs.start()
++    Path(watched, "new.txt").write_text("x")
++    if seen.wait(10):
++        ok("watchdog sees a new file (inotify)")
++    else:
++        fail("watchdog saw no event within 10 s")
++    obs.stop()
++    obs.join(5)
++
++    # The optional features: the registry says which backends are there, and the missing ones say what to install.
++    from core import backend_registry as BR  # noqa: PLC0415
++
++    have, lacking = [], []
++    for info in BR.all_backends():
++        (have if info.available else lacking).append(info)
++    print(f"  note  {len(have)} backends available, {len(lacking)} not (their dependencies are missing)")
++    for info in lacking:
++        try:
++            BR.load_backend_class(info.protocol_id)
++        except ImportError as exc:
++            if "not available" not in str(exc):
++                fail(f"{info.protocol_id}: unavailable but the message does not say so: {exc}")
++        except Exception as exc:  # noqa: BLE001
++            fail(f"{info.protocol_id}: unavailable and loading it raised {type(exc).__name__}: {exc}")
++    ok("every unavailable backend raises an ImportError that says what it needs")
++    print("  note  available:", ", ".join(sorted(b.protocol_id for b in have)))
++    print("  note  not available:", ", ".join(sorted(b.protocol_id for b in lacking)) or "-")
++    if not have:
++        fail("no backend is available")
++
++
++def smoke_markdown() -> None:
++    home = tempfile.mkdtemp(prefix="axross-md-smoke-home-")
++    env = clean_env(home)
++    exe = shutil.which("axross-markdown")
++    cat = shutil.which("axross-mdcat")
++    if not exe or not cat:
++        fail("axross-markdown / axross-mdcat are not installed")
++        return
++    page = Path(home) / "page.md"
++    page.write_text("# A heading\n\nSome *text*, a [link](https://example.org) and `code`.\n\n"
++                    "| a | b |\n|---|---|\n| 1 | 2 |\n\n```python\nprint('x')\n```\n", encoding="utf-8")
++    out = run([cat, str(page)], env=env)
++    if out.returncode == 0 and "A heading" in out.stdout and "Traceback" not in out.stderr:
++        ok("`axross-mdcat` renders a page")
++    else:
++        fail(f"axross-mdcat returned {out.returncode}: {out.stderr[-400:]}")
++    env_gui = clean_env(home, AXROSS_SMOKE_MS="1500")
++    out = run([exe, str(page)], env=env_gui, timeout=240)
++    if out.returncode == 0 and "Unhandled exception" not in out.stderr and "Traceback" not in out.stderr:
++        ok("axross-markdown shows its window offscreen and ends cleanly")
++    else:
++        fail(f"axross-markdown returned {out.returncode}: {out.stderr[-600:]}")
++    os.environ["HOME"] = home
++    os.environ["QT_QPA_PLATFORM"] = "offscreen"
++    import axross_markdown  # noqa: PLC0415
++
++    n = import_all(("axross_markdown",), {})
++    ok(f"axross_markdown {getattr(axross_markdown, '__version__', '')}: {n} modules import")
++    for module in ("markdown_it", "mdit_py_plugins"):
++        importlib.import_module(module)
++    try:
++        importlib.import_module("linkify_it")
++        ok("linkify-it-py is there: bare links are found")
++    except ImportError:
++        print("  note  linkify-it-py is not there: bare links are found by the built-in rule only")
++
++
++# -- the update marker -------------------------------------------------------------------------------------
++
++def cmd_marker(names: list[str]) -> None:
++    if "axross" in names:
++        from core import dep_floors, self_update  # noqa: PLC0415
++
++        marker = self_update.DISTRIBUTION_MARKER
++        if not os.path.exists(marker):
++            fail(f"{marker} does not exist (the package installs it)")
++        allowed, why = self_update.start_check_allowed({})
++        if not allowed and "distribution package" in why:
++            ok(f"the check at start is off: {why}")
++        else:
++            fail(f"the check at start would run: {(allowed, why)}")
++        inst = self_update.detect_install(frozen=False)
++        if inst.distribution and not inst.can_self_replace and "package manager" in inst.why_not():
++            ok(f"the update window says: {inst.why_not()}")
++        else:
++            fail("a distribution install is not recognised by detect_install()")
++        found = dep_floors.findings(packaged=True)
++        # Libraries in /usr/lib are the distribution's: it fixes advisories inside the version it ships.
++        if found:
++            fail("distribution libraries named as too old: " + ", ".join(f.describe() for f in found))
++        else:
++            ok("no library of the distribution is named as too old (the distribution backports fixes)")
++        for name, floor in sorted(dep_floors.ADVISORY_FLOORS.items()):
++            print(f"  note  {name}: {installed_version(name) or '-'} (advisory floor of a pip install: {floor})")
++    if "axross-markdown" in names:
++        mu = importlib.import_module("axross_markdown._ax.core.markdown_update")
++        allowed, why = mu.checks_allowed({})
++        if not allowed and "distribution package" in why:
++            ok(f"axross-markdown's checks are off: {why}")
++        else:
++            fail(f"axross-markdown's checks would run: {(allowed, why)}")
++        if mu.detect_install(frozen=False).kind == "distro":
++            ok("axross-markdown knows it is a distribution install")
++        else:
++            fail("axross-markdown does not know it is a distribution install")
++
++
++def main(argv: list[str]) -> int:
++    if len(argv) < 2 or argv[0] not in ("requirements", "only-distro-packages", "smoke", "marker"):
++        print(__doc__)
++        return 2
++    command, names = argv[0], argv[1:]
++    if command == "requirements":
++        cmd_requirements(names)
++    elif command == "only-distro-packages":
++        cmd_only_distro(names)
++    elif command == "smoke":
++        for name in names:
++            {"axross": smoke_axross, "axross-markdown": smoke_markdown}[name]()
++    else:
++        cmd_marker(names)
++    if FAILURES:
++        print(json.dumps({"failures": FAILURES}, indent=1))
++        return 1
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv[1:]))
+diff --git a/ui/connection_dialog.py b/ui/connection_dialog.py
+index c204bff4..c8c0a876 100644
+--- a/ui/connection_dialog.py
++++ b/ui/connection_dialog.py
+@@ -1853,7 +1853,9 @@ class ConnectionDialog(QDialog):
+         label = tr(info.display_name)
+         if not available:
+             if info.required_extra:
+-                label += f"  (pip install axross[{info.required_extra}])"
++                from core import features
++
++                label += f"  ({features.extra_hint(info.required_extra)})"
+             elif info.install_hint:
+                 label += "  (" + tr("needs {what}").format(what=tr(info.install_hint)) + ")"
+         return label

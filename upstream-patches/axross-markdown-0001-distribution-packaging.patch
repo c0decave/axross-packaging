@@ -1,3 +1,51 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 2fa5bd5..fbe8838 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,23 @@ What changed in each release of axross-markdown. The code is axross's
+ Markdown viewer (https://github.com/c0decave/axross), written out by axross's
+ `scripts/export_standalone.py markdown`.
+ 
++## Unreleased
++
++### Linux distributions
++
++- **It installs with the Python libraries of Debian 13 and Fedora 44 and 45.**
++  The dependency declaration has no upper bound on PyQt6 any more (6.12 only
++  drops QtPdf, which the viewer does not use); `pip install --no-deps` with the
++  distribution's PyQt6, markdown-it-py, mdit-py-plugins, Pygments and Pillow
++  works, and `tools/distro-test.sh` of axross runs the tests and a headless smoke
++  test on all three. The one-file programs keep their lock (PyQt6 below 6.12).
++- **`packaging/linux/`** holds the desktop entry and the AppStream metadata
++  (`io.github.c0decave.axross-markdown`) a distribution's package installs.
++- **A distribution package keeps the automatic update checks off:** an empty
++  `/etc/axross-markdown/no-update-check` (the package manager updates the
++  program). Check for Updates still asks, and says the package manager is the
++  way to update.
++
+ ## 0.17.5 - 2026-11-24
+ 
+ What the twenty-eighth review found: the place read lost at a zoom out, the
+diff --git a/docs/README-extended.md b/docs/README-extended.md
+index 8400673..d5f363c 100644
+--- a/docs/README-extended.md
++++ b/docs/README-extended.md
+@@ -270,9 +270,14 @@ pip install axross-markdown              # or: pipx install axross-markdown
+   `SHA256SUMS` and `SHA256SUMS.sig` from the
+   [release](https://github.com/c0decave/axross-markdown/releases/tag/v0.17.5), check them
+   ([Checking a download by hand](#checking-a-download-by-hand)) and `pip install ./axross_markdown-0.17.5-py3-none-any.whl`.
+-- **Python 3.11 or newer** with PyQt6 6.6 to 6.11, markdown-it-py, mdit-py-plugins,
++- **Python 3.11 or newer** with PyQt6 6.6 or newer, markdown-it-py, mdit-py-plugins,
+   Pygments and Pillow (installed with it). Bare addresses are linked as GitHub links them
+   without more (the extra `linkify` adds nothing since 0.17.5).
++- **Linux distributions' own packages:** it installs with the Python libraries of Debian 13 and
++  Fedora 44 and 45 (`pip install --no-deps`, nothing from PyPI); `packaging/linux/` has the
++  desktop entry and the AppStream metadata. A distribution package puts an empty
++  `/etc/axross-markdown/no-update-check`: the automatic update checks stay off, its package
++  manager updates the program.
+ - **One-file programs without Python** from the
+   [latest release](https://github.com/c0decave/axross-markdown/releases/latest): Linux
+   x86-64 (also as an AppImage), macOS arm64 (also as a disk image with the app) and
 diff --git a/packaging/linux/io.github.c0decave.axross-markdown.desktop b/packaging/linux/io.github.c0decave.axross-markdown.desktop
 new file mode 100644
 index 0000000..e1317db
@@ -87,11 +135,92 @@ index 0000000..f10f106
 +    </release>
 +  </releases>
 +</component>
+diff --git a/pyproject.toml b/pyproject.toml
+index 97b0d7d..d03d499 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -21,7 +21,7 @@ classifiers = [
+     "Programming Language :: Python :: 3.13",
+ ]
+ dependencies = [
+-    "PyQt6>=6.6,<6.12",
++    "PyQt6>=6.6",
+     "markdown-it-py>=3.0",
+     "mdit-py-plugins>=0.4",
+     "Pygments>=2.17",
+diff --git a/src/axross_markdown/_ax/core/backend_registry.py b/src/axross_markdown/_ax/core/backend_registry.py
+index 7fe3491..dcba30b 100644
+--- a/src/axross_markdown/_ax/core/backend_registry.py
++++ b/src/axross_markdown/_ax/core/backend_registry.py
+@@ -544,7 +544,13 @@ def load_backend_class(protocol_id: str):
+         raise ValueError(f"Unknown protocol: {protocol_id}")
+     if not info.available:
+         if info.required_extra:
+-            hint = f"Install it with: pip install axross[{info.required_extra}]"
++            try:    # a distribution install names its packages (core.features.extra_hint), pip otherwise
++                from axross_markdown._ax.core import features
++
++                how = features.extra_hint(info.required_extra)
++            except ImportError:     # (a program that carries no core.features)
++                how = f"pip install axross[{info.required_extra}]"
++            hint = f"Install it with: {how}"
+         elif info.install_hint:
+             hint = f"It needs {info.install_hint}."
+         else:
 diff --git a/src/axross_markdown/_ax/core/markdown_update.py b/src/axross_markdown/_ax/core/markdown_update.py
-index ecfdedf..a588837 100644
+index ecfdedf..567a7eb 100644
 --- a/src/axross_markdown/_ax/core/markdown_update.py
 +++ b/src/axross_markdown/_ax/core/markdown_update.py
-@@ -1169,11 +1169,17 @@ def seen_newer(current: str, path=None) -> str:
+@@ -9,7 +9,9 @@ Which file (:func:`detect_install`, :func:`asset_name` - the version in the
+ name: an older release's file can never stand for a newer one):
+ 
+ ====================  ==========================================================
+-pip, pipx, a source   never replaced: the notice says ``pip install -U axross-markdown``
++pip, pipx, a source   never replaced: the notice says ``pip install -U axross-markdown``;
++                      installed by a distribution package (/etc/axross-markdown/no-update-check
++                      exists): never replaced, the notice names the package manager
+ Linux binary          ``axross-markdown-X.Y.Z-linux-x86_64``
+ the AppImage          ``axross-markdown-X.Y.Z-x86_64.AppImage``, put in place of
+                       ``$APPIMAGE`` (the AppImage file itself, not the binary in it)
+@@ -249,7 +251,8 @@ def current_version() -> str:
+ 
+ @dataclass(frozen=True)
+ class Install:
+-    """How the running program was installed: *kind* "pip" (pip, pipx, a source tree), "binary", "appimage",
++    """How the running program was installed: *kind* "pip" (pip, pipx, a source tree), "distro" (a distribution
++    package: DISTRIBUTION_MARKER exists, its package manager updates it), "binary", "appimage",
+     "macapp" (not replaced in place) or "unsupported"; the *system* ("linux", "macos", "windows"), the
+     *program* (axross-markdown or axross-mdcat) and the *target* file an update replaces."""
+ 
+@@ -266,6 +269,8 @@ class Install:
+     def why_not(self) -> str:
+         if self.kind == "pip":
+             return f"installed with pip - to update it: {PIP_HINT}"
++        if self.kind == "distro":
++            return "installed by your distribution's package manager - it brings the new version (apt, dnf, ...)"
+         if self.kind == "macapp":
+             return f"the app is updated from the disk image of the release: {RELEASES_PAGE}/latest"
+         return self.why or "no release file for this system"
+@@ -281,7 +286,8 @@ def _system(platform: str) -> str:
+     return platform
+ 
+ 
+-def detect_install(*, frozen=None, executable=None, environ=None, platform=None, machine=None) -> Install:
++def detect_install(*, frozen=None, executable=None, environ=None, platform=None, machine=None,
++                   marker=None) -> Install:
+     """The Install of the running program."""
+     frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
+     environ = os.environ if environ is None else environ
+@@ -290,7 +296,7 @@ def detect_install(*, frozen=None, executable=None, environ=None, platform=None,
+     executable = Path(sys.executable if executable is None else executable)
+     program = TERMINAL_PROGRAM if executable.name.lower().startswith(TERMINAL_PROGRAM) else PROGRAM
+     if not frozen:
+-        return Install("pip", system, program)
++        return Install("distro" if packaged_by_distribution(marker) else "pip", system, program)
+     wanted = {"linux": ("x86_64", "amd64"), "windows": ("amd64", "x86_64"), "macos": ("arm64", "aarch64")}
+     if system not in wanted or machine not in wanted[system]:
+         return Install("unsupported", system, program, why=f"no release file for {system} {machine}")
+@@ -1169,11 +1175,26 @@ def seen_newer(current: str, path=None) -> str:
      return value if isinstance(value, str) and is_newer(value, current) else ""
  
  
@@ -100,13 +229,73 @@ index ecfdedf..a588837 100644
 +DISTRIBUTION_MARKER = "/etc/axross-markdown/no-update-check"
 +
 +
-+def checks_allowed(environ=None, marker: str = DISTRIBUTION_MARKER) -> tuple[bool, str]:
++def packaged_by_distribution(marker: str | None = None) -> bool:
++    """True when a distribution package installed this program (its marker file exists)."""
++    marker = DISTRIBUTION_MARKER if marker is None else marker
++    try:
++        return os.path.exists(marker)
++    except (OSError, ValueError):
++        return False
++
++
++def checks_allowed(environ=None, marker: str | None = None) -> tuple[bool, str]:
      """Whether the checks at the start and every day may run (the environment's say)."""
      environ = os.environ if environ is None else environ
      if (environ.get(NO_CHECK_ENV) or "").strip().lower() in _TRUTHY:
          return False, f"{NO_CHECK_ENV} is set"
-+    if os.path.exists(marker):
-+        return False, f"installed by a distribution package ({marker})"
++    if not getattr(sys, "frozen", False) and packaged_by_distribution(marker):   # (a one-file program is not the package's)
++        return False, f"installed by a distribution package ({DISTRIBUTION_MARKER if marker is None else marker})"
      return True, ""
  
  
+diff --git a/tests/test_markdown_update.py b/tests/test_markdown_update.py
+index edcd935..d5ab780 100644
+--- a/tests/test_markdown_update.py
++++ b/tests/test_markdown_update.py
+@@ -43,6 +43,7 @@ def _own_key_and_settings(monkeypatch, tmp_path):
+     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+     monkeypatch.delenv("AXROSS_MARKDOWN_SETTINGS", raising=False)
+     monkeypatch.delenv(MU.NO_CHECK_ENV, raising=False)
++    monkeypatch.setattr(MU, "DISTRIBUTION_MARKER", str(tmp_path / "no-such-marker"))
+ 
+ 
+ # -- a fake GitHub ----------------------------------------------------------------------------------------
+@@ -188,6 +189,38 @@ def test_happy_the_pinned_key_is_one_key_of_32_bytes():
+ 
+ # -- what runs here ---------------------------------------------------------------------------------------
+ 
++def test_happy_a_distribution_package_keeps_the_checks_off_and_names_its_package_manager(tmp_path, monkeypatch):
++    marker = tmp_path / "no-update-check"
++    assert MU.packaged_by_distribution(str(marker)) is False
++    assert MU.checks_allowed({}, marker=str(marker)) == (True, "")
++    assert MU.detect_install(frozen=False, marker=str(marker)).kind == "pip"
++    marker.write_text("")
++    assert MU.packaged_by_distribution(str(marker)) is True
++    allowed, why = MU.checks_allowed({}, marker=str(marker))
++    assert allowed is False and "distribution package" in why and str(marker) in why
++    # the environment's reason comes first; a bad path is "no marker"
++    assert MU.checks_allowed({MU.NO_CHECK_ENV: "1"}, marker=str(marker))[1] == f"{MU.NO_CHECK_ENV} is set"
++    assert MU.packaged_by_distribution("bad\0path") is False
++    distro = MU.detect_install(frozen=False, marker=str(marker))
++    assert distro.kind == "distro" and not distro.can_update
++    assert "package manager" in distro.why_not() and MU.PIP_HINT not in distro.why_not()
++    # a one-file program checks on its own whatever /etc says about a package of the same name
++    with monkeypatch.context() as patched:
++        patched.setattr(sys, "frozen", True, raising=False)
++        assert MU.checks_allowed({}, marker=str(marker)) == (True, "")
++    frozen = MU.detect_install(frozen=True, executable="/opt/axross-markdown", environ={}, platform="linux",
++                               machine="x86_64", marker=str(marker))
++    assert frozen.kind == "binary"
++
++
++def test_happy_the_distribution_marker_is_read_at_call_time(monkeypatch, tmp_path):
++    marker = tmp_path / "no-update-check"
++    monkeypatch.setattr(MU, "DISTRIBUTION_MARKER", str(marker))
++    assert MU.checks_allowed({})[0] is True
++    marker.write_text("")
++    assert MU.checks_allowed({})[0] is False and MU.detect_install(frozen=False).kind == "distro"
++
++
+ def test_happy_each_build_gets_its_own_version_bound_file(tmp_path):
+     linux = MU.detect_install(frozen=True, executable="/opt/axross-markdown", environ={}, platform="linux",
+                               machine="x86_64")

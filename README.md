@@ -71,8 +71,17 @@ If the repository is renamed, replace `axross-packaging` in the URLs above (GitH
 | `upstream-patches/` | patches for the three app repositories (update marker, metainfo): see `docs/UPSTREAM-PATCHES.md` |
 | `flathub/` | the German guide for submitting to Flathub yourself, fact tables, reference drafts (do not submit) |
 | `aur/` | the AUR push script (not run yet) and the 0BSD licence for the packaging |
-| `.github/workflows/` | `packages.yml` (build, lint, install test, sign, publish), `validate-packaging.yml` |
+| `.github/workflows/` | `packages.yml` (build, lint, install test, sign, publish), `validate-packaging.yml`, `distro-native.yml` (axross and axross-markdown against the distributions' own Python libraries) |
 | `attic/` | superseded drafts (PPA-style debian/ directories, OBS, Snap, old specs) |
+
+## Packages for the distributions themselves
+
+The packages here carry a private environment (the PyPI lock files). Debian and Fedora refuse that for their own archives,
+so `distro-native.yml` checks the other way: it installs axross and axross-markdown from source into Debian 13 and Fedora
+44/45 containers with **only** the distribution's Python packages (`tools/distro-test.sh` of the axross repository), runs a part of
+the test suite and a headless smoke test, and reports what a package for those archives would depend on. It needs the
+upstream changes of `upstream-patches/` (floors, update marker, metadata) and applies them to the current `main` of both
+repositories first. Run it with *Actions > distro-native > Run workflow*; it also runs weekly.
 
 ## Building locally
 

@@ -1,0 +1,108 @@
+# Does axross install and work with ONLY the Python libraries of the distribution?
+#
+# What a Debian or Fedora packager does, in a fresh container of Debian 13 and Fedora 44 and 45: apt/dnf for every
+# dependency, `pip install --no-deps --no-build-isolation --no-index` for axross itself (and axross-markdown), nothing
+# from PyPI; then a part of axross's test suite offscreen, a smoke test of the installed programs and the update marker.
+# The logic is tools/distro-test.sh of the axross repository (it also runs by hand in any such container); this file
+# only fetches the sources.
+#
+# Two profiles per system: "core" has only the libraries axross cannot start without (every optional feature must be
+# off and say what to install), "full" has every optional Python module the distribution has.
+#
+# The sources: c0decave/axross and c0decave/axross-markdown at the ref below (main), with the patches of
+# upstream-patches/ applied that main does not have yet (a patch whose changes main already carries is skipped). So the
+# job tests the packaging changes before a release has them.
+name: distro-native
+
+on:
+  workflow_dispatch:
+    inputs:
+      axross_ref:
+        description: Branch, tag or commit of c0decave/axross
+        default: main
+      markdown_ref:
+        description: Branch, tag or commit of c0decave/axross-markdown
+        default: main
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/distro-native.yml
+      - upstream-patches/**
+  schedule:
+    # distributions update their libraries: weekly, Monday
+    - cron: '41 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: distro-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: ${{ matrix.image }} (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:trixie', 'fedora:44', 'fedora:45']
+        profile: [core, full]
+    steps:
+      - name: Tools to fetch and patch the sources
+        run: |
+          if command -v apt-get >/dev/null; then
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends ca-certificates git patch
+          else
+            dnf -y -q install git patch ca-certificates
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sources of axross and axross-markdown, with the patches main does not have yet
+        env:
+          AX_REF: ${{ github.event.inputs.axross_ref || 'main' }}
+          MD_REF: ${{ github.event.inputs.markdown_ref || 'main' }}
+        run: |
+          set -eu
+          git config --global --add safe.directory '*'
+          fetch() {   # fetch URL REF DIR
+            git init -q "$3"
+            git -C "$3" remote add origin "$1"
+            git -C "$3" fetch -q --depth 1 origin "$2"
+            git -C "$3" -c advice.detachedHead=false checkout -q FETCH_HEAD
+          }
+          fetch https://github.com/c0decave/axross.git "$AX_REF" "$RUNNER_TEMP/axross"
+          fetch https://github.com/c0decave/axross-markdown.git "$MD_REF" "$RUNNER_TEMP/axross-markdown"
+          apply() {   # apply DIR PATCH : forward when it applies, nothing when the tree has it already
+            if git -C "$1" apply --check "$2" 2>/dev/null; then
+              git -C "$1" apply "$2"; echo "applied $(basename "$2") to $1"
+            elif git -C "$1" apply --check --reverse "$2" 2>/dev/null; then
+              echo "$(basename "$2") is in the tree already: $1"
+            else
+              # main has moved on (or already has these changes in another form): go on with main as it is; the
+              # test says what is missing
+              echo "::warning title=patch::$(basename "$2") neither applies to nor is part of $1 ($(git -C "$1" rev-parse --short HEAD)): testing main as it is"
+            fi
+          }
+          for p in upstream-patches/axross-0*-*.patch; do
+            case "$p" in *axross-amp-*|*axross-markdown-*) ;; *) apply "$RUNNER_TEMP/axross" "$PWD/$p" ;; esac
+          done
+          for p in upstream-patches/axross-markdown-0*-*.patch; do
+            apply "$RUNNER_TEMP/axross-markdown" "$PWD/$p"
+          done
+          git -C "$RUNNER_TEMP/axross" rev-parse HEAD
+          git -C "$RUNNER_TEMP/axross-markdown" rev-parse HEAD
+      - name: Install from source with the distribution's packages, test, smoke test
+        env:
+          IMAGE: ${{ matrix.image }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          tools/ci-run.sh "distro-test $IMAGE $PROFILE" \
+            sh "$RUNNER_TEMP/axross/tools/distro-test.sh" \
+              --source "$RUNNER_TEMP/axross" --markdown "$RUNNER_TEMP/axross-markdown" \
+              --profile "$PROFILE" --workers 4

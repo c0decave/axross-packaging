@@ -1,13 +1,18 @@
 # Upstream patches: what must land first
 
+The workflow `distro-native` (`.github/workflows/distro-native.yml`) applies the axross and axross-markdown patches to the
+public `main` of both repositories (a patch that `main` already has is skipped) and installs the result into Debian 13 and
+Fedora 44/45 containers with only the distribution's Python packages: it is what shows that the floors, the marker and the
+metadata work before a release has them.
+
 The packages work **today** without them (the `/usr/bin` wrapper sets the environment variable that switches the update check
 off), but the intended mechanism is the marker file `/etc/<app>/no-update-check`, which the packages install as a config file.
 A release honours it only once the patch is in. The apps' repositories are read-only for the packager: apply the patches there.
 
 | Patch | Applies to | What it does | Lands in |
 |---|---|---|---|
-| `axross-0001-distribution-packaging.patch` | `c0decave/axross` (private tree: `core/self_update.py`, `core/markdown_update.py`, `MANIFEST.in`, `tests/test_self_update.py`, `packaging/linux/`) | start check off when `/etc/axross/no-update-check` exists (`start_check_allowed`; "Check Now" still works); the same for the markdown export (`core/markdown_update.py`, marker `/etc/axross-markdown/no-update-check`); `packaging/linux/` with desktop file, AppStream metainfo and icon, included in the sdist; one new test | first release after 0.15.185 |
-| `axross-markdown-0001-distribution-packaging.patch` | `c0decave/axross-markdown` | the exported copy of `markdown_update.py` carries the same marker check (the real source is axross's `core/markdown_update.py`: export again instead of patching the copy once axross has it); `packaging/linux/` metadata | first release after 0.17.5 |
+| `axross-0001-distribution-packaging.patch` | `c0decave/axross` (private tree) | **Distribution packages without bundled venvs:** `pyproject.toml` declares the oldest tested releases (paramiko 3.5, Pillow 11.1, cryptography 43, Pygments 2.18, PyQt6 without a cap, `setuptools>=78.1.1`) that Debian 13 and Fedora 44/45 ship; `core/dep_floors.py` keeps the former floors as advisory floors for pip installs (named in the log, never for the distribution's own libraries); the start check is off when `/etc/axross/no-update-check` exists (`core/self_update.py`; the same in `core/markdown_update.py` for the markdown export, `/etc/axross-markdown/no-update-check`; "Check Now" still works and says the package manager updates it); a missing optional library is named with the distribution's package (`core/distro_packages.py`); `packaging/linux/` has the desktop file, AppStream metainfo and icon (included in the sdist); `core/arcade` was missing from the wheel; `tools/distro-test.sh` is the test of all this | first release after 0.15.185 |
+| `axross-markdown-0001-distribution-packaging.patch` | `c0decave/axross-markdown` | the same for the markdown program: PyQt6 without a cap, the marker in the exported copy of `markdown_update.py` (the real source is axross's `core/markdown_update.py`: export again instead of patching the copy once axross has it), `packaging/linux/` metadata | first release after 0.17.5 |
 | `axross-amp-0001-distribution-packaging.patch` | `c0decave/axross-amp` | new `Kind::Packaged` in `src/update.rs`, detected when `/etc/axross-amp/no-update-check` exists: the update check and in-place replacement are off, the "why not" text says to use the package manager; `packaging/linux/` metadata | first release after 0.17.1 |
 
 Order for the packages: axross patch (covers the markdown export too) -> axross release -> bump `axross/pkg/app.env`.
@@ -26,5 +31,7 @@ Changes that would help packaging and are **not** in the patches (decisions for 
   Flatpak without `--filesystem=home`.
 - amp's MPRIS name is `org.mpris.MediaPlayer2.axross_amp`; Flatpak grants only `org.mpris.MediaPlayer2.<FLATPAK_ID>` automatically.
 - amp sets the Wayland `app_id` to `axross-amp`, not to the desktop file's ID.
-- The pyproject floors (paramiko, Pillow, cryptography, PyQt6) are the reason the packages bundle their dependencies; a statement of
-  the oldest tested versions would let distribution packages use system libraries later.
+- The pyproject floors (paramiko, Pillow, cryptography, PyQt6) were the reason the packages bundle their dependencies. With patch 0001
+  they are the oldest tested versions, so the system's libraries can be used (`distro-native` proves it); what stays missing in
+  Debian 13 and Fedora 44/45 (smbprotocol on Debian, manuf, ipwhois, bumble, sift-summarizer, vodozemac, backports.zstd on Python
+  3.13, the voice packages ...) is optional in axross and named in its messages.
