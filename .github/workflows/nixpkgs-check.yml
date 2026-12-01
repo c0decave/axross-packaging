@@ -1,0 +1,228 @@
+# Manual check of the axross nixpkgs patch series (nixpkgs/patches/*.patch in
+# this repository) on a real Nix. Nothing is pushed anywhere; the results are
+# the job logs, the job summary and artifacts.
+#
+# What it does, per package:
+#   1. checks out nixpkgs (master or a given ref) and applies the patches with
+#      `git am` - or checks out a fork branch instead (inputs fork_*),
+#   2. parses the files, runs the nixpkgs formatter check (treefmt/nixfmt) and
+#      the lib maintainer test,
+#   3. builds the package; if the build stops at `lib.fakeHash`, the hash Nix
+#      prints (`got: sha256-...`) is written into package.nix, the build is run
+#      again, and the change is uploaded as hashes-<package>.patch together
+#      with hashes.txt (and shown in the job summary),
+#   4. evaluates the meta attributes and runs `nix-env -qa --meta`,
+#   5. optionally runs nixpkgs-review on the HEAD commit.
+#
+# Put this file at .github/workflows/nixpkgs-check.yml of c0decave/axross-packaging.
+name: nixpkgs-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      nixpkgs_ref:
+        description: "nixpkgs branch/tag/sha to apply the patches to"
+        default: master
+        required: true
+      patches_dir:
+        description: "directory with the *.patch files in this repository"
+        default: nixpkgs/patches
+        required: true
+      fork_repo:
+        description: "optional: use a fork instead of the patches (owner/nixpkgs)"
+        default: ""
+        required: false
+      fork_ref:
+        description: "optional: branch of the fork (the patches are then not applied)"
+        default: ""
+        required: false
+      commits:
+        description: "number of commits of the series on top of nixpkgs (5 = maintainer + 4 packages)"
+        default: "5"
+        required: true
+      packages:
+        description: "attributes to build (space separated)"
+        default: "axross-amp axross-displayforge axross-markdown axross"
+        required: true
+      run_review:
+        description: "also run nixpkgs-review on HEAD (slow)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nixpkgs-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out this repository (patches)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: packaging
+          persist-credentials: false
+
+      - name: Check out nixpkgs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.fork_ref != '' && inputs.fork_repo || 'NixOS/nixpkgs' }}
+          ref: ${{ inputs.fork_ref != '' && inputs.fork_ref || inputs.nixpkgs_ref }}
+          path: nixpkgs
+          fetch-depth: 50
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          nix_path: nixpkgs=${{ github.workspace }}/nixpkgs
+          extra_nix_config: |
+            sandbox = true
+            max-jobs = auto
+
+      - name: Apply the patch series
+        if: ${{ inputs.fork_ref == '' }}
+        env:
+          PATCHES_DIR: ${{ inputs.patches_dir }}
+        run: |
+          set -euo pipefail
+          cd nixpkgs
+          git config user.name  "c0decave"
+          git config user.email "c0decave@users.noreply.github.com"
+          git am --3way --keep-non-patch "$GITHUB_WORKSPACE/packaging/$PATCHES_DIR"/*.patch
+          git log --oneline -8
+
+      - name: Show what changed
+        env:
+          COMMITS: ${{ inputs.commits }}
+        run: |
+          cd nixpkgs
+          git log -"$COMMITS" --format='%h %s%n    %(trailers:key=Assisted-by,valueonly)'
+          git diff --stat "HEAD~$COMMITS.." || true
+
+      - name: Parse, format, maintainer test
+        working-directory: nixpkgs
+        env:
+          COMMITS: ${{ inputs.commits }}
+        run: |
+          set -uo pipefail
+          rc=0
+          for f in $(git diff --name-only --diff-filter=AM "HEAD~$COMMITS.." -- '*.nix'); do
+            echo "::group::nix-instantiate --parse $f"
+            nix-instantiate --parse "$f" > /dev/null || { echo "::error file=$f::does not parse"; rc=1; }
+            echo "::endgroup::"
+          done
+          echo "::group::formatter check (ci -A fmt.check = treefmt with nixfmt)"
+          nix-build ci -A fmt.check --no-out-link || { echo "::error::formatting; run nixfmt on the files"; rc=1; }
+          echo "::endgroup::"
+          echo "::group::lib/tests/maintainers.nix"
+          nix-build lib/tests/maintainers.nix --no-out-link || { echo "::error::maintainer-list.nix invalid"; rc=1; }
+          echo "::endgroup::"
+          exit $rc
+
+      - name: Build packages, fill fakeHash
+        id: build
+        working-directory: nixpkgs
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          set -uo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          : > "$GITHUB_WORKSPACE/out/hashes.txt"
+          status=0
+          for pkg in $PACKAGES; do
+            file=pkgs/by-name/${pkg:0:2}/$pkg/package.nix
+            echo "::group::nix-build -A $pkg ($file)"
+            log="$GITHUB_WORKSPACE/out/build-$pkg.log"
+            tries=0
+            while :; do
+              tries=$((tries+1))
+              if nix-build -A "$pkg" --no-out-link -L > "$log" 2>&1; then
+                echo "BUILD OK: $pkg"; echo "$pkg: build ok" >> "$GITHUB_WORKSPACE/out/hashes.txt"; break
+              fi
+              tail -n 40 "$log"
+              if grep -m1 'hash mismatch in fixed-output derivation' "$log" | grep -qE 'source|\.tar\.gz|\.patch'; then
+                echo "::error::the SOURCE hash of $pkg is wrong (not a fakeHash): fix src.hash by hand"
+                echo "$pkg: SOURCE HASH MISMATCH" >> "$GITHUB_WORKSPACE/out/hashes.txt"; status=1; break
+              fi
+              got=$(grep -oE 'got:[[:space:]]+sha256-[A-Za-z0-9+/=]+' "$log" | head -1 | awk '{print $2}')
+              if [ -n "$got" ] && grep -q 'lib.fakeHash' "$file" && [ "$tries" -le 3 ]; then
+                echo "fakeHash in $file -> $got"
+                # replaces the first remaining placeholder (cargoHash, then e.g. npmDepsHash)
+                sed -i "0,/lib\.fakeHash/s||\"$got\"|" "$file"
+                echo "$pkg: $(grep -n "$got" "$file" | head -1 | sed 's/^[0-9]*: *//')" >> "$GITHUB_WORKSPACE/out/hashes.txt"
+                continue
+              fi
+              echo "::error::build of $pkg failed (see build-$pkg.log)"
+              echo "$pkg: BUILD FAILED" >> "$GITHUB_WORKSPACE/out/hashes.txt"
+              status=1
+              break
+            done
+            echo "::endgroup::"
+            git diff -- "$file" > "$GITHUB_WORKSPACE/out/hashes-$pkg.patch"
+            [ -s "$GITHUB_WORKSPACE/out/hashes-$pkg.patch" ] || rm -f "$GITHUB_WORKSPACE/out/hashes-$pkg.patch"
+          done
+          {
+            echo '## Hashes and build results'
+            echo '```'
+            cat "$GITHUB_WORKSPACE/out/hashes.txt"
+            echo '```'
+            echo 'hashes-<package>.patch (artifact) applies on top of the series; squash it into the init commit of the package.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Meta checks
+        if: ${{ !cancelled() }}
+        working-directory: nixpkgs
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          set -uo pipefail
+          rc=0
+          for pkg in $PACKAGES; do
+            echo "::group::meta of $pkg"
+            nix-instantiate --eval --strict --json -A "$pkg.meta" | python3 -m json.tool || echo "::notice::meta not fully JSON-printable (not an error)"
+            # a package without these is rejected in review
+            for attr in description homepage license maintainers mainProgram platforms; do
+              nix-instantiate --eval -A "$pkg.meta.$attr" > /dev/null 2>&1 || { echo "::warning::$pkg: meta.$attr missing"; }
+            done
+            nix-instantiate --eval --strict -E "(import ./. {}).$pkg.meta.maintainers" || rc=1
+            nix-env -f . -qa --meta --json -A "$pkg" > /dev/null || rc=1
+            echo "::endgroup::"
+          done
+          echo "::group::nix-env -qaP (names and versions)"
+          for pkg in $PACKAGES; do nix-env -f . -qaP -A "$pkg"; done
+          echo "::endgroup::"
+          exit $rc
+
+      - name: nixpkgs-vet (by-name rules)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: nixpkgs
+        env:
+          BASE: ${{ inputs.nixpkgs_ref }}
+        run: |
+          set -uo pipefail
+          # BASE must be a branch name of NixOS/nixpkgs (it is fetched from there)
+          nix-shell -p git jq --run "bash ci/nixpkgs-vet.sh '$BASE'"
+
+      - name: nixpkgs-review (optional)
+        if: ${{ inputs.run_review && !cancelled() }}
+        continue-on-error: true
+        working-directory: nixpkgs
+        run: |
+          set -uo pipefail
+          nix-shell -p nixpkgs-review --run 'nixpkgs-review rev HEAD --no-shell --print-result'
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nixpkgs-check-results
+          path: out/
+          if-no-files-found: warn
+          retention-days: 30

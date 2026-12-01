@@ -1,0 +1,122 @@
+From 8a91aec47a951987f19bb114f52d4cd0a46d907a Mon Sep 17 00:00:00 2001
+From: c0decave <c0decave@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:01:20 +0000
+Subject: [PATCH 2/5] axross-amp: init at 0.17.1
+
+Assisted-by: Claude Code:claude-sonnet-5-5
+---
+ pkgs/by-name/ax/axross-amp/package.nix | 102 +++++++++++++++++++++++++
+ 1 file changed, 102 insertions(+)
+ create mode 100644 pkgs/by-name/ax/axross-amp/package.nix
+
+diff --git a/pkgs/by-name/ax/axross-amp/package.nix b/pkgs/by-name/ax/axross-amp/package.nix
+new file mode 100644
+index 000000000..527124aef
+--- /dev/null
++++ b/pkgs/by-name/ax/axross-amp/package.nix
+@@ -0,0 +1,102 @@
++{
++  lib,
++  rustPlatform,
++  fetchFromGitHub,
++  cmake,
++  makeBinaryWrapper,
++  pkg-config,
++  alsa-lib,
++  libglvnd,
++  libx11,
++  libxcb,
++  libxcursor,
++  libxi,
++  libxkbcommon,
++  libxrandr,
++  vulkan-loader,
++  wayland,
++  pulseaudio,
++  xrandr,
++  versionCheckHook,
++  nix-update-script,
++}:
++
++rustPlatform.buildRustPackage (finalAttrs: {
++  pname = "axross-amp";
++  version = "0.17.1";
++
++  src = fetchFromGitHub {
++    owner = "c0decave";
++    repo = "axross-amp";
++    tag = "v${finalAttrs.version}";
++    hash = "sha256-gQgQD9IDkuYbbpvGNDE3uXjhb0ocLu2YMGna9f9BVrU=";
++  };
++
++  # FIXME: placeholder, replace with the hash nix prints ("got: sha256-...")
++  cargoHash = lib.fakeHash;
++
++  nativeBuildInputs = [
++    # libopus is built from its sources by opusic-sys
++    cmake
++    makeBinaryWrapper
++    pkg-config
++  ];
++
++  # cmake is only needed by a build script, there is no top-level CMakeLists.txt
++  dontUseCmakeConfigure = true;
++
++  buildInputs = [ alsa-lib ];
++
++  # The test suite renders every window with wgpu and needs a GPU (or a
++  # software Vulkan driver) and a window system, which the build sandbox
++  # does not have.
++  doCheck = false;
++
++  postInstall = ''
++    install -Dm644 packaging/axross-amp.desktop -t $out/share/applications
++    install -Dm644 packaging/axross-amp.svg -t $out/share/icons/hicolor/scalable/apps
++  '';
++
++  # winit and wgpu load the window system and graphics libraries at run time
++  postFixup = ''
++    patchelf --add-rpath ${
++      lib.makeLibraryPath [
++        libglvnd
++        libx11
++        libxcb
++        libxcursor
++        libxi
++        libxkbcommon
++        libxrandr
++        vulkan-loader
++        wayland
++      ]
++    } $out/bin/axross-amp
++
++    # the update check is for the releases on GitHub, Nix updates the package;
++    # pactl is used by the Mixer tab, xrandr to list the monitors on X11
++    wrapProgram $out/bin/axross-amp \
++      --set AXROSS_AMP_NO_UPDATE_CHECK 1 \
++      --suffix PATH : ${
++        lib.makeBinPath [
++          pulseaudio
++          xrandr
++        ]
++      }
++  '';
++
++  nativeInstallCheckInputs = [ versionCheckHook ];
++  doInstallCheck = true;
++
++  passthru.updateScript = nix-update-script { };
++
++  meta = {
++    description = "Music player with gapless playback, a ten-band equalizer, visualizations and internet radio";
++    homepage = "https://github.com/c0decave/axross-amp";
++    changelog = "https://github.com/c0decave/axross-amp/blob/v${finalAttrs.version}/CHANGELOG.md";
++    license = lib.licenses.asl20;
++    mainProgram = "axross-amp";
++    maintainers = with lib.maintainers; [ c0decave ];
++    platforms = lib.platforms.linux;
++  };
++})
+-- 
+2.39.5
+
