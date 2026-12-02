@@ -1,18 +1,18 @@
 diff --git a/INSTALL.md b/INSTALL.md
-index c578aa90..5ff95361 100644
+index c578aa90..ad3c3c81 100644
 --- a/INSTALL.md
 +++ b/INSTALL.md
-@@ -58,12 +58,70 @@ Base install pulls only what the always-available protocols need:
+@@ -58,12 +58,81 @@ Base install pulls only what the always-available protocols need:
  | Package         | Version  | Purpose                                        |
  |-----------------|----------|------------------------------------------------|
  | PyQt6           | ≥ 6.6    | GUI framework                                  |
 -| paramiko        | ≥ 3.4    | SSH / SFTP / SCP                               |
-+| paramiko        | ≥ 3.5    | SSH / SFTP / SCP                               |
++| paramiko        | ≥ 5.0    | SSH / SFTP / SCP                               |
  | PySocks         | ≥ 1.7    | SOCKS4 / SOCKS5 proxy                          |
  | keyring         | ≥ 25.0   | OS secret store for passwords                  |
-+| Pillow          | ≥ 11.1   | image previews and thumbnails                  |
-+| Pygments        | ≥ 2.18   | syntax highlighting in the editor              |
-+| cryptography    | ≥ 43.0   | encrypted overlay, certificates                |
++| Pillow          | ≥ 13.0.0 | image previews and thumbnails                  |
++| Pygments        | ≥ 2.20.0 | syntax highlighting in the editor              |
++| cryptography    | ≥ 50.0.0 | encrypted overlay, certificates                |
 +| watchdog        | ≥ 6.0    | local panes see changes at once                |
  
  FTP, Telnet, IMAP use only the Python standard library — no extra deps.
@@ -20,8 +20,9 @@ index c578aa90..5ff95361 100644
 +## Linux distributions (the system's Python libraries)
 +
 +axross installs and runs with the Python libraries of Debian 13 (trixie) and Fedora 44 and 45, so that a
-+distribution can package it. The floors in `pyproject.toml` are the oldest releases it is tested with, not
-+what pip should pick (see [Security floors](#security-floors)). Nothing comes from PyPI:
++distribution can package it. The floors in `pyproject.toml` are security floors for pip and higher than
++what these systems ship; a distribution package lowers them in its build (see
++[Security floors](#security-floors)). Nothing comes from PyPI:
 +
 +```bash
 +# Debian 13
@@ -35,6 +36,7 @@ index c578aa90..5ff95361 100644
 +    python3-cryptography python3-watchdog
 +
 +# axross itself, from the source tree or an sdist: no dependencies, the system's build tools
++# (--no-deps: pip does not hold the system's libraries against pyproject's security floors)
 +sudo python3 -m pip install --no-deps --no-build-isolation --no-index --break-system-packages .
 +```
 +
@@ -63,13 +65,22 @@ index c578aa90..5ff95361 100644
 +
 +### Security floors
 +
-+A version number says little about a distribution's library: Debian's `python3-pil 11.1.0-5+deb13u3`
-+carries fixes of a newer Pillow. So `pyproject.toml` asks for what the distributions ship, and the
-+first releases without the advisories known for pip installs are in `core/dep_floors.py`
-+(`ADVISORY_FLOORS`): a pip install with an older library gets a line in the log at start, nothing is
-+said about a distribution's own libraries. The one-file builds lock the newer releases
-+(`build/requirements-bundle.in`); `python -m core.dep_floors` prints the table for an installation
-+and `python -m security.dep_floor_audit` asks OSV whether the advisory floors are clean.
++The floors in `pyproject.toml` - what pip installs - are the first releases free of the security
++advisories known for each library (Pillow 13.0.0, pypdf 6.21.4, urllib3 2.8.0, cryptography 50.0.0,
++paramiko 5.0, ...; to build: setuptools 84.1.0, wheel 0.46.2). The table is `ADVISORY_FLOORS` in
++`core/dep_floors.py`; the one-file builds lock these or newer releases (`build/requirements-bundle.in`),
++`python -m core.dep_floors` prints the table for an installation and `python -m security.dep_floor_audit`
++asks OSV whether the floors are clean.
++
++A version number says little about a distribution's library, though: Debian's
++`python3-pil 11.1.0-5+deb13u3` carries the fixes of a newer Pillow, because the distributions backport
++security fixes into the versions they ship. So the distribution packages lower the floors to what
++Debian 13 and Fedora 44/45 ship (paramiko 3.5, Pillow 11.1, cryptography 43, Pygments 2.18, pypdf 5.0,
++urllib3 2.3, requests 2.32.3, dulwich 0.22.7, pymongo 4.10, dnspython 2.7, setuptools 78.1.1, wheel
++0.45) in their own build: `upstream-patches/axross-0003-distro-floors.patch` of c0decave/axross-packaging,
++which its `distro-native` workflow applies. A library older than its floor that pip did not install for
++axross (`--no-deps`, or an extra not asked for that came with something else) is named at start, in the
++log and in the status bar; a distribution's own libraries never are.
 +
  ## Optional protocol extras
  
@@ -87,10 +98,10 @@ index 64628466..73057e7f 100644
 +# The test of the distribution packages: the system's Python libraries only (tools/distro-test.sh).
 +include tools/distro-test.sh tools/distro_check.py tools/distro-tests.txt
 diff --git a/build/requirements-bundle.in b/build/requirements-bundle.in
-index c15599b1..240fd9b9 100644
+index c15599b1..8a87f382 100644
 --- a/build/requirements-bundle.in
 +++ b/build/requirements-bundle.in
-@@ -19,8 +19,13 @@
+@@ -19,8 +19,12 @@
  # Qt 6.11.2 fixes the SVG, QXmlStreamReader and QDom advisories 6.10.2 is
  # subject to (wiki.qt.io/List_of_known_vulnerabilities_in_Qt_products);
  # axross renders SVG thumbnails of untrusted files.
@@ -101,11 +112,19 @@ index c15599b1..240fd9b9 100644
 +# from PyQt6 / PyQt6-Qt6, so a refresh of the lock would otherwise ship
 +# bundles without the PDF viewer.
 +# The floors in this file are the advisory floors of core/dep_floors.py for the
-+# libraries it names (tests/test_dep_floors.py), higher than the functional
-+# floors of pyproject.toml.
++# libraries it names, as in pyproject.toml (tests/test_dep_floors.py).
  PyQt6>=6.11.0,<6.12
  PyQt6-Qt6>=6.11.2,<6.12
  PyQt6_sip>=13.11
+@@ -55,7 +59,7 @@ redis>=5.0
+ pymongo>=4.18.3
+ dulwich>=1.2.9
+ urllib3>=2.8.0
+-dnspython>=2.9.0
++dnspython>=2.9.2
+ puremagic>=1.20
+ chardet>=5.2
+ pysnmp>=6.2
 diff --git a/core/archive.py b/core/archive.py
 index 8f3bda1b..43080cc8 100644
 --- a/core/archive.py
@@ -206,25 +225,26 @@ index bd041288..8cb38ac5 100644
          else:
 diff --git a/core/dep_floors.py b/core/dep_floors.py
 new file mode 100644
-index 00000000..ba835656
+index 00000000..19f08d6d
 --- /dev/null
 +++ b/core/dep_floors.py
-@@ -0,0 +1,165 @@
-+"""Which installed libraries are older than the releases axross's own builds ship.
+@@ -0,0 +1,166 @@
++"""Which installed libraries are older than the first releases free of their known advisories.
 +
-+``pyproject.toml`` declares the *functional* floors: the oldest release of each
-+dependency axross is tested with - the versions of Debian 13 and Fedora 44/45, so
-+that a distribution can package axross against its own libraries. A floor there
-+is not a security statement: a distribution fixes advisories inside the version
-+it ships (Debian's ``python3-pil 11.1.0-5+deb13u3`` is not Pillow 11.1.0), and a
-+version number cannot tell.
++:data:`ADVISORY_FLOORS` holds, for each library a known advisory concerns, the first release
++without the advisories known when the floor was set. ``pyproject.toml`` declares exactly these
++floors (the published metadata: what pip installs cannot go below them), and the lock input of the
++one-file builds, ``build/requirements-bundle.in``, asks for them too - ``tests/test_dep_floors.py``
++holds all three equal. So a pip install of axross with its extras never has a finding.
 +
-+What pip installs, though, should not be older than the first release without
-+the advisories known when this was written. :data:`ADVISORY_FLOORS` holds those
-+releases (they are the floors axross declared until 0.15.185, and the lock of the
-+one-file builds, ``build/requirements-bundle.in``, still asks for them -
-+``tests/test_dep_floors.py`` holds that). At start, :func:`log_findings` names an
-+installed library below its advisory floor in the log, unless
++A Linux distribution packages axross against its own, older libraries and backports the security
++fixes into the versions it ships (Debian's ``python3-pil 11.1.0-5+deb13u3`` is not Pillow 11.1.0, and
++a version number cannot tell): the distro-native patch of c0decave/axross-packaging
++(``upstream-patches/axross-0003-distro-floors.patch``) lowers the floors of ``pyproject.toml`` for those
++packages only. At start, :func:`log_findings` names an installed library below its advisory floor
++(in the log, and main.py says it in the status bar) - which, with the floors above, is a library pip
++did not install for axross: one installed with ``--no-deps``, one an extra not asked for brought along
++from elsewhere, a ``pip install --user`` beside a distribution package - unless
 +
 +* a distribution package installed axross (:data:`core.self_update.DISTRIBUTION_MARKER`
 +  exists) and the library comes from the distribution too (it lives under
@@ -248,7 +268,7 @@ index 00000000..ba835656
 +log = logging.getLogger(__name__)
 +
 +#: Distribution name (PEP 503 normalised) -> the first release without the advisories known
-+#: when the floor was set (the reasons are in the history of pyproject.toml).
++#: when the floor was set: pyproject.toml's floor of that library (the reasons are its comments).
 +ADVISORY_FLOORS: dict[str, str] = {
 +    "paramiko": "5.0",
 +    "pillow": "13.0.0",
@@ -259,7 +279,7 @@ index 00000000..ba835656
 +    "pymongo": "4.18.3",
 +    "dulwich": "1.2.9",
 +    "urllib3": "2.8.0",
-+    "dnspython": "2.9.0",
++    "dnspython": "2.9.2",
 +    "pypdf": "6.21.4",
 +}
 +
@@ -514,7 +534,7 @@ index 00000000..3eb369a0
 +                     + " (pip in a virtual environment: python3 -m venv --system-site-packages)")
 +    return "; ".join(parts)
 diff --git a/core/features.py b/core/features.py
-index f5a009f1..bf2d3c2d 100644
+index f5a009f1..6978810e 100644
 --- a/core/features.py
 +++ b/core/features.py
 @@ -18,7 +18,9 @@ this module:
@@ -528,29 +548,12 @@ index f5a009f1..bf2d3c2d 100644
  """
  
  from __future__ import annotations
-@@ -36,10 +38,10 @@ from core.i18n import tr
- #: The pip extras of pyproject.toml without "all" (a test holds them equal).
- EXTRAS: dict[str, tuple[str, ...]] = {
-     "smb": ("smbprotocol>=1.13",),
--    "webdav": ("requests>=2.33.0", "defusedxml>=0.7"),
-+    "webdav": ("requests>=2.32.3", "defusedxml>=0.7"),
-     "s3": ("boto3>=1.28",),
-     "azure": ("azure-storage-blob>=12.19", "azure-storage-file-share>=12.15"),
--    "onedrive": ("msal>=1.26", "requests>=2.33.0"),
-+    "onedrive": ("msal>=1.26", "requests>=2.32.3"),
-     "gdrive": ("google-api-python-client>=2.100", "google-auth-oauthlib>=1.1", "google-auth-httplib2>=0.2"),
-     "dropbox": ("dropbox>=12.0",),
-     "fuse": ("fusepy>=3.0",),
-@@ -51,17 +53,17 @@ EXTRAS: dict[str, tuple[str, ...]] = {
-     "tftp": ("tftpy>=0.8",),
-     "postgres": ("psycopg[binary]>=3.1",),
+@@ -53,14 +55,14 @@ EXTRAS: dict[str, tuple[str, ...]] = {
      "redis": ("redis>=5.0",),
--    "mongo": ("pymongo>=4.18.3",),
--    "git": ("dulwich>=1.2.9", "urllib3>=2.8.0"),
+     "mongo": ("pymongo>=4.18.3",),
+     "git": ("dulwich>=1.2.9", "urllib3>=2.8.0"),
 -    "dns": ("dnspython>=2.9.0",),
-+    "mongo": ("pymongo>=4.10",),
-+    "git": ("dulwich>=0.22.7", "urllib3>=2.3.0"),
-+    "dns": ("dnspython>=2.7.0",),
++    "dns": ("dnspython>=2.9.2",),
      "magic": ("puremagic>=1.20",),
      "encoding": ("chardet>=5.2",),
      "snmp": ("pysnmp>=6.2",),
@@ -558,12 +561,10 @@ index f5a009f1..bf2d3c2d 100644
      "mac": ("manuf>=1.1",),
      "whois": ("ipwhois>=1.3",),
 -    "ntp": ("ntplib>=0.4",),
--    "metadata": ("pypdf>=6.21.4",),
 +    "ntp": ("ntplib>=0.3.3",),
-+    "metadata": ("pypdf>=5.0.0",),
+     "metadata": ("pypdf>=6.21.4",),
      "sift": ("sift-summarizer>=0.1.86",),
      "bluetooth-raw": ("bumble>=0.0.236",),
-     "media": ("numpy>=2.0",),
 @@ -303,7 +305,7 @@ def how_to_get(feature: Feature, *, family: str | None = None) -> str:
              return tr("Download Model")
          return tr("Download Model ({size} MB)").format(size=f"{model.size / 1e6:.0f}")
@@ -994,10 +995,10 @@ index 63f2838f..fa32a986 100644
          return False, "switched off in Settings > Updates"
      from core.security_mode import is_paranoid
 diff --git a/docs/PACKAGING.md b/docs/PACKAGING.md
-index 0615f946..ab1d9ad4 100644
+index 0615f946..5216b500 100644
 --- a/docs/PACKAGING.md
 +++ b/docs/PACKAGING.md
-@@ -44,6 +44,29 @@ flow](#release-flow) below is the order in which a release is made; the
+@@ -44,6 +44,32 @@ flow](#release-flow) below is the order in which a release is made; the
  [Self-update](#self-update-what-a-release-must-carry) section lists what
  it must carry for installed binaries to update.
  
@@ -1006,12 +1007,15 @@ index 0615f946..ab1d9ad4 100644
 +A package for apt or dnf is built from the sdist against the **system's** Python libraries; nothing is bundled
 +(distributions refuse a venv inside a package). What a packager needs, all in the sdist:
 +
-+- `pyproject.toml` declares the *oldest tested* floors, which Debian 13 and Fedora 44/45 meet
-+  (paramiko 3.5, Pillow 11.1, cryptography 43, Pygments 2.18, PyQt6 without a cap, `setuptools>=78.1.1`
-+  to build). The releases without the advisories known for pip installs are `core/dep_floors.py`
-+  (`ADVISORY_FLOORS`): a pip install below them gets a line in the log, a distribution's own libraries
-+  never do - it fixes advisories inside the version it ships. `build/requirements-bundle.in` keeps the
-+  advisory floors, so the one-file builds are unchanged.
++- `pyproject.toml` declares the **security floors** for pip - the first releases free of the known
++  advisories (`core/dep_floors.py` `ADVISORY_FLOORS`; Pillow 13.0.0, paramiko 5.0, cryptography 50.0.0,
++  Pygments 2.20.0, `setuptools>=84.1.0` to build, ...; `tests/test_dep_floors.py` holds them equal) - and
++  PyQt6 without a cap. Debian 13 and Fedora 44/45 ship older releases and backport the security fixes
++  into them, so a distribution package lowers the floors in its build: the patch
++  `upstream-patches/axross-0003-distro-floors.patch` of c0decave/axross-packaging (paramiko 3.5, Pillow
++  11.1, cryptography 43, Pygments 2.18, `setuptools>=78.1.1`, ...), which its `distro-native` workflow
++  applies; the PyPI metadata keeps the security floors. A distribution's own libraries are never named
++  as too old at start. `build/requirements-bundle.in` keeps the advisory floors for the one-file builds.
 +- `pip install --no-deps --no-build-isolation .`; the dependency packages are the table in
 +  [INSTALL.md](../INSTALL.md#linux-distributions-the-systems-python-libraries). Optional features whose
 +  libraries a distribution lacks are off and say which package they need.
@@ -1183,51 +1187,40 @@ index 00000000..e2e7b242
 +        font-family="ui-monospace, monospace" font-size="8" fill="#94A3B8" letter-spacing="2">AXROSS</text>
 +</svg>
 diff --git a/pyproject.toml b/pyproject.toml
-index 1277c006..d27aabfa 100644
+index 1277c006..78aa7015 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -1,5 +1,12 @@
+@@ -1,4 +1,10 @@
  [build-system]
--requires = ["setuptools>=84.1.0", "wheel>=0.46.2"]
-+# Oldest tools that build axross (setuptools 77 reads the SPDX licence
-+# fields; 78.1.1 is Debian 13's, with its path-traversal fix; Fedora 44/45 and
-+# Debian 13 ship wheel 0.45 / 0.46): a distribution builds against its own.
-+# The releases of axross are built with the newer, hash-locked tools of
-+# build/requirements-dist-tools.txt (setuptools 84.1.0 and wheel 0.46.2 clear
-+# the advisories known for the older ones), and dev-requirements.txt asks for
-+# those too (tests/test_pypi_packaging.py).
-+requires = ["setuptools>=78.1.1", "wheel>=0.45"]
++# setuptools 84.1.0 and wheel 0.46.2 clear the advisories known for older
++# releases (wheel: CVE-2026-24049); the releases are built with the
++# hash-locked tools of build/requirements-dist-tools.txt. A Linux
++# distribution builds against its own, older tools: the distro-native patch
++# of c0decave/axross-packaging (upstream-patches/axross-0003) lowers these
++# floors for its packages only.
+ requires = ["setuptools>=84.1.0", "wheel>=0.46.2"]
  build-backend = "setuptools.build_meta"
  
- [project]
-@@ -40,32 +47,40 @@ classifiers = [
-     "Topic :: System :: Filesystems",
-     "Topic :: Utilities",
- ]
--# Floors are security boundaries, not style: ``>=X`` tells a consumer's
--# resolver that X is acceptable, so any advisory fixed after X stays
--# reachable for anyone with a pinned lockfile, an old index mirror, or a
--# co-dependency that drags the resolution downwards. Every floor below
+@@ -44,14 +50,24 @@ classifiers = [
+ # resolver that X is acceptable, so any advisory fixed after X stays
+ # reachable for anyone with a pinned lockfile, an old index mirror, or a
+ # co-dependency that drags the resolution downwards. Every floor below
 -# is at or above the highest known fix for that distribution.
--# Verify with: python -m security.dep_floor_audit
-+# Floors are the oldest releases axross is tested with, so that a Linux
-+# distribution can package it against its own libraries (Debian 13 and
-+# Fedora 44/45 ship these or newer; tools/distro-test.sh runs the tests on
-+# them). They are not security statements: a distribution fixes advisories
-+# inside the version it ships (Debian's python3-pil 11.1.0-5+deb13u3 is
-+# not Pillow 11.1.0). The releases that are free of the advisories known
-+# for pip installs are core/dep_floors.py's ADVISORY_FLOORS: an older
-+# library is named in the log at start (not for a distribution's own
-+# libraries), the one-file builds lock the newer ones
-+# (build/requirements-bundle.in, tests/test_dep_floors.py holds that), and
-+# ``python -m security.dep_floor_audit`` asks OSV about them.
++# that a known advisory concerns is the first release free of it - the
++# table core/dep_floors.py ADVISORY_FLOORS, which tests/test_dep_floors.py
++# holds equal to these floors and to the one-file builds' lock input.
+ # Verify with: python -m security.dep_floor_audit
++# Linux distributions package axross against their own, older libraries and
++# backport the security fixes into the versions they ship (Debian's
++# python3-pil 11.1.0-5+deb13u3 is not Pillow 11.1.0): the distro-native
++# patch of c0decave/axross-packaging (upstream-patches/axross-0003) lowers
++# the floors for those packages only, never for what pip installs.
  dependencies = [
 -    # <6.12: PyQt6 6.12's wheels carry no QtPdf any more (the PDF viewer);
 -    # Riverbank ships it as the separate PyQt6-Pdf, first released on
 -    # 2026-11-02. The cap goes once the bundle lock moves to 6.12 together
 -    # with PyQt6-Pdf.
 -    "PyQt6>=6.6,<6.12",
--    "paramiko>=5.0,<6.0",
 +    # No upper bound: PyQt6 6.12's wheels carry no QtPdf (the PDF viewer);
 +    # Riverbank ships it as the separate PyQt6-Pdf. The PDF viewer is
 +    # optional - without QtPdf the file gets the generic viewer and the
@@ -1236,46 +1229,10 @@ index 1277c006..d27aabfa 100644
 +    # to 6.12 together with PyQt6-Pdf. 6.6 is the oldest release that has
 +    # everything axross uses of Qt; Debian 13 ships 6.9, Fedora 6.11.
 +    "PyQt6>=6.6",
-+    # 3.5: Debian 13 and Fedora 44. 5.0 (the floor until 0.15.185) is the
-+    # advisory floor for pip installs (core/dep_floors.py).
-+    "paramiko>=3.5,<6.0",
+     "paramiko>=5.0,<6.0",
      "PySocks>=1.7",
      "keyring>=25.0",
--    # 41 advisories affect 12.3.0; 13.0.0 is the first release free of
--    # them. It needs Python >= 3.11 - and 3.10 reached its end of life on
--    # 2026-10-01 (no security fixes of its own any more), so axross needs
--    # 3.11 too. The bundles pin it as well (build/requirements-bundle.txt).
--    "Pillow>=13.0.0",
-+    # 11.1: Debian 13's. 13.0.0 (core/dep_floors.py) is the first release free
-+    # of the 41 advisories that affect 12.3.0; the one-file builds lock it.
-+    "Pillow>=11.1",
-     # Syntax highlighting in the text editor (ui/code_editor.py imports it
--    # unguarded). 2.20.0 is the lowest release free of known advisories.
--    "Pygments>=2.20.0",
-+    # unguarded). 2.18: Debian 13.
-+    "Pygments>=2.18",
-     # The encrypted overlay and certificate inspection import it directly;
--    # paramiko only asks for >=3.3. 50.0.0 clears the known advisories.
--    "cryptography>=50.0.0",
-+    # paramiko only asks for >=3.3. 43.0: Debian 13.
-+    "cryptography>=43.0",
-     # Local panes see changes at once (inotify / FSEvents /
-     # ReadDirectoryChangesW) instead of listing the folder every 2 s
-     # (core/watch.py). 6.0.0: no known advisories.
-@@ -83,10 +98,10 @@ Documentation = "https://github.com/c0decave/axross#readme"
- 
- [project.optional-dependencies]
- smb = ["smbprotocol>=1.13"]
--webdav = ["requests>=2.33.0", "defusedxml>=0.7"]
-+webdav = ["requests>=2.32.3", "defusedxml>=0.7"]
- s3 = ["boto3>=1.28"]
- azure = ["azure-storage-blob>=12.19", "azure-storage-file-share>=12.15"]
--onedrive = ["msal>=1.26", "requests>=2.33.0"]
-+onedrive = ["msal>=1.26", "requests>=2.32.3"]
- gdrive = ["google-api-python-client>=2.100", "google-auth-oauthlib>=1.1", "google-auth-httplib2>=0.2"]
- dropbox = ["dropbox>=12.0"]
- fuse = ["fusepy>=3.0"]
-@@ -94,17 +109,19 @@ winrm = ["pywinrm>=0.4"]
+@@ -94,6 +110,8 @@ winrm = ["pywinrm>=0.4"]
  wmi = ["impacket>=0.11"]
  exchange = ["exchangelib>=5.0"]
  adb = ["adb-shell[usb]>=0.4"]
@@ -1284,24 +1241,22 @@ index 1277c006..d27aabfa 100644
  archive = ["py7zr>=1.1.3", "rarfile>=4.0", "backports.zstd>=1.0; python_version < '3.14'"]
  tftp = ["tftpy>=0.8"]
  postgres = ["psycopg[binary]>=3.1"]
- redis = ["redis>=5.0"]
--# 4.18.3: the C BSON decoder no longer over-reads a truncated Regex element
--# (GHSA-98qm-wvgf-w4cf); axross decodes what a server sends.
--mongo = ["pymongo>=4.18.3"]
-+# 4.18.3 (core/dep_floors.py): the C BSON decoder no longer over-reads a truncated
-+# Regex element (GHSA-98qm-wvgf-w4cf); axross decodes what a server sends.
-+mongo = ["pymongo>=4.10"]
+@@ -102,9 +120,12 @@ redis = ["redis>=5.0"]
+ # (GHSA-98qm-wvgf-w4cf); axross decodes what a server sends.
+ mongo = ["pymongo>=4.18.3"]
  # urllib3: core/proxy.py builds the proxied pool manager dulwich talks through.
--git = ["dulwich>=1.2.9", "urllib3>=2.8.0"]
++# dulwich 1.2.9: no endless loop on a crafted pack (a clone of an untrusted
++# repository); urllib3 2.8.0: the decompression and chunk advisories.
+ git = ["dulwich>=1.2.9", "urllib3>=2.8.0"]
 -# 2.9.0: no CPU exhaustion on a crafted compressed name (GHSA-45c3-73f7-pv4m).
 -dns = ["dnspython>=2.9.0"]
-+git = ["dulwich>=0.22.7", "urllib3>=2.3.0"]
-+# 2.9.0 (core/dep_floors.py): no CPU exhaustion on a crafted compressed name (GHSA-45c3-73f7-pv4m).
-+dns = ["dnspython>=2.7.0"]
++# 2.9.0: no CPU exhaustion on a crafted compressed name (GHSA-45c3-73f7-pv4m);
++# 2.9.2 fixes GHSA-vvf4-9x63-8xvv, which 2.9.0 still has.
++dns = ["dnspython>=2.9.2"]
  magic = ["puremagic>=1.20"]
  encoding = ["chardet>=5.2"]
  snmp = ["pysnmp>=6.2"]
-@@ -115,13 +132,14 @@ mac = ["manuf>=1.1"]
+@@ -115,12 +136,14 @@ mac = ["manuf>=1.1"]
  # the operating system while axross uses it.
  bluetooth-raw = ["bumble>=0.0.236"]
  whois = ["ipwhois>=1.3"]
@@ -1309,38 +1264,21 @@ index 1277c006..d27aabfa 100644
 +ntp = ["ntplib>=0.3.3"]
  # Removing PDF metadata (Info dictionary + XMP, full rewrite). Reading works
  # without it through QtPdf. Not mutagen: GPL-2.0+ would bind the binary.
--# 6.21.4 fixes the parser advisories of 6.21.2 and 6.21.3
-+# 6.21.4 (core/dep_floors.py) fixes the parser advisories of 6.21.2 and 6.21.3
+ # 6.21.4 fixes the parser advisories of 6.21.2 and 6.21.3
  # (GHSA-5849-834g-hvw5, GHSA-mfr5-77xh-9j7h, GHSA-cggf-277g-3q54 and four
 -# fixed in 6.21.3); axross opens untrusted PDFs with it.
--metadata = ["pypdf>=6.21.4"]
-+# fixed in 6.21.3); axross opens untrusted PDFs with it. 5.0 is the first release whose writer
-+# can drop the Info dictionary (core.metadata_formats names an older one; Fedora 44 has 4.2).
-+metadata = ["pypdf>=5.0.0"]
++# fixed in 6.21.3); axross opens untrusted PDFs with it. (A distribution's
++# older pypdf: 5.0 is the first release whose writer can drop the Info
++# dictionary, core.metadata_formats names an older one.)
+ metadata = ["pypdf>=6.21.4"]
  # File analysis (Analysis dock), an opt-in extra: not part of "all".
  sift = ["sift-summarizer>=0.1.86"]
- # Media Player extension: equalizer and spectrum (playback works without).
-@@ -141,7 +159,7 @@ all = [
-     "azure-storage-blob>=12.19",
-     "azure-storage-file-share>=12.15",
-     "msal>=1.26",
--    "requests>=2.33.0",
-+    "requests>=2.32.3",
-     "google-api-python-client>=2.100",
-     "google-auth-oauthlib>=1.1",
-     "google-auth-httplib2>=0.2",
-@@ -152,18 +170,18 @@ all = [
-     "tftpy>=0.8",
-     "psycopg[binary]>=3.1",
-     "redis>=5.0",
--    "pymongo>=4.18.3",
--    "dulwich>=1.2.9",
--    "urllib3>=2.8.0",
+@@ -155,14 +178,14 @@ all = [
+     "pymongo>=4.18.3",
+     "dulwich>=1.2.9",
+     "urllib3>=2.8.0",
 -    "dnspython>=2.9.0",
-+    "pymongo>=4.10",
-+    "dulwich>=0.22.7",
-+    "urllib3>=2.3.0",
-+    "dnspython>=2.7.0",
++    "dnspython>=2.9.2",
      "puremagic>=1.20",
      "chardet>=5.2",
      "pysnmp>=6.2",
@@ -1348,13 +1286,11 @@ index 1277c006..d27aabfa 100644
      "manuf>=1.1",
      "ipwhois>=1.3",
 -    "ntplib>=0.4",
--    "pypdf>=6.21.4",
 +    "ntplib>=0.3.3",
-+    "pypdf>=5.0.0",
+     "pypdf>=6.21.4",
  ]
  
- [project.scripts]
-@@ -175,6 +193,7 @@ py-modules = ["main"]
+@@ -175,6 +198,7 @@ py-modules = ["main"]
  packages = [
      "axross",
      "core",
@@ -1363,21 +1299,23 @@ index 1277c006..d27aabfa 100644
      "ui",
      "models",
 diff --git a/security/dep_floor_audit.py b/security/dep_floor_audit.py
-index ade509a4..a27acf35 100644
+index ade509a4..57053054 100644
 --- a/security/dep_floor_audit.py
 +++ b/security/dep_floor_audit.py
-@@ -27,9 +27,18 @@ every pin there is checked against OSV - in one batch request - and any
+@@ -27,9 +27,20 @@ every pin there is checked against OSV - in one batch request - and any
  advisory fails, malicious-package entries (``MAL-*``) included. A floor can
  be clean while the pinned release is not, and the other way round.
  
-+Which floors: pyproject.toml declares the *functional* floors (the oldest
-+releases axross is tested with, so a distribution can package it against its
-+own libraries). The floors that matter for what pip installs are the
-+advisory floors of ``core.dep_floors.ADVISORY_FLOORS``: by default each
-+declared floor is raised to its advisory floor before OSV is asked, so the
-+audit answers "can a pip user get a vulnerable release from our metadata and
-+our runtime check?". ``--declared`` audits the floors exactly as pyproject
-+declares them (a distribution's patched versions are not what OSV knows).
++Which floors: pyproject.toml declares the advisory floors of
++``core.dep_floors.ADVISORY_FLOORS`` (tests/test_dep_floors.py holds them
++equal), so on this tree the default and ``--declared`` ask the same. They
++differ in a distribution's build, whose patch (axross-packaging's
++upstream-patches/axross-0003) lowers pyproject's floors to the releases the
++distribution ships: by default each declared floor is raised to its advisory
++floor before OSV is asked, so the audit answers "can a pip user get a
++vulnerable release from our metadata and our runtime check?"; ``--declared``
++audits the floors exactly as pyproject declares them (a distribution's
++patched versions are not what OSV knows).
 +
  Usage
  -----
@@ -1386,7 +1324,7 @@ index ade509a4..a27acf35 100644
      python -m security.dep_floor_audit --lock build/requirements-bundle.txt [--json]
  
  Exit codes:
-@@ -134,6 +143,36 @@ def declared_requirements(project_metadata: dict) -> list[str]:
+@@ -134,6 +145,36 @@ def declared_requirements(project_metadata: dict) -> list[str]:
      return list(dict.fromkeys(reqs))
  
  
@@ -1423,21 +1361,21 @@ index ade509a4..a27acf35 100644
  def _version_key(version: str) -> tuple:
      """Sort key for PyPI versions, newest highest.
  
-@@ -384,6 +423,13 @@ def main(argv: list[str] | None = None) -> int:
+@@ -384,6 +425,13 @@ def main(argv: list[str] | None = None) -> int:
          help="path to pyproject.toml (default: repo root)",
      )
      parser.add_argument("--json", action="store_true", help="machine-readable output")
 +    parser.add_argument(
 +        "--declared",
 +        action="store_true",
-+        help="audit the floors exactly as pyproject.toml declares them (they are the functional "
-+        "floors of distribution packages); the default raises each to its advisory floor "
-+        "(core.dep_floors.ADVISORY_FLOORS) first",
++        help="audit the floors exactly as pyproject.toml declares them (the same as the default on "
++        "the published metadata; lower in a distribution's patched build); the default raises each "
++        "to its advisory floor (core.dep_floors.ADVISORY_FLOORS) first",
 +    )
      parser.add_argument(
          "--lock",
          type=Path,
-@@ -401,7 +447,9 @@ def main(argv: list[str] | None = None) -> int:
+@@ -401,7 +449,9 @@ def main(argv: list[str] | None = None) -> int:
          return 2
  
      try:
@@ -1448,7 +1386,7 @@ index ade509a4..a27acf35 100644
      except (urllib.error.URLError, TimeoutError, ValueError) as exc:
          print(f"floor audit could not complete: {exc}", file=sys.stderr)
          return 2
-@@ -410,9 +458,10 @@ def main(argv: list[str] | None = None) -> int:
+@@ -410,9 +460,10 @@ def main(argv: list[str] | None = None) -> int:
          print(json.dumps([f.__dict__ for f in findings], indent=2))
      elif not findings:
          total = len(declared_requirements(metadata))
@@ -1636,15 +1574,17 @@ index 242c5a7e..34e3fc0b 100644
  
 diff --git a/tests/test_dep_floors.py b/tests/test_dep_floors.py
 new file mode 100644
-index 00000000..191bd99c
+index 00000000..06b89124
 --- /dev/null
 +++ b/tests/test_dep_floors.py
-@@ -0,0 +1,245 @@
-+"""core.dep_floors: pyproject's floors are the functional ones (what a distribution ships), the advisory
-+floors are what pip installs should not go below - named in the log, never for a distribution's own libraries.
+@@ -0,0 +1,309 @@
++"""core.dep_floors: the advisory floors - the first releases free of the known advisories - are what pip
++installs cannot go below: pyproject.toml declares exactly them (the published metadata), the one-file builds'
++lock input asks for them, and an installed library below one is named at start (never a distribution's own).
 +
-+Also the policy that ties the two together: the one-file builds' lock input keeps the advisory floors, and
-+security.dep_floor_audit audits them.
++A Linux distribution lowers pyproject's floors for its packages only (the distro-native patch
++upstream-patches/axross-0003-distro-floors.patch of c0decave/axross-packaging); security.dep_floor_audit
++audits the floors.
 +"""
 +
 +from __future__ import annotations
@@ -1809,26 +1749,98 @@ index 00000000..191bd99c
 +    assert DF.main() == 0
 +
 +
-+# -- the policy: functional floors below, advisory floors kept where our own builds are made -------------
++# -- the policy: the published floors are the advisory floors; a distribution lowers them in its own patch --
 +
-+def _requirements(text):
-+    project = tomllib.loads(text)["project"]
-+    specs = list(project["dependencies"])
-+    for extra in project["optional-dependencies"].values():
-+        specs.extend(extra)
-+    out = {}
-+    for spec in specs:
-+        name, floor = AUDIT.parse_requirement(spec)
-+        if floor is not None:
-+            out[name] = floor
++#: The advisory floors of the final review of 0.15.186 (finding A1, every advisory checked on OSV): the
++#: first release free of the advisories that the floors of 7df2d786 had made installable again, and how
++#: many advisories lay between that commit's floor and this one. A floor of pyproject.toml or of
++#: ADVISORY_FLOORS below one of these would re-open them for pip users.
++REVIEWED_ADVISORY_FLOORS = {
++    "pillow": ("13.0.0", 57),          # heap out-of-bounds writes in PSD, JPEG, TIFF, openjp2 decoding
++    "pypdf": ("6.21.4", 67),           # CPU / memory exhaustion on crafted PDFs
++    "urllib3": ("2.8.0", 8),           # decompression / chunk DoS (the dulwich pool)
++    "cryptography": ("50.0.0", 7),
++    "pymongo": ("4.18.3", 5),          # BSON regex over-read (GHSA-98qm-wvgf-w4cf)
++    "dulwich": ("1.2.9", 5),           # endless loop on a crafted pack
++    "requests": ("2.33.0", 2),         # .netrc leak, temp-file reuse
++    "dnspython": ("2.9.2", 2),         # GHSA-45c3-73f7-pv4m (2.9.0), GHSA-vvf4-9x63-8xvv (2.9.2)
++    "pygments": ("2.20.0", 1),         # AdlLexer ReDoS
++    "paramiko": ("5.0", 1),            # rsakey SHA-1
++}
++#: The build tools: setuptools 84.1.0 (2 advisories since 78.1.1) and wheel 0.46.2 (CVE-2026-24049).
++REVIEWED_BUILD_FLOORS = {"setuptools": "84.1.0", "wheel": "0.46.2"}
++
++
++def _pyproject():
++    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
++
++
++def _declared_floors(project) -> dict[str, list[tuple[str, str]]]:
++    """name -> [(where, floor)] for every requirement with a floor: the dependencies and every extra, so a
++    library named in several extras (requests in webdav, onedrive and all) is held in each of them."""
++    out: dict[str, list[tuple[str, str]]] = {}
++    places = [("dependencies", project["dependencies"])]
++    places += [(f"[{extra}]", specs) for extra, specs in project["optional-dependencies"].items()]
++    for where, specs in places:
++        for spec in specs:
++            name, floor = AUDIT.parse_requirement(spec)
++            if floor is not None:
++                out.setdefault(name, []).append((where, floor))
 +    return out
 +
 +
-+def test_happy_advisory_floors_are_at_or_above_every_declared_floor():
-+    declared = _requirements((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
++def _same_release(a: str, b: str) -> bool:
++    return not DF.is_older(a, b) and not DF.is_older(b, a)
++
++
++def test_security_the_advisory_floors_are_the_reviewed_ones():
++    """The table the runtime check and the audit use is never below what the review checked on OSV."""
++    assert set(DF.ADVISORY_FLOORS) >= set(REVIEWED_ADVISORY_FLOORS) | {"py7zr"}
++    for name, (floor, _count) in REVIEWED_ADVISORY_FLOORS.items():
++        assert not DF.is_older(DF.ADVISORY_FLOORS[name], floor), f"{name}: {DF.ADVISORY_FLOORS[name]} < {floor}"
++
++
++def test_security_the_published_floors_are_the_advisory_floors():
++    """The PyPI / wheel metadata (pyproject.toml) declares, wherever it names such a library, exactly its
++    advisory floor: 7df2d786 had lowered them to what Debian 13 and Fedora 44/45 ship, which made about 150
++    fixed advisories installable again for pip users (review finding A1)."""
++    declared = _declared_floors(_pyproject()["project"])
 +    for name, advisory in DF.ADVISORY_FLOORS.items():
 +        assert name in declared, f"{name} is no dependency of pyproject.toml"
-+        assert not DF.is_older(advisory, declared[name]), f"{name}: advisory {advisory} < declared {declared[name]}"
++        for where, floor in declared[name]:
++            assert _same_release(floor, advisory), f"{name}>={floor} in {where}, the advisory floor is {advisory}"
++
++
++def test_security_the_build_tools_floors_are_the_advisory_ones():
++    """An sdist is built with [build-system]'s tools: no setuptools or wheel with a known advisory."""
++    build = {AUDIT.parse_requirement(spec)[0]: AUDIT.parse_requirement(spec)[1]
++             for spec in _pyproject()["build-system"]["requires"]}
++    for name, floor in REVIEWED_BUILD_FLOORS.items():
++        assert name in build and not DF.is_older(build[name], floor), f"[build-system] {name}>={build.get(name)}"
++
++
++def test_security_the_features_window_installs_the_advisory_floors():
++    """Help > Features installs an extra with core.features.EXTRAS: the same floors as pyproject."""
++    from core import features
++
++    for extra, specs in features.EXTRAS.items():
++        for spec in specs:
++            name, floor = AUDIT.parse_requirement(spec)
++            if name in DF.ADVISORY_FLOORS:
++                assert _same_release(floor, DF.ADVISORY_FLOORS[name]), f"EXTRAS[{extra!r}]: {spec}"
++
++
++def test_happy_a_pip_install_at_the_published_floors_has_no_finding():
++    """What pip can install from the metadata - every library at the oldest release its floor allows, in a
++    venv - is never named at start: the status-bar warning is for libraries pip did not install for axross
++    (and for a distribution's package, whose own libraries are never named)."""
++    declared = _declared_floors(_pyproject()["project"])
++    oldest = {name.replace("-", "_"): FakeDist(min((floor for _w, floor in places), key=DF.version_tuple))
++              for name, places in declared.items()}
++    assert DF.findings(packaged=False, get_dist=getter(**oldest)) == []
++    # one release below a floor is named (the check is not simply off)
++    below = dict(oldest, pillow=FakeDist("12.3.0"))
++    assert [f.name for f in DF.findings(packaged=False, get_dist=getter(**below))] == ["pillow"]
 +
 +
 +def test_happy_the_one_file_builds_keep_the_advisory_floors():
@@ -1847,16 +1859,6 @@ index 00000000..191bd99c
 +    for name, advisory in DF.ADVISORY_FLOORS.items():
 +        assert name in given, f"{name} is not in build/requirements-bundle.in"
 +        assert not DF.is_older(given[name], advisory), f"{name}: lock input {given[name]} < advisory {advisory}"
-+
-+
-+def test_happy_the_declared_floors_are_the_functional_ones_a_distribution_can_meet():
-+    """Debian 13 ships paramiko 3.5.1, Pillow 11.1.0, cryptography 43.0.0 and Pygments 2.18.0, PyQt6 6.9.0;
-+    Fedora 44 paramiko 3.5.1: pyproject.toml must not ask for more (tools/distro-test.sh proves it)."""
-+    declared = _requirements((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-+    oldest = {"paramiko": "3.5.1", "pillow": "11.1.0", "cryptography": "43.0.0", "pygments": "2.18.0",
-+              "pyqt6": "6.9.0", "pysocks": "1.7.1", "keyring": "25.6.0", "watchdog": "6.0.0"}
-+    for name, version in oldest.items():
-+        assert not DF.is_older(version, declared[name]), f"{name}>={declared[name]} is above {version}"
 +
 +
 +def test_happy_the_audit_asks_about_the_advisory_floor_not_the_functional_one():
@@ -2569,43 +2571,19 @@ index 480d119a..bc66534f 100644
      path.write_bytes(_pdf([
          b"<< /Type /Catalog /Pages 2 0 R >>",
 diff --git a/tests/test_pypi_packaging.py b/tests/test_pypi_packaging.py
-index 9bea8ebc..528ace0c 100644
+index 9bea8ebc..a73ccfd6 100644
 --- a/tests/test_pypi_packaging.py
 +++ b/tests/test_pypi_packaging.py
-@@ -34,8 +34,9 @@ def _floors(specs) -> dict[str, tuple[int, ...]]:
- 
- def test_happy_dev_floors_are_at_least_the_build_and_runtime_floors() -> None:
-     """dev-requirements.txt builds the sdist with --no-isolation and runs the
--    tests: its setuptools and wheel meet [build-system] (setuptools 84.1.0,
--    wheel 0.46.2 - CVE-2026-24049), and a package it shares with
-+    tests: its setuptools and wheel are the release build's (setuptools 84.1.0,
-+    wheel 0.46.2 - CVE-2026-24049; [build-system] asks for what a distribution
-+    has: the build of a release does not use that), and a package it shares with
-     pyproject.toml (cryptography) has at least pyproject's floor - it named
-     42.0, below the advisories (fixed up to 49.0.0) that 50.0.0 clears."""
-     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-@@ -45,7 +46,8 @@ def test_happy_dev_floors_are_at_least_the_build_and_runtime_floors() -> None:
-     ]
-     dev = _floors(line for line in dev_lines if line)
-     build = _floors(pyproject["build-system"]["requires"])
--    assert build["setuptools"] >= (84, 1, 0) and build["wheel"] >= (0, 46, 2)
-+    assert build["setuptools"] >= (78, 1, 1)         # 77 reads the SPDX licence fields
-+    assert dev["setuptools"] >= (84, 1, 0) and dev["wheel"] >= (0, 46, 2)
-     runtime_specs = list(pyproject["project"]["dependencies"])
-     for extra in pyproject["project"]["optional-dependencies"].values():
-         runtime_specs.extend(extra)
-@@ -85,7 +87,9 @@ def test_module_cli_reports_version_without_qt_import() -> None:
+@@ -85,6 +85,8 @@ def test_module_cli_reports_version_without_qt_import() -> None:
  def test_pyproject_declares_publishable_package_metadata() -> None:
      pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
  
--    assert pyproject["build-system"]["requires"] == ["setuptools>=84.1.0", "wheel>=0.46.2"]
-+    # the oldest build tools a distribution has (Debian 13: setuptools 78.1.1, wheel 0.46.1; Fedora 44:
-+    # wheel 0.45.1); the releases are built with the locked newer ones (dev-requirements.txt asks for them)
-+    assert pyproject["build-system"]["requires"] == ["setuptools>=78.1.1", "wheel>=0.45"]
++    # the advisory floors of the build tools; a distribution lowers them to its own in the
++    # distro-native patch of c0decave/axross-packaging (upstream-patches/axross-0003)
+     assert pyproject["build-system"]["requires"] == ["setuptools>=84.1.0", "wheel>=0.46.2"]
      assert pyproject["project"]["readme"] == {
          "file": "README_PYPI.md",
-         "content-type": "text/markdown",
-@@ -291,3 +295,20 @@ def test_built_wheel_contains_runtime_resources() -> None:
+@@ -291,3 +293,20 @@ def test_built_wheel_contains_runtime_resources() -> None:
                  package in line for package in ("pywinrm", "impacket", "exchangelib", "fusepy")
              )
      assert "axross = axross.cli:main" in entry_points

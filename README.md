@@ -80,8 +80,9 @@ The packages here carry a private environment (the PyPI lock files). Debian and 
 so `distro-native.yml` checks the other way: it installs axross and axross-markdown from source into Debian 13 and Fedora
 44/45 containers with **only** the distribution's Python packages (`tools/distro-test.sh` of the axross repository), runs a part of
 the test suite and a headless smoke test, and reports what a package for those archives would depend on. It needs the
-upstream changes of `upstream-patches/` (floors, update marker, metadata) and applies them to the current `main` of both
-repositories first. Run it with *Actions > distro-native > Run workflow*; it also runs weekly.
+upstream changes of `upstream-patches/` (update marker, metadata) and applies them to the current `main` of both
+repositories first, together with the distribution builds' floors (`axross-0003-distro-floors.patch`: axross's PyPI metadata keeps
+the security floors, the distributions backport security fixes into the older versions they ship). Run it with *Actions > distro-native > Run workflow*; it also runs weekly.
 
 ## Building locally
 
