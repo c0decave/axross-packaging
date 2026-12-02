@@ -995,7 +995,7 @@ index 63f2838f..fa32a986 100644
          return False, "switched off in Settings > Updates"
      from core.security_mode import is_paranoid
 diff --git a/docs/PACKAGING.md b/docs/PACKAGING.md
-index 0615f946..5216b500 100644
+index 0615f946..778c4bb8 100644
 --- a/docs/PACKAGING.md
 +++ b/docs/PACKAGING.md
 @@ -44,6 +44,32 @@ flow](#release-flow) below is the order in which a release is made; the
@@ -1031,6 +1031,24 @@ index 0615f946..5216b500 100644
  ## PyPI package
  
  The PyPI artifact is the normal Python distribution: an sdist plus a
+@@ -678,7 +704,7 @@ it).
+ 
+ ```bash
+ export GH_HOST=github.com   # gh must talk to github.com, whatever its default host is
+-VERSION=0.15.185
++VERSION=0.15.186
+ ```
+ 
+ 1. **maintainer** - prepare the commit. `axross/_version.py` says
+@@ -868,7 +894,7 @@ VERSION=0.15.185
+ 
+ 8. **maintainer** - assemble, sign and check the release, with the
+    **field key**: a key of `FIELD_KEYS` in `scripts/sign_release.py`, the
+-   key the binaries in use pin (for 0.15.185 that is still the first key,
++   key the binaries in use pin (for 0.15.186 that is still the first key,
+    `rJX0yymA5/...`; see "Key rotation" below):
+ 
+    ```bash
 diff --git a/main.py b/main.py
 index 78776362..ee536b23 100644
 --- a/main.py
@@ -1574,7 +1592,7 @@ index 242c5a7e..34e3fc0b 100644
  
 diff --git a/tests/test_dep_floors.py b/tests/test_dep_floors.py
 new file mode 100644
-index 00000000..06b89124
+index 00000000..85ecd52b
 --- /dev/null
 +++ b/tests/test_dep_floors.py
 @@ -0,0 +1,309 @@
@@ -1752,8 +1770,8 @@ index 00000000..06b89124
 +# -- the policy: the published floors are the advisory floors; a distribution lowers them in its own patch --
 +
 +#: The advisory floors of the final review of 0.15.186 (finding A1, every advisory checked on OSV): the
-+#: first release free of the advisories that the floors of 7df2d786 had made installable again, and how
-+#: many advisories lay between that commit's floor and this one. A floor of pyproject.toml or of
++#: first release free of the advisories that an earlier 0.15.186 build's distribution floors had made
++#: installable again, and how many advisories lay between that floor and this one. A floor of pyproject.toml or of
 +#: ADVISORY_FLOORS below one of these would re-open them for pip users.
 +REVIEWED_ADVISORY_FLOORS = {
 +    "pillow": ("13.0.0", 57),          # heap out-of-bounds writes in PSD, JPEG, TIFF, openjp2 decoding
@@ -1802,8 +1820,8 @@ index 00000000..06b89124
 +
 +def test_security_the_published_floors_are_the_advisory_floors():
 +    """The PyPI / wheel metadata (pyproject.toml) declares, wherever it names such a library, exactly its
-+    advisory floor: 7df2d786 had lowered them to what Debian 13 and Fedora 44/45 ship, which made about 150
-+    fixed advisories installable again for pip users (review finding A1)."""
++    advisory floor: an earlier 0.15.186 build had lowered them to what Debian 13 and Fedora 44/45 ship,
++    which made about 150 fixed advisories installable again for pip users (review finding A1)."""
 +    declared = _declared_floors(_pyproject()["project"])
 +    for name, advisory in DF.ADVISORY_FLOORS.items():
 +        assert name in declared, f"{name} is no dependency of pyproject.toml"

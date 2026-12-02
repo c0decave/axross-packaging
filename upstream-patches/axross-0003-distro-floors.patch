@@ -196,7 +196,7 @@ index 78aa7015..c1c6bf7d 100644
  
  [project.scripts]
 diff --git a/tests/test_dep_floors.py b/tests/test_dep_floors.py
-index 06b89124..0827834b 100644
+index 85ecd52b..38983c60 100644
 --- a/tests/test_dep_floors.py
 +++ b/tests/test_dep_floors.py
 @@ -220,47 +220,30 @@ def test_security_the_advisory_floors_are_the_reviewed_ones():
@@ -205,8 +205,8 @@ index 06b89124..0827834b 100644
  
 -def test_security_the_published_floors_are_the_advisory_floors():
 -    """The PyPI / wheel metadata (pyproject.toml) declares, wherever it names such a library, exactly its
--    advisory floor: 7df2d786 had lowered them to what Debian 13 and Fedora 44/45 ship, which made about 150
--    fixed advisories installable again for pip users (review finding A1)."""
+-    advisory floor: an earlier 0.15.186 build had lowered them to what Debian 13 and Fedora 44/45 ship,
+-    which made about 150 fixed advisories installable again for pip users (review finding A1)."""
 +# DISTRIBUTION BUILD (c0decave/axross-packaging, upstream-patches/axross-0003-distro-floors.patch): pyproject's
 +# floors are lowered to what Debian 13 and Fedora 44/45 ship (the distributions backport security fixes); the
 +# PyPI package's tests hold them equal to ADVISORY_FLOORS, here they are at most those and at least what the
