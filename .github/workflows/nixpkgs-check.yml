@@ -141,7 +141,8 @@ jobs:
             tries=0
             while :; do
               tries=$((tries+1))
-              if nix-build -A "$pkg" --no-out-link -L > "$log" 2>&1; then
+              # (no -L: that is the flag of `nix build`; nix-build prints the build logs anyway)
+              if nix-build -A "$pkg" --no-out-link > "$log" 2>&1; then
                 echo "BUILD OK: $pkg"; echo "$pkg: build ok" >> "$GITHUB_WORKSPACE/out/hashes.txt"; break
               fi
               tail -n 40 "$log"
@@ -149,7 +150,9 @@ jobs:
                 echo "::error::the SOURCE hash of $pkg is wrong (not a fakeHash): fix src.hash by hand"
                 echo "$pkg: SOURCE HASH MISMATCH" >> "$GITHUB_WORKSPACE/out/hashes.txt"; status=1; break
               fi
-              got=$(grep -oE 'got:[[:space:]]+sha256-[A-Za-z0-9+/=]+' "$log" | head -1 | awk '{print $2}')
+              # (|| true: the step's shell runs with -e and pipefail, and a log without "got:" must reach the
+              # annotation below instead of ending the step silently)
+              got=$(grep -oE 'got:[[:space:]]+sha256-[A-Za-z0-9+/=]+' "$log" | head -1 | awk '{print $2}' || true)
               if [ -n "$got" ] && grep -q 'lib.fakeHash' "$file" && [ "$tries" -le 3 ]; then
                 echo "fakeHash in $file -> $got"
                 # replaces the first remaining placeholder (cargoHash, then e.g. npmDepsHash)
