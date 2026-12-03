@@ -1,4 +1,4 @@
-From 2807a5c772424fa6bb78ad5a541fd1a37f2cb54e Mon Sep 17 00:00:00 2001
+From bc7eb56f37bbab74f5c7f45d6ac1c8dbd1419a0b Mon Sep 17 00:00:00 2001
 From: c0decave <c0decave@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:01:21 +0000
 Subject: [PATCH 5/5] axross: init at 0.15.186
@@ -6,16 +6,16 @@ Subject: [PATCH 5/5] axross: init at 0.15.186
 Assisted-by: Claude Code:claude-sonnet-5-5
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- pkgs/by-name/ax/axross/package.nix | 156 +++++++++++++++++++++++++++++
- 1 file changed, 156 insertions(+)
+ pkgs/by-name/ax/axross/package.nix | 163 +++++++++++++++++++++++++++++
+ 1 file changed, 163 insertions(+)
  create mode 100644 pkgs/by-name/ax/axross/package.nix
 
 diff --git a/pkgs/by-name/ax/axross/package.nix b/pkgs/by-name/ax/axross/package.nix
 new file mode 100644
-index 000000000..621d5ee82
+index 000000000..f3699077b
 --- /dev/null
 +++ b/pkgs/by-name/ax/axross/package.nix
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,163 @@
 +{
 +  lib,
 +  stdenv,
@@ -38,6 +38,13 @@ index 000000000..621d5ee82
 +    tag = "v${finalAttrs.version}";
 +    hash = "sha256-9wFoYtXbqeqeyOHf5sMTMaEF7JF2Q1zwQBLc3SjGftw=";
 +  };
++
++  # The build-system floors (setuptools 84.1.0, wheel 0.46.2) are for pip
++  # users; nixpkgs builds with its own setuptools.
++  postPatch = ''
++    substituteInPlace pyproject.toml \
++      --replace-fail '"setuptools>=84.1.0", "wheel>=0.46.2"' '"setuptools"'
++  '';
 +
 +  build-system = with python3Packages; [ setuptools ];
 +
