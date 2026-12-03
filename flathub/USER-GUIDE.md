@@ -36,7 +36,7 @@ Manifest selbst, mit eigenen Worten und eigener Struktur, und lass es von `flatp
 4. **KI-Offenlegung.** Das PR-Template verlangt: "I have disclosed any AI-generated material included in the application or
    its Flathub packaging ... Affected parts and approximate extent". Betroffen und zu nennen (nach bestem Wissen, prüfe das
    selbst gegen deine Git-Historie): die Metainfo- und Desktop-Dateien unter `packaging/linux/` (aus dem Upstream-Patch
-   `upstream-patches/*-0001-distribution-packaging.patch`, vom Agenten geschrieben) sowie jede weitere KI-erzeugte
+   `*-0001-distribution-packaging.patch`, vom Agenten geschrieben; für axross seit 0.15.186 im Repo) sowie jede weitere KI-erzeugte
    Datei oder Code in den Anwendungs-Repos, die du kennst. Manifest und PR-Text müssen frei von KI-Material sein, auch
    wenn du es offenlegst.
 5. **Metainfo und Desktop-Datei gehören in das Upstream-Repo, nicht in den PR.** Flathub: "These metadata files must be
@@ -81,8 +81,8 @@ Manifest selbst, mit eigenen Worten und eigener Struktur, und lass es von `flatp
 | | |
 |---|---|
 | Name / Summary | Axross / (Metainfo hat 70 Zeichen; Flathub-Qualitätsrichtlinie wünscht 10 bis 25, maximal 35) |
-| Version | 0.15.185, Tag `v0.15.185`, Commit `2337e0bd775a8aced9ebbfd2f459db47add4a4ee` |
-| Quelle (Release-Tarball) | <https://github.com/c0decave/axross/releases/download/v0.15.185/axross-0.15.185.tar.gz>, sha256 `e4d7c63b3205cbfbedee0a1e08f6cc968cd963c1535736f76f20c305c25dc65d` |
+| Version | 0.15.186, Tag `v0.15.186`, Commit `2c09361131bffcea6acb7063c22dc7abd36afce9` |
+| Quelle (Release-Tarball) | <https://github.com/c0decave/axross/releases/download/v0.15.186/axross-0.15.186.tar.gz>, sha256 `694caf579d0a5da7eb08751a678fe5e1f7ff77cd04871448b094d8bc32f3d9ca` |
 | Lizenz | Quelle Apache-2.0; PyQt6 ist GPL-3.0 oder kommerziell, das Flatpak als Ganzes also unter GPL-3.0-Bedingungen: im Metainfo `Apache-2.0 AND GPL-3.0-only` erwägen und im PR erwähnen |
 | Runtime | `org.kde.Platform` 6.11, `org.kde.Sdk` 6.11, Base-App `com.riverbankcomputing.PyQt.BaseApp` 6.11 (liefert PyQt6 6.11.0 mit QtPdf; PyQt6, PyQt6-Qt6, PyQt6-sip **nicht** als Pip-Abhängigkeit aufführen) |
 | Python in der Runtime | vermutlich 3.13 (KDE 6.11 baut auf Freedesktop 25.08) **prüfen**; entscheidend für die Wheels |
@@ -210,7 +210,7 @@ Anforderungen (MetaInfo guidelines, "Quality guidelines") und der Stand der Date
 | `launchable type="desktop-id"`, Desktop-Datei mit `Exec`, `Icon`, `Terminal=false` | ja |
 | `url type="homepage"` mindestens, besser Bugtracker, vcs-browser | ja |
 | `content_rating type="oars-1.1"` mit passenden Angaben (<https://hughsie.github.io/oars/>) | leeres Element = "alle Altersstufen"; amp: Blitz-Hinweis der Visualisierungen bedenken; selbst durchgehen |
-| Screenshots: mindestens einer, `type="default"` zuerst, Links auf **Tag oder Commit**, nicht auf Branch | ja (Tags `v0.15.185`, `v0.17.5`, `v0.17.1`); alle URLs liefern HTTP 200 |
+| Screenshots: mindestens einer, `type="default"` zuerst, Links auf **Tag oder Commit**, nicht auf Branch | ja (Tags `v0.15.186`, `v0.17.5`, `v0.17.1`); alle URLs liefern HTTP 200 |
 | Screenshot-Qualität | Nur Fensterbild mit nativer Dekoration, Schatten und runden Ecken, unter Linux, Standard-Einstellungen, Fenster nicht maximiert, **höchstens 1000x700 (HiDPI 2000x1400)**, jeder mit einem Satz Beschriftung ohne Punkt. Aktuelle Größen: axross 1600x1000, 1437x900, 1180x760; markdown 1180x760 (2x); amp 620x834, 620x1074, **1316x2072** (zu groß, ist ein Sammelbild). Neu aufnehmen oder verkleinern; Reviewer sehen die Dateien |
 | `releases` mit Datum (nicht in der Zukunft), Reihenfolge neu nach alt, Beschreibung, `url type="details"` | ja |
 | `branding` mit Hell-/Dunkel-Primärfarbe (Qualitätsrichtlinie, nicht Pflicht) | **fehlt**: `<branding><color type="primary" scheme_preference="light">…</color>…` (Vorschau: <https://docs.flathub.org/banner-preview>) |
@@ -257,7 +257,7 @@ Voraussetzungen: ein eigenes GitHub-Konto mit 2FA (nach der Annahme wird eine Ei
 verschickt, innerhalb einer Woche annehmen); `flatpak`, `flatpak-builder` bzw. `org.flatpak.Builder`; bei amp zusätzlich die
 Rust-Extension.
 
-1. **Upstream vorbereiten:** Patch `upstream-patches/<app>-0001-distribution-packaging.patch` in das App-Repo bringen,
+1. **Upstream vorbereiten:** Patch `upstream-patches/<app>-0001-distribution-packaging.patch` in das App-Repo bringen (axross: erledigt, seit 0.15.186 enthalten),
    Release taggen (Metainfo-Screenshots verweisen auf den Tag).
 2. **Manifest selbst schreiben** (`<ID>.yaml`), Quell-Dateien aus Abschnitt 2 daneben legen.
 3. **Bauen und installieren:**

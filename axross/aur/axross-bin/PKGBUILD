@@ -1,7 +1,7 @@
 # Maintainer: c0decave <c0decave@users.noreply.github.com>
 pkgname=axross-bin
 _name=axross
-pkgver=0.15.185
+pkgver=0.15.186
 pkgrel=1
 pkgdesc='Multi-protocol file manager (SFTP, SMB, S3, WebDAV, ADB and more) - upstream binary, slim flavour'
 arch=('x86_64')
@@ -27,11 +27,11 @@ source=("axross-slim-${pkgver}::https://github.com/c0decave/axross/releases/down
         'io.github.c0decave.axross.metainfo.xml'
         'io.github.c0decave.axross.svg')
 noextract=("axross-slim-${pkgver}")
-sha256sums=('20d82451d0eb58dfa6e2159f618250d3fb01846181d7d04b95a812eae29fa42c'
+sha256sums=('bb99bdb8211890e937410cdf9d622e24d892cd34ba01a0323af9e9e0ebb49ed8'
             '76940e41be80a06c69814c123e15efaab0aa82506e7d5ac739a92a459da9ee05'
             '2081f3fe0a12d4e820b7ebc3717a0e9431e1b06b112865482b5c400fd210f858'
             'a4df50fb93844735d248e76a046354dc142f29667fee1f13b245f6174bd957c4'
-            '1cc60fefc4024f689d3b7d487c06b56056d6346a07886bc029af3daa215da7ba'
+            'bdb14875ee6d55b076e79376f80be68a460e6ada7953edf318335448f00862d0'
             'd0cb7a58aa372eae73381a98d992021b2a870f30cb92ee178d934bcc0e177d6c')
 
 package() {

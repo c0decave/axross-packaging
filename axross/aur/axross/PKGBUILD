@@ -1,13 +1,12 @@
 # Maintainer: c0decave <c0decave@users.noreply.github.com>
 pkgname=axross
-pkgver=0.15.185
+pkgver=0.15.186
 pkgrel=1
 pkgdesc='Multi-protocol file manager (SFTP, SMB, S3, WebDAV, ADB and more) with a scripting API and MCP server'
 arch=('any')
 url='https://github.com/c0decave/axross'
 license=('Apache-2.0')
-# pyproject.toml asks for PyQt6 < 6.12 (a pip-side security pin); Arch ships 6.12 with QtPdf split off into
-# python-pyqt6-pdf, which the PDF viewer needs.
+# Arch ships QtPdf split off into python-pyqt6-pdf, which the PDF viewer needs (axross has no PyQt6 cap since 0.15.186).
 depends=('python>=3.11' 'python-pyqt6' 'python-pyqt6-pdf' 'python-paramiko' 'python-pysocks' 'python-keyring'
          'python-pillow' 'python-pygments' 'python-cryptography' 'python-watchdog' 'qt6-svg'
          'hicolor-icon-theme')
@@ -45,9 +44,9 @@ source=("https://github.com/c0decave/axross/releases/download/v${pkgver}/axross-
         'io.github.c0decave.axross.desktop'
         'io.github.c0decave.axross.metainfo.xml'
         'io.github.c0decave.axross.svg')
-sha256sums=('e4d7c63b3205cbfbedee0a1e08f6cc968cd963c1535736f76f20c305c25dc65d'
+sha256sums=('694caf579d0a5da7eb08751a678fe5e1f7ff77cd04871448b094d8bc32f3d9ca'
             'a4df50fb93844735d248e76a046354dc142f29667fee1f13b245f6174bd957c4'
-            '1cc60fefc4024f689d3b7d487c06b56056d6346a07886bc029af3daa215da7ba'
+            'bdb14875ee6d55b076e79376f80be68a460e6ada7953edf318335448f00862d0'
             'd0cb7a58aa372eae73381a98d992021b2a870f30cb92ee178d934bcc0e177d6c')
 
 prepare() {

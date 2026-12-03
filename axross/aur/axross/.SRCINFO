@@ -1,6 +1,6 @@
 pkgbase = axross
 	pkgdesc = Multi-protocol file manager (SFTP, SMB, S3, WebDAV, ADB and more) with a scripting API and MCP server
-	pkgver = 0.15.185
+	pkgver = 0.15.186
 	pkgrel = 1
 	url = https://github.com/c0decave/axross
 	arch = any
@@ -49,13 +49,13 @@ pkgbase = axross
 	optdepends = qt6-multimedia-ffmpeg: audio and video playback
 	optdepends = android-udev: ADB over USB without root
 	backup = etc/axross/no-update-check
-	source = https://github.com/c0decave/axross/releases/download/v0.15.185/axross-0.15.185.tar.gz
+	source = https://github.com/c0decave/axross/releases/download/v0.15.186/axross-0.15.186.tar.gz
 	source = io.github.c0decave.axross.desktop
 	source = io.github.c0decave.axross.metainfo.xml
 	source = io.github.c0decave.axross.svg
-	sha256sums = e4d7c63b3205cbfbedee0a1e08f6cc968cd963c1535736f76f20c305c25dc65d
+	sha256sums = 694caf579d0a5da7eb08751a678fe5e1f7ff77cd04871448b094d8bc32f3d9ca
 	sha256sums = a4df50fb93844735d248e76a046354dc142f29667fee1f13b245f6174bd957c4
-	sha256sums = 1cc60fefc4024f689d3b7d487c06b56056d6346a07886bc029af3daa215da7ba
+	sha256sums = bdb14875ee6d55b076e79376f80be68a460e6ada7953edf318335448f00862d0
 	sha256sums = d0cb7a58aa372eae73381a98d992021b2a870f30cb92ee178d934bcc0e177d6c
 
 pkgname = axross
