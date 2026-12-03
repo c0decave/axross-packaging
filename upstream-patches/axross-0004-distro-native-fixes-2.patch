@@ -23,6 +23,10 @@ until that release:
   registered ("Not saved" left up, run 47080323813, Debian full).
 - tests/test_scp_large_upload.py: its fake server answers the exec request before it closes the channel
   ("Channel closed", run 47080323813, Debian core).
+- tests/test_s3_connect_answers.py: the refused port stays bound while the session connects (another
+  test's server took it, run 47085849916, Debian full).
+- tests/test_file_ops_review.py: run_jobs waits for the manager's all_finished - a moved source
+  folder is removed after the jobs are DONE (run 47085849916, Fedora 45 full).
 
 diff --git a/build/requirements-standalone-markdown.txt b/build/requirements-standalone-markdown.txt
 new file mode 100644
@@ -309,6 +313,48 @@ index 34e3fc0..0d9f863 100644
 +    # Debian 13: PyQt6's dist-info has no RECORD, PyQt6_sip's top_level.txt names PyQt6
 +    assert "pyqt6" in _distributions("PyQt6", {"PyQt6": ["PyQt6_sip"]})
 +    assert _distributions("yaml", {"yaml": ["PyYAML"]}) >= {"pyyaml"}
+diff --git a/tests/test_file_ops_review.py b/tests/test_file_ops_review.py
+index 997564f..7802202 100644
+--- a/tests/test_file_ops_review.py
++++ b/tests/test_file_ops_review.py
+@@ -45,15 +45,28 @@ class _Manager(unittest.TestCase):
+ 
+     def run_jobs(self, paths, *, move: bool = False, backend=None) -> list:
+         backend = backend or LocalFS()
+-        jobs = self.manager.transfer_files(
+-            LocalFS(), backend, [str(p) for p in paths], str(self.dst), move=move)
+-        end = time.time() + 20
+-        while time.time() < end:
+-            self.app.processEvents()
+-            if all(j.status not in (TransferStatus.PENDING, TransferStatus.ACTIVE)
+-                   for j in jobs):
+-                break
+-            time.sleep(0.01)
++        # A job is DONE on the worker's thread; the manager's own end of it - a move's emptied
++        # source folders removed - runs later on this one, and ends in all_finished. Waited for:
++        # stopped at DONE, the moved folder was still there now and then (distro-native run
++        # 47085849916, Fedora 45 full).
++        finished: list = []
++
++        def done() -> None:
++            finished.append(True)
++
++        self.manager.all_finished.connect(done)
++        try:
++            jobs = self.manager.transfer_files(
++                LocalFS(), backend, [str(p) for p in paths], str(self.dst), move=move)
++            end = time.time() + 20
++            while time.time() < end:
++                self.app.processEvents()
++                if finished and all(j.status not in (TransferStatus.PENDING, TransferStatus.ACTIVE)
++                                    for j in jobs):
++                    break
++                time.sleep(0.01)
++        finally:
++            self.manager.all_finished.disconnect(done)
+         return jobs
+ 
+ 
 diff --git a/tests/test_markdown_update_checks_stopped.py b/tests/test_markdown_update_checks_stopped.py
 new file mode 100644
 index 0000000..8edbdb4
@@ -344,6 +390,29 @@ index 0000000..8edbdb4
 +    monkeypatch.delenv(MU.NO_CHECK_ENV)  # (the test's environment set back)
 +    assert not controller.timer.isActive()
 +    assert controller.scheduler.tick() is False and started == []
+diff --git a/tests/test_s3_connect_answers.py b/tests/test_s3_connect_answers.py
+index ccae1ad..7975181 100644
+--- a/tests/test_s3_connect_answers.py
++++ b/tests/test_s3_connect_answers.py
+@@ -130,12 +130,15 @@ def test_sad_a_missing_bucket_is_named(s3):
+ 
+ 
+ def test_sad_a_closed_port_is_a_refused_connection():
++    # The port stays bound (never listening) while the session connects: freed first, another
++    # test's server could take it in between and answer - "Connection was closed before we
++    # received a valid response" (distro-native run 47085849916, Debian 13 full, pytest-xdist).
+     with socket.socket() as probe:
+         probe.bind(("127.0.0.1", 0))
+         port = probe.getsockname()[1]
+-    with pytest.raises(ConnectionRefusedError) as info:
+-        S3Session(bucket="bkt", access_key="a", secret_key="b",
+-                  endpoint=f"http://127.0.0.1:{port}")
++        with pytest.raises(ConnectionRefusedError) as info:
++            S3Session(bucket="bkt", access_key="a", secret_key="b",
++                      endpoint=f"http://127.0.0.1:{port}")
+     assert "refused the connection" in describe(info.value)
+ 
+ 
 diff --git a/tests/test_scp_large_upload.py b/tests/test_scp_large_upload.py
 index a9aa69c..0d7b872 100644
 --- a/tests/test_scp_large_upload.py
