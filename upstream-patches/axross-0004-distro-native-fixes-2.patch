@@ -19,6 +19,10 @@ until that release:
 - tests/test_terminal_pane_session_refs.py: a late connection of a shell-less restart is waited for,
   not asked at once (Debian, Fedora 44).
 - tests/test_self_update.py: the download cancel is set before the binary's last chunk (Debian full).
+- tests/test_scripting_bookmark_calls.py: its simulated full disk reaches no window another test left
+  registered ("Not saved" left up, run 47080323813, Debian full).
+- tests/test_scp_large_upload.py: its fake server answers the exec request before it closes the channel
+  ("Channel closed", run 47080323813, Debian core).
 
 diff --git a/build/requirements-standalone-markdown.txt b/build/requirements-standalone-markdown.txt
 new file mode 100644
@@ -340,6 +344,41 @@ index 0000000..8edbdb4
 +    monkeypatch.delenv(MU.NO_CHECK_ENV)  # (the test's environment set back)
 +    assert not controller.timer.isActive()
 +    assert controller.scheduler.tick() is False and started == []
+diff --git a/tests/test_scp_large_upload.py b/tests/test_scp_large_upload.py
+index a9aa69c..0d7b872 100644
+--- a/tests/test_scp_large_upload.py
++++ b/tests/test_scp_large_upload.py
+@@ -33,6 +33,12 @@ from tests.sftp_testkit import _host_key  # noqa: E402
+ 
+ 
+ def _run_exec(channel: paramiko.Channel, command: str, cwd: str) -> None:
++    # Let paramiko send the exec reply first: a command that ends at once closed the channel
++    # before it, and the client's exec_command failed with "Channel closed" (distro-native run
++    # 47080323813, Debian 13: the empty file's read). As tests/ssh_exec_testkit.py does.
++    import time
++
++    time.sleep(0.1)
+     try:
+         proc = subprocess.Popen(
+             ["/bin/sh", "-c", command],
+diff --git a/tests/test_scripting_bookmark_calls.py b/tests/test_scripting_bookmark_calls.py
+index 2547d7a..4d91aea 100644
+--- a/tests/test_scripting_bookmark_calls.py
++++ b/tests/test_scripting_bookmark_calls.py
+@@ -45,6 +45,13 @@ def test_sad_an_index_out_of_range_raises(store, index):
+ 
+ 
+ def test_sad_a_bookmark_not_saved_raises(store, monkeypatch):
++    # The scripting call raises - what is tested here. A main window an earlier test of this
++    # process left alive (one created before conftest's per-test snapshot of the listeners: a
++    # setUpClass) would also say "Not saved" and leave its box up in this test (distro-native
++    # run 47080323813, Debian 13 full); the full disk is this test's alone.
++    from core import json_store
++
++    monkeypatch.setattr(json_store, "_SAVE_FAILURE_LISTENERS", [])
+     scripting.add_bookmark("a", "/a")
+ 
+     def full(self, bf):
 diff --git a/tests/test_self_update.py b/tests/test_self_update.py
 index cddcf4b..1e33c43 100644
 --- a/tests/test_self_update.py
