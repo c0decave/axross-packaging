@@ -27,6 +27,7 @@ until that release:
   test's server took it, run 47085849916, Debian full).
 - tests/test_file_ops_review.py: run_jobs waits for the manager's all_finished - a moved source
   folder is removed after the jobs are DONE (run 47085849916, Fedora 45 full).
+- tools/distro-test.sh: COLUMNS=300 for pytest, so a long test name's FAILED line keeps its reason.
 
 diff --git a/build/requirements-standalone-markdown.txt b/build/requirements-standalone-markdown.txt
 new file mode 100644
@@ -511,6 +512,31 @@ index 0a1d60b..8bf40ec 100644
          self.assertEqual(self.cm.active_sessions(), [])
  
  
+diff --git a/tools/distro-test.sh b/tools/distro-test.sh
+index 13bd736..1db17cc 100755
+--- a/tools/distro-test.sh
++++ b/tools/distro-test.sh
+@@ -231,8 +231,10 @@ if [ "$SKIP_TESTS" = 0 ] && [ -f "$TESTS" ]; then
+     step "tests: $(wc -l < "$LIST") files of $SRC/tests, offscreen, $WORKERS workers, as $TEST_USER"
+     TEST_SRC="$(tester_copy "$SRC")" || fail "the sources could not be copied for $TEST_USER"
+     cd "$TEST_SRC"
++    # (COLUMNS: pytest fits each "FAILED test - why" line to the terminal and drops the why when a
++    # test's name is long - on an 80-column CI log the failures read without their reason)
+     # shellcheck disable=SC2046
+-    as_tester env QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 \
++    as_tester env QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 COLUMNS=300 \
+         PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring \
+         $PY -m pytest -q -p no:cacheprovider -n "$WORKERS" --timeout 300 -rfE \
+         $(cat "$LIST") || fail "tests failed on $PRETTY_NAME"
+@@ -249,7 +251,7 @@ if [ "$SKIP_TESTS" = 0 ] && [ -f "$TESTS" ]; then
+             [ -f "tests/$name.py" ] && MD_TESTS="$MD_TESTS tests/$name.py"
+         done
+         # shellcheck disable=SC2086
+-        as_tester env QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 \
++        as_tester env QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 COLUMNS=300 \
+             $PY -m pytest -q -p no:cacheprovider -n "$WORKERS" --timeout 300 -rfE $MD_TESTS \
+             || fail "axross-markdown tests failed on $PRETTY_NAME"
+     fi
 diff --git a/tools/distro-tests.txt b/tools/distro-tests.txt
 index 694c969..93db4d0 100644
 --- a/tools/distro-tests.txt
