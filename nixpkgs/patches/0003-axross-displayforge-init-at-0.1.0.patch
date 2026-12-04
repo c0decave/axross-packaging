@@ -1,24 +1,25 @@
-From e0377aad42391d626b37f618c41cbee6fbc15038 Mon Sep 17 00:00:00 2001
+From 9d1d2f72b3a866a6fc2f8c2b2ce86041043c951c Mon Sep 17 00:00:00 2001
 From: c0decave <c0decave@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:01:20 +0000
 Subject: [PATCH 3/5] axross-displayforge: init at 0.1.0
 
 Assisted-by: Claude Code:claude-sonnet-5-5
 ---
- .../ax/axross-displayforge/package.nix        | 76 +++++++++++++++++++
- 1 file changed, 76 insertions(+)
+ .../ax/axross-displayforge/package.nix        | 86 +++++++++++++++++++
+ 1 file changed, 86 insertions(+)
  create mode 100644 pkgs/by-name/ax/axross-displayforge/package.nix
 
 diff --git a/pkgs/by-name/ax/axross-displayforge/package.nix b/pkgs/by-name/ax/axross-displayforge/package.nix
 new file mode 100644
-index 000000000..242af7b1f
+index 000000000..24fccc11e
 --- /dev/null
 +++ b/pkgs/by-name/ax/axross-displayforge/package.nix
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,86 @@
 +{
 +  lib,
 +  stdenv,
 +  rustPlatform,
++  bashInteractive,
 +  fetchFromGitHub,
 +  installShellFiles,
 +  versionCheckHook,
@@ -36,8 +37,7 @@ index 000000000..242af7b1f
 +    hash = "sha256-h4qMHjumPy8jE4qzczZrFz7Vox3/o3AZ4ORbIoG5agw=";
 +  };
 +
-+  # FIXME: placeholder, replace with the hash nix prints ("got: sha256-...")
-+  cargoHash = lib.fakeHash;
++  cargoHash = "sha256-vOeIbcuKorZDintWXnAL2dYTys2clJxNHMOqOnFRKZY=";
 +
 +  # Only the command line program is built: the workspace's default-members
 +  # leave out the Qt Quick GUI (crates/gui, axross-displayforge-gui). It
@@ -49,6 +49,16 @@ index 000000000..242af7b1f
 +  # The X11 tests start a private Xvfb and skip themselves when there is none
 +  # (there is none in the build sandbox); the Wayland and D-Bus backends are
 +  # tested against mock servers over sockets.
++
++  # The completion test sources the bash completion script, which needs the
++  # compgen builtin (not in stdenv's bash, which is built without readline).
++  nativeCheckInputs = [ bashInteractive ];
++
++  checkFlags = [
++    # expects env(1) at /usr/bin/env or /bin/env, which the build sandbox
++    # does not have; without it the program empties the variables instead
++    "--skip=a_daemon_for_a_second_session_gets_nothing_of_the_first_sessions_display"
++  ];
 +
 +  postInstall = ''
 +    substitute dist/axross-displayforge.service $out/lib/systemd/user/axross-displayforge.service \
