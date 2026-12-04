@@ -1,20 +1,20 @@
-From 9d1d2f72b3a866a6fc2f8c2b2ce86041043c951c Mon Sep 17 00:00:00 2001
+From 0dd769c59d366b813f466ceaf3b030e2f4509782 Mon Sep 17 00:00:00 2001
 From: c0decave <c0decave@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:01:20 +0000
 Subject: [PATCH 3/5] axross-displayforge: init at 0.1.0
 
 Assisted-by: Claude Code:claude-sonnet-5-5
 ---
- .../ax/axross-displayforge/package.nix        | 86 +++++++++++++++++++
- 1 file changed, 86 insertions(+)
+ .../ax/axross-displayforge/package.nix        | 87 +++++++++++++++++++
+ 1 file changed, 87 insertions(+)
  create mode 100644 pkgs/by-name/ax/axross-displayforge/package.nix
 
 diff --git a/pkgs/by-name/ax/axross-displayforge/package.nix b/pkgs/by-name/ax/axross-displayforge/package.nix
 new file mode 100644
-index 000000000..24fccc11e
+index 000000000..b5ba14706
 --- /dev/null
 +++ b/pkgs/by-name/ax/axross-displayforge/package.nix
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,87 @@
 +{
 +  lib,
 +  stdenv,
@@ -61,7 +61,8 @@ index 000000000..24fccc11e
 +  ];
 +
 +  postInstall = ''
-+    substitute dist/axross-displayforge.service $out/lib/systemd/user/axross-displayforge.service \
++    install -Dm644 dist/axross-displayforge.service -t $out/lib/systemd/user
++    substituteInPlace $out/lib/systemd/user/axross-displayforge.service \
 +      --replace-fail '@BINDIR@' "$out/bin"
 +  ''
 +  + lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
