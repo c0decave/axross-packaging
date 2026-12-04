@@ -1,0 +1,1683 @@
+axross-0005: the Markdown viewer's crash after a jump, a link and Back (landing in 0.15.188)
+
+distro-native run 47294641885 (Debian 13 core: Python 3.13, PyQt6 6.8.1, Qt 6.8.2) failed
+tests/test_markdown_viewer.py::test_links_are_routed_by_the_window - now and then a SIGSEGV or an
+abort in QTextDocument::setMarkdown or in an endEditBlock after Back, or the headings never came back.
+Reproduced in a venv of Debian 13's versions: 2 to 4 runs in 100 of that test under load.
+
+Cause: Qt empties a document (QTextDocumentPrivate::clear(), which setMarkdown and setHtml begin with)
+with its set of cursors put aside, and lays out the empty page meanwhile. The page moved the scroll bar
+back, and the view's slot on it let go of the place a jump to #code had held - a QTextCursor of that
+page. Freed while the set was aside, it came back with the set: every later change of the page wrote
+through the freed cursor (heap corruption). PyQt6 6.8.0 to 6.10.2 free the cursor there.
+
+Fixed in the private tree for 0.15.188; this patch carries the fix onto public main until that release:
+
+- ui/markdown_view.py: a cursor the view lets go of is freed in the event loop's next turn
+  (_let_go_later), never in a slot that may run inside Qt's change of the page; the place held belongs
+  to its page - dropped as a page is begun and before the document is emptied or swapped, never used on
+  a document no longer shown; every edit block closes in a finally (_edit_block).
+- ui/markdown_viewer.py: Find's marks are not set while the page is replaced (setExtraSelections frees
+  the old marks' cursors); a file a link was still being looked at for is not opened after Back.
+- ui/editor_text.py, ui/markdown_safe.py, ui/script_editor.py, ui/sqlite_sql.py: their edit blocks
+  close in a finally.
+- tests/test_markdown_view_cursor_release.py (and tools/distro-tests.txt): a probe records every
+  QTextCursor of the page freed while Qt empties or replaces it. Before the fix 10 of 10 runs failed in
+  a Debian 13 venv, 7 of them by crashing the process; after it 0 in 200, and the CI's test 0 in 400.
+
+diff --git a/tests/test_markdown_view_cursor_release.py b/tests/test_markdown_view_cursor_release.py
+new file mode 100644
+index 0000000..947aec1
+--- /dev/null
++++ b/tests/test_markdown_view_cursor_release.py
+@@ -0,0 +1,273 @@
++"""The Markdown view lets go of a QTextCursor only where Qt is not emptying its page (ui.markdown_view).
++
++Found by the distro-native CI after 0.15.187 (run 47294641885, Debian 13: PyQt6 6.8.1, Qt 6.8.2):
++tests/test_markdown_viewer.py::test_links_are_routed_by_the_window aborted the process now and then - SIGSEGV or
++"corrupted double-linked list" in QTextDocument::setMarkdown, in _style_md4c's endEditBlock, in _list_items' - or
++its headings never came back after Back. Reproduced in a venv of those versions: 2 to 4 runs in 100 under load.
++
++Why: Qt empties a document (QTextDocument::clear(), which setMarkdown and setHtml begin with) with its set of
++cursors put aside; the empty page it lays out meanwhile moves the scroll bar, and the view's slot on it
++(_moved) let go of the place it held after a jump (#code) - a QTextCursor of that document. Freed while the set
++was put aside, it stayed in the set once Qt put it back: every later change of the page wrote through the freed
++cursor (heap corruption; the crash came wherever the memory was used next). PyQt6 6.8 to 6.10 freed it there;
++6.11 happened not to. Find's marks (setExtraSelections from the same scroll bar) were the same hazard.
++
++Now: what the view keeps (the place held, the parts' starts) belongs to one page and is let go of a turn later
++(markdown_view._let_go_later), never inside a slot that may run in Qt's change of the page; the place held is
++dropped as the page is replaced; Find's marks are not set while the page is replaced. The probe here records
++every QTextCursor of the page that existed before Qt began to empty or replace it and was freed before Qt was
++done - exactly the cursor that corrupted the heap, whichever PyQt frees it when."""
++
++from __future__ import annotations
++
++import contextlib
++import gc
++import os
++import sys
++import time
++from pathlib import Path
++
++import pytest
++
++sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
++os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
++
++pytest.importorskip("PyQt6.QtWidgets", reason="PyQt6 not installed")
++
++from PyQt6 import sip  # noqa: E402
++from PyQt6.QtCore import QCoreApplication, QEvent, QUrl  # noqa: E402
++from PyQt6.QtGui import QColor, QImage, QTextCursor, QTextDocument  # noqa: E402
++from PyQt6.QtWidgets import QApplication, QTextEdit  # noqa: E402
++
++from core.local_fs import LocalFS  # noqa: E402
++from ui import markdown_view as MDV  # noqa: E402
++
++APP = QApplication.instance() or QApplication([])
++
++#: How often the end-to-end case goes round in one test (each round a jump, a link followed, Back).
++ROUNDS = 6
++
++
++def wait_until(predicate, timeout: float = 30.0) -> bool:  # (a wait, not a budget: it returns when true)
++    end = time.time() + timeout
++    while time.time() < end:
++        APP.processEvents()
++        if predicate():
++            return True
++        time.sleep(0.01)
++    return bool(predicate())
++
++
++def pump(seconds: float = 0.05) -> None:
++    end = time.time() + seconds
++    while time.time() < end:
++        APP.processEvents()
++        time.sleep(0.01)
++    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
++
++
++class _Probe:
++    """While Qt empties or replaces a document (QTextDocument.clear, setMarkdown, setHtml called from Python):
++    which QTextCursor of that document - one that existed before - is freed, and whether a text edit's extra
++    selections (cursors Qt frees itself) are replaced."""
++
++    def __init__(self) -> None:
++        self.changing: list = []  # (the documents being emptied now, with the ids of their cursors before)
++        self.freed: list[str] = []
++        self.calls = 0
++
++    def wrap(self, name: str, original):
++        probe = self
++
++        def changed(document, *args, **kwargs):
++            before = {id(obj) for obj in gc.get_objects()
++                      if type(obj) is QTextCursor and not sip.isdeleted(obj) and obj.document() is document}
++            probe.changing.append((document, before, name))
++            probe.calls += 1
++            try:
++                return original(document, *args, **kwargs)
++            finally:
++                probe.changing.pop()
++
++        return changed
++
++    def cursor_freed(self, cursor) -> None:
++        for _document, before, name in self.changing:
++            if id(cursor) in before:
++                self.freed.append(f"a QTextCursor of the page freed inside QTextDocument.{name}")
++
++    def selections_set(self, name: str) -> None:
++        if self.changing:
++            self.freed.append(f"{name} inside QTextDocument.{self.changing[-1][2]}")
++
++
++@pytest.fixture
++def probe(monkeypatch):
++    found = _Probe()
++    for name in ("clear", "setMarkdown", "setHtml", "setPlainText"):
++        monkeypatch.setattr(QTextDocument, name, found.wrap(name, getattr(QTextDocument, name)))
++    monkeypatch.setattr(QTextCursor, "__del__", lambda cursor: found.cursor_freed(cursor), raising=False)
++    original = QTextEdit.setExtraSelections
++
++    def selections(edit, marks):
++        found.selections_set("setExtraSelections")
++        return original(edit, marks)
++
++    monkeypatch.setattr(QTextEdit, "setExtraSelections", selections)
++    yield found
++    gc.collect()
++
++
++def _png(path: Path, width: int = 40, height: int = 300) -> None:
++    image = QImage(width, height, QImage.Format.Format_RGB32)
++    image.fill(QColor("red"))
++    assert image.save(str(path), "PNG")
++
++
++@pytest.fixture(params=["md4c", "markdown-it"])
++def kind(request):
++    if request.param == "markdown-it":
++        pytest.importorskip("markdown_it", reason="markdown-it-py not installed")
++    return request.param
++
++
++@pytest.fixture
++def docs(tmp_path):
++    folder = tmp_path / "docs"
++    folder.mkdir()
++    _png(folder / "pic.png")
++    (folder / "other.md").write_text("# Other\n")
++    # (images make the page taller than the window: the jump to #code scrolls, and Qt's emptying of the page
++    # moves the scroll bar back - as test_markdown_viewer's README)
++    (folder / "README.md").write_text(
++        "# Title\n"
++        "Intro with a note[^1] and <img src=pic.png> end.\n\n"
++        + "".join(f"Paragraph {n} ![p{n}](pic.png)\n\n" for n in range(6))
++        + "## Code\n\n```python\nif a < b:  # comment\n    return \"s\"\n```\n\n"
++        "| a | b |\n|---|---|\n| 1 | 2 |\n\n- [x] done\n- [ ] open\n\n"
++        "[other](other.md) [code](#code)\n\n## Title\n\n[^1]: The note.\n")
++    return folder
++
++
++def _viewer(path: Path, kind: str):
++    from ui.markdown_viewer import MarkdownViewerDialog
++
++    viewer = MarkdownViewerDialog(LocalFS(), str(path))
++    viewer.view.full = kind == "markdown-it"
++    viewer.resize(700, 900)  # (taller than what follows "## Code": a jump there holds the place)
++    viewer.show()
++    viewer.reload()
++    assert wait_until(lambda: viewer.loaded_once and viewer.view._readable and viewer.view.headings()[:1] == ["Title"])
++    return viewer
++
++
++def _close(viewer) -> None:
++    if not sip.isdeleted(viewer):
++        viewer.close()
++        viewer.deleteLater()
++    pump()
++
++
++def test_regression_back_after_a_jump_frees_no_cursor_inside_qts_change_of_the_page(docs, probe, kind):
++    """The CI's case, round and round: a jump within the page (the place held), a link to another file, Back.
++    Before the fix the held place was freed inside setMarkdown's clear() in every round (then, now and
++    then, the heap corrupted: SIGSEGV in setMarkdown or endEditBlock, or the headings never back)."""
++    viewer = _viewer(docs / "README.md", kind)
++    try:
++        for _round in range(ROUNDS):
++            assert wait_until(lambda: viewer.view.images.get("pic.png") is not None
++                              and isinstance(viewer.view.images["pic.png"], QImage)
++                              and viewer.view.images["pic.png"].height() == 300)
++            viewer.view.clicked(QUrl("#code"))
++            assert viewer.view.browser.verticalScrollBar().value() > 0  # (the jump scrolled: the case)
++            viewer.follow(QUrl("other.md"))
++            assert wait_until(lambda: viewer.path == str(docs / "other.md")
++                              and viewer.view.headings() == ["Other"])
++            assert viewer.back()
++            assert wait_until(lambda: viewer.path == str(docs / "README.md")
++                              and viewer.view.headings() == ["Title", "Code", "Title"])
++            assert wait_until(lambda: viewer.view._readable)
++        assert probe.calls, "the probe saw no change of a page"
++        assert probe.freed == []
++    finally:
++        _close(viewer)
++
++
++def test_regression_the_place_held_is_let_go_with_its_page(docs, probe, kind):
++    """A place held (a jump) and a new page made while the view is scrolled: the held cursor is the old page's
++    - dropped before Qt empties the document, freed a turn later; never used for the new page."""
++    viewer = _viewer(docs / "README.md", kind)
++    view = viewer.view
++    try:
++        assert wait_until(lambda: isinstance(view.images.get("pic.png"), QImage)
++                          and view.images["pic.png"].height() == 300)
++        bar = view.browser.verticalScrollBar()
++        bar.setValue(bar.maximum())
++        view._hold()  # (the place on top of the view held - as a jump's)
++        assert view._held is not None and bar.value() > 0
++        view.show_text("# Other\n\nshort\n", scroll=0)
++        assert wait_until(lambda: view.headings() == ["Other"])
++        assert view._held is None or view._held[0][0].document() is view.browser.document()
++        assert probe.freed == []
++        pump(0.1)
++        assert MDV._LET_GO == []  # (what was let go of: freed in a later turn)
++    finally:
++        _close(viewer)
++
++
++def test_regression_finds_marks_are_not_set_while_the_page_is_replaced(docs, probe, kind):
++    """Find's marks follow the scroll bar (setExtraSelections frees the marks' cursors in Qt): not while Qt
++    empties the page - the bar moves then too. They are the new page's once it is shown."""
++    viewer = _viewer(docs / "README.md", kind)
++    try:
++        assert wait_until(lambda: isinstance(viewer.view.images.get("pic.png"), QImage)
++                          and viewer.view.images["pic.png"].height() == 300)
++        viewer.find_field.setText("Paragraph")
++        assert viewer.find_next()
++        assert viewer.view.browser.extraSelections()
++        bar = viewer.view.browser.verticalScrollBar()
++        bar.setValue(bar.maximum())
++        viewer.follow(QUrl("other.md"))
++        assert wait_until(lambda: viewer.view.headings() == ["Other"])
++        assert viewer.back()
++        assert wait_until(lambda: viewer.view.headings() == ["Title", "Code", "Title"])
++        assert probe.freed == []
++    finally:
++        _close(viewer)
++
++
++def test_regression_an_edit_block_is_closed_when_a_pass_over_the_page_fails(monkeypatch):
++    """A pass over Qt's own parser's page that raises (here _style_tables) closes its edit block on the way
++    out: left open, no change of the page was ever finished again (no contentsChanged, no layout) - and the next
++    setMarkdown ran inside it."""
++    document = QTextDocument()
++    document.setMarkdown("# Title\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
++
++    def broken(*_args):
++        raise RuntimeError("a pass that fails")
++
++    monkeypatch.setattr(MDV, "_style_tables", broken)
++    with pytest.raises(RuntimeError):
++        MDV._style_md4c(document, 0, False)
++    changes = []
++    document.contentsChanged.connect(lambda: changes.append(True))
++    cursor = QTextCursor(document)
++    cursor.insertText("x")
++    assert changes, "the edit block _style_md4c began was left open"
++
++
++def test_edge_let_go_later_frees_in_a_later_turn_and_only_then():
++    """markdown_view._let_go_later: kept until the event loop's next turn (never freed in the slot that let go)."""
++    document = QTextDocument()
++    document.setPlainText("text")
++    freed = []
++
++    class Kept:
++        def __del__(self):
++            freed.append(True)
++
++    MDV._let_go_later(Kept(), None)
++    assert freed == []
++    with contextlib.suppress(Exception):
++        pump(0.05)
++    assert freed == [True] and MDV._LET_GO == []
+diff --git a/tools/distro-tests.txt b/tools/distro-tests.txt
+index 93db4d0..ff88265 100644
+--- a/tools/distro-tests.txt
++++ b/tools/distro-tests.txt
+@@ -282,6 +282,7 @@ tests/test_markdown_single_tilde_in_link.py
+ tests/test_markdown_themes.py
+ tests/test_markdown_update.py
+ tests/test_markdown_update_checks_stopped.py
++tests/test_markdown_view_cursor_release.py
+ tests/test_markdown_viewer.py
+ tests/test_markdown_viewer_window.py
+ tests/test_metadata_decode_budget.py
+diff --git a/ui/editor_text.py b/ui/editor_text.py
+index f298853..7d2c98e 100644
+--- a/ui/editor_text.py
++++ b/ui/editor_text.py
+@@ -572,8 +572,10 @@ class BigTextEditor(CodeEditor):
+             text = self._unfolded(text, cursor.selectionStart(), cursor.selectionEnd())
+         here = self.textCursor().block() == block
+         cursor.beginEditBlock()
+-        cursor.insertText(FOLD, self._fold_format(text))
+-        cursor.endEditBlock()
++        try:  # (closed however it ends: an edit block left open finished no change again)
++            cursor.insertText(FOLD, self._fold_format(text))
++        finally:
++            cursor.endEditBlock()
+         if here:
+             self.setTextCursor(cursor)
+         self.folds_changed.emit()
+@@ -654,8 +656,10 @@ class BigTextEditor(CodeEditor):
+             cursor.setPosition(cut)
+             cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+             cursor.beginEditBlock()
+-            cursor.removeSelectedText()
+-            cursor.endEditBlock()
++            try:  # (closed however it ends: an edit block left open finished no change again)
++                cursor.removeSelectedText()
++            finally:
++                cursor.endEditBlock()
+             pace.end(end - cut)
+             end = cut
+             yield None
+@@ -666,11 +670,13 @@ class BigTextEditor(CodeEditor):
+         for kind, start, end in pieces(text, self.fold_limit, pace):
+             pace.begin()
+             cursor.beginEditBlock()
+-            if kind == "fold":
+-                cursor.insertText(FOLD, self._fold_format(text[start:end]))
+-            else:
+-                cursor.insertText(text[start:end], _PLAIN)
+-            cursor.endEditBlock()
++            try:  # (closed however it ends: an edit block left open finished no change again)
++                if kind == "fold":
++                    cursor.insertText(FOLD, self._fold_format(text[start:end]))
++                else:
++                    cursor.insertText(text[start:end], _PLAIN)
++            finally:
++                cursor.endEditBlock()
+             if kind == "text":
+                 pace.end(end - start)
+             yield None
+@@ -719,13 +725,15 @@ class BigTextEditor(CodeEditor):
+         while index >= 0:
+             began = time.thread_time()
+             cursor.beginEditBlock()
+-            while index >= 0 and time.thread_time() - began < TURN_SECONDS / 2:
+-                start, end, text = edits[index]
+-                cursor.setPosition(start)
+-                cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+-                cursor.insertText(text, _PLAIN)
+-                index -= 1
+-            cursor.endEditBlock()
++            try:  # (closed however it ends: an edit block left open finished no change again)
++                while index >= 0 and time.thread_time() - began < TURN_SECONDS / 2:
++                    start, end, text = edits[index]
++                    cursor.setPosition(start)
++                    cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
++                    cursor.insertText(text, _PLAIN)
++                    index -= 1
++            finally:
++                cursor.endEditBlock()
+             yield None
+         self._group(before)
+ 
+diff --git a/ui/markdown_safe.py b/ui/markdown_safe.py
+index 67f1ef1..2c5240a 100644
+--- a/ui/markdown_safe.py
++++ b/ui/markdown_safe.py
+@@ -224,12 +224,14 @@ def _unmark(document: QTextDocument, since: int = 0) -> None:
+         return
+     cursor = QTextCursor(document)
+     cursor.beginEditBlock()
+-    for position, added in reversed(marks):
+-        cursor.setPosition(position)
+-        cursor.setPosition(position + (2 if added else 1), QTextCursor.MoveMode.KeepAnchor)
+-        cursor.removeSelectedText()
+-    _unmark_targets(document, cursor, since)
+-    cursor.endEditBlock()
++    try:  # (closed however it ends: an edit block left open finished no change again)
++        for position, added in reversed(marks):
++            cursor.setPosition(position)
++            cursor.setPosition(position + (2 if added else 1), QTextCursor.MoveMode.KeepAnchor)
++            cursor.removeSelectedText()
++        _unmark_targets(document, cursor, since)
++    finally:
++        cursor.endEditBlock()
+ 
+ 
+ def _unmark_targets(document: QTextDocument, cursor: QTextCursor, since: int = 0) -> None:
+diff --git a/ui/markdown_view.py b/ui/markdown_view.py
+index 5d5e9e2..f2e6c00 100644
+--- a/ui/markdown_view.py
++++ b/ui/markdown_view.py
+@@ -4571,6 +4571,26 @@ def _dropped_elsewhere(*things) -> None:
+     threading.Thread(target=drop, name="markdown-dropped", daemon=True).start()
+ 
+ 
++#: QTextCursors (and what holds them) a view let go of - freed in the event loop's next turn (_let_go_later).
++_LET_GO: list = []
++
++
++def _let_go_later(*things) -> None:
++    """*things* - a QTextCursor of the page, or what holds some - freed in the event loop's next turn, never
++    where they are let go of. Qt empties a document (QTextDocument::clear(), which setMarkdown and setHtml
++    begin with) with its set of cursors put aside, and lays out the empty page meanwhile: the scroll bar moves,
++    and a slot on it that let go of a cursor of that page freed it while the set was put aside - it stayed in
++    the set when Qt put it back, freed, and every later change of the page wrote through it (heap corruption:
++    SIGSEGV or an abort in setMarkdown, endEditBlock - Debian 13's PyQt6 6.8, distro-native CI after
++    0.15.187). A timer's turn runs in no change of a document."""
++    kept = [thing for thing in things if thing is not None and not (type(thing) in (dict, list, tuple) and not thing)]
++    if not kept:
++        return
++    if not _LET_GO:
++        QTimer.singleShot(0, _LET_GO.clear)
++    _LET_GO.extend(kept)
++
++
+ def held_while(fn, *args):
+     """*fn(*args)* with Python's full collections held (collector_held) - a worker's making of a page."""
+     with collector_held():
+@@ -5666,8 +5686,12 @@ class MarkdownView(QWidget):
+         return job
+ 
+     def _page_begun(self) -> int:
+-        """A page about to be made: nothing of the one before goes on being laid out. Its generation."""
++        """A page about to be made: nothing of the one before goes on being laid out. Its generation. What
++        the old page kept of its document - the place held, its parts' starts (cursors) - goes with it,
++        freed a turn later (_let_go_later)."""
+         self._page_generation += 1
++        self._drop_held()
++        _let_go_later(self._starts)
+         self._page, self._rest, self._readable, self._whole, self._scheduled = None, None, False, False, False
+         self._stand_in = False
+         self._target = None
+@@ -6277,21 +6301,39 @@ class MarkdownView(QWidget):
+         *seconds* while the page's layout changes - unless the reader
+         scrolls meanwhile (a zoom laid the page out again in steps, the view
+         drifted a paragraph or two each)."""
++        if getattr(self, "_replacing_now", False):
++            return  # (no place of a page being emptied: see _let_go_later)
+         cursor, offset = anchor or self._view_anchor()
+         # (its block is the place, whatever is put in right at its start: the page's last block takes the
+         # next part's first - a cursor there rode on to that part's end, and with each part after it; a
+         # zoom out on a page not read to its end drifted on from section 746 to 794)
+         cursor = QTextCursor(cursor)
+         cursor.setKeepPositionOnInsert(True)
++        self._drop_held()
+         self._held = ((cursor, offset), time.monotonic() + seconds)
+         self._keep_view(self._held[0])
+ 
++    def _drop_held(self) -> None:
++        """The place held (_hold) let go of - its cursor freed in the next turn, never here: this runs in the
++        scroll bar's slots, which Qt calls while it empties the page (see _let_go_later)."""
++        held, self._held = self._held, None
++        _let_go_later(held)
++
++    @property
++    def replacing(self) -> bool:
++        """Whether the page's document is being emptied or replaced whole now (_replacing): a slot of the
++        scroll bar (the window's Find marks) neither makes nor frees a cursor of it then."""
++        return bool(getattr(self, "_replacing_now", False))
++
+     @contextlib.contextmanager
+     def _replacing(self):
+         """The page's document emptied or replaced whole meanwhile: the scroll bar's slots that ask the
+         layout where a block of the old page is - _keep_held (the place held), _trim - wait until it is
+         whole again (asked inside Qt's change of a big page they crashed the program: a page rendered a
+-        third time in the preview, 200 KB of headings, SIGSEGV)."""
++        third time in the preview, 200 KB of headings, SIGSEGV). The place held goes first: its cursor is the
++        old page's (at the empty page's start after Qt's clear()) - let go of here, before Qt empties the
++        page, and freed a turn later (_let_go_later: freed inside the emptying it corrupted the heap)."""
++        self._drop_held()
+         self._replacing_now = True
+         try:
+             yield
+@@ -6308,21 +6350,23 @@ class MarkdownView(QWidget):
+         if getattr(self, "_replacing_now", False):
+             self._hold_after = True  # (kept once the document is whole again: see _replacing)
+             return
+-        if time.monotonic() > held[1]:
+-            self._held = None
++        if time.monotonic() > held[1] or held[0][0].document() is not self.browser.document():
++            self._drop_held()  # (its time is up - or it is a page the view no longer shows)
+             return
+         self._keep_view(held[0])
+ 
+     def _let_go(self, *_args) -> None:
+         """(the reader moved the scroll bar - a wheel, a key, the thumb) the place held, let go."""
+-        self._held = None
++        self._drop_held()
+ 
+     def _moved(self, *args) -> None:
+         if self._held is not None and not getattr(self, "_placing", False) and not getattr(self, "_zooming", False):
+-            self._held = None  # (moved by something else: find, a jump)
++            self._drop_held()  # (moved by something else: find, a jump)
+         self._scrolled(*args)
+ 
+     def _scrolled(self, *_args) -> None:
++        if getattr(self, "_replacing_now", False):
++            return  # (the bar of a page being emptied: nothing of it to lay out - see _replacing)
+         bar = self.browser.verticalScrollBar()
+         if self._readable and not getattr(self, "_placing", False) and self._page is not None:
+             # (never during a zoom: the page's height changes under the bar's value then - no drop)
+@@ -8129,17 +8173,16 @@ class MarkdownView(QWidget):
+                                         width, want_w, want_h))
+         if not changes:
+             return
+-        cursor.beginEditBlock()
+-        for position, length, image, asked_w, asked_h, width, want_w, want_h in changes:
+-            image.setProperty(_ASKED_WIDTH, float(asked_w))
+-            image.setProperty(_ASKED_HEIGHT, float(asked_h))
+-            image.setWidth(width)
+-            if want_h > 0:
+-                image.setHeight(want_h * width / want_w)
+-            cursor.setPosition(position)
+-            cursor.setPosition(position + length, QTextCursor.MoveMode.KeepAnchor)
+-            cursor.setCharFormat(image)
+-        cursor.endEditBlock()
++        with _edit_block(cursor):
++            for position, length, image, asked_w, asked_h, width, want_w, want_h in changes:
++                image.setProperty(_ASKED_WIDTH, float(asked_w))
++                image.setProperty(_ASKED_HEIGHT, float(asked_h))
++                image.setWidth(width)
++                if want_h > 0:
++                    image.setHeight(want_h * width / want_w)
++                cursor.setPosition(position)
++                cursor.setPosition(position + length, QTextCursor.MoveMode.KeepAnchor)
++                cursor.setCharFormat(image)
+ 
+     def fit_text(self, width: int | None = None) -> None:
+         """The page's width and side margins (*width*: the view's, else as it
+@@ -9109,55 +9152,54 @@ def _unbroken_cells(document: QTextDocument, start: int, room: int, end: int | N
+     metrics = QFontMetrics(document.defaultFont())
+     longest_word = metrics.horizontalAdvance("x" * 40)
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    for frame in _tables_from(document, start, end):
+-        if not isinstance(frame, QTextTable) or frame.firstPosition() < start or frame.format().border() == 0:
+-            continue  # (a big table's later part, joined to it: its first part's rows set the columns - a cell
+-            # of a laid-out table made unbreakable laid all of the table out again, 0.05 s a part)
+-        columns: dict[int, list] = {}
+-        for row in range(min(frame.rows(), UNBROKEN_ROWS)):
+-            for column in range(frame.columns()):
+-                cell = frame.cellAt(row, column)
+-                if cell.row() != row or cell.column() != column or cell.lastCursorPosition().position() < start:
+-                    continue
+-                blocks, block = [], cell.firstCursorPosition().block()
+-                while block.isValid() and block.position() <= cell.lastCursorPosition().position():
+-                    blocks.append(block)
+-                    block = block.next()
+-                columns.setdefault(column, []).append(blocks)
+-        single, width, least = [], 0, 0.0
+-        for column, cells in columns.items():
+-            texts = [b.text().strip() for blocks in cells for b in blocks]
+-            # (what the column needs at least: its longest word - code in a cell is wider: 1.15 -, at most 40
+-            # letters' worth: a longer one - an address - may break anywhere, as it did)
+-            widest = max((word for t in texts for word in t.split()), key=len, default="")  # (measured once:
+-            least += min(longest_word, metrics.horizontalAdvance(widest)) * 1.15 + 16  # each word was, a turn's time)
+-            if all(len(t) <= 40 and not any(ch.isspace() for ch in t) for t in texts):
+-                single.append(column)
+-                width += max((metrics.horizontalAdvance(t) for t in texts), default=0) * 1.15 + 16
+-        if least > room and frame.columns() > 1 and room / frame.columns() < metrics.horizontalAdvance("x" * 12):
+-            # (a column's share of the text's width under 12 letters: its words broken a few letters a line -
+-            # wider ones break a long word into readable lines, the page never scrolled for them)
+-            # (its words cannot fit the text's width: the table as wide as they need - past the text, the
+-            # view scrolls sideways as GitHub's does; each of 14 columns of identifiers was broken a few
+-            # letters a line, "val|ue_|0_0|_lo|ng_" in a column of 630 pixels, also in a window of 1,700)
+-            fmt = frame.format()
+-            fmt.setWidth(QTextLength(QTextLength.Type.FixedLength, min(least + 8, WIDE_TABLE_PIXELS)))
+-            fmt.setColumnWidthConstraints([])
+-            frame.setFormat(fmt)
+-            document.setProperty(_WIDENED, True)  # (the view's right margin then given to it: _trim)
+-            width = 0
+-        if not single or width > 0.6 * room:
+-            continue
+-        for column in single:
+-            for blocks in columns[column]:
+-                for block in blocks:
+-                    fmt = block.blockFormat()
+-                    if block.text().strip() and not fmt.nonBreakableLines():
+-                        fmt.setNonBreakableLines(True)
+-                        cursor.setPosition(block.position())
+-                        cursor.setBlockFormat(fmt)
+-    cursor.endEditBlock()
++    with _edit_block(cursor):
++        for frame in _tables_from(document, start, end):
++            if not isinstance(frame, QTextTable) or frame.firstPosition() < start or frame.format().border() == 0:
++                continue  # (a big table's later part, joined to it: its first part's rows set the columns - a cell
++                # of a laid-out table made unbreakable laid all of the table out again, 0.05 s a part)
++            columns: dict[int, list] = {}
++            for row in range(min(frame.rows(), UNBROKEN_ROWS)):
++                for column in range(frame.columns()):
++                    cell = frame.cellAt(row, column)
++                    if cell.row() != row or cell.column() != column or cell.lastCursorPosition().position() < start:
++                        continue
++                    blocks, block = [], cell.firstCursorPosition().block()
++                    while block.isValid() and block.position() <= cell.lastCursorPosition().position():
++                        blocks.append(block)
++                        block = block.next()
++                    columns.setdefault(column, []).append(blocks)
++            single, width, least = [], 0, 0.0
++            for column, cells in columns.items():
++                texts = [b.text().strip() for blocks in cells for b in blocks]
++                # (what the column needs at least: its longest word - code in a cell is wider: 1.15 -, at most 40
++                # letters' worth: a longer one - an address - may break anywhere, as it did)
++                widest = max((word for t in texts for word in t.split()), key=len, default="")  # (measured once:
++                least += min(longest_word, metrics.horizontalAdvance(widest)) * 1.15 + 16  # each word was, a turn's time)
++                if all(len(t) <= 40 and not any(ch.isspace() for ch in t) for t in texts):
++                    single.append(column)
++                    width += max((metrics.horizontalAdvance(t) for t in texts), default=0) * 1.15 + 16
++            if least > room and frame.columns() > 1 and room / frame.columns() < metrics.horizontalAdvance("x" * 12):
++                # (a column's share of the text's width under 12 letters: its words broken a few letters a line -
++                # wider ones break a long word into readable lines, the page never scrolled for them)
++                # (its words cannot fit the text's width: the table as wide as they need - past the text, the
++                # view scrolls sideways as GitHub's does; each of 14 columns of identifiers was broken a few
++                # letters a line, "val|ue_|0_0|_lo|ng_" in a column of 630 pixels, also in a window of 1,700)
++                fmt = frame.format()
++                fmt.setWidth(QTextLength(QTextLength.Type.FixedLength, min(least + 8, WIDE_TABLE_PIXELS)))
++                fmt.setColumnWidthConstraints([])
++                frame.setFormat(fmt)
++                document.setProperty(_WIDENED, True)  # (the view's right margin then given to it: _trim)
++                width = 0
++            if not single or width > 0.6 * room:
++                continue
++            for column in single:
++                for blocks in columns[column]:
++                    for block in blocks:
++                        fmt = block.blockFormat()
++                        if block.text().strip() and not fmt.nonBreakableLines():
++                            fmt.setNonBreakableLines(True)
++                            cursor.setPosition(block.position())
++                            cursor.setBlockFormat(fmt)
+ 
+ 
+ def _is_code(block) -> bool:
+@@ -9187,16 +9229,15 @@ def apply_marks(document: QTextDocument, start: int, dark: bool) -> None:
+ 
+     palette = colours(dark)
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    block = document.findBlock(start)
+-    while block.isValid():
+-        text = block.text()
+-        if _PRIVATE.search(text):
+-            _mark_block(document, cursor, block, text, palette)
+-        if _IMAGE_SPEC in text or "\ufffc" in text:
+-            _image_specs(cursor, block)
+-        block = block.next()
+-    cursor.endEditBlock()
++    with _edit_block(cursor):
++        block = document.findBlock(start)
++        while block.isValid():
++            text = block.text()
++            if _PRIVATE.search(text):
++                _mark_block(document, cursor, block, text, palette)
++            if _IMAGE_SPEC in text or "\ufffc" in text:
++                _image_specs(cursor, block)
++            block = block.next()
+ 
+ 
+ def _mark_block(document, cursor, block, text: str, palette: dict) -> None:
+@@ -9443,63 +9484,62 @@ def _list_items(document: QTextDocument, start: int, tasks: bool, dark: bool | N
+     from PyQt6.QtGui import QTextList
+ 
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()  # (one change of the page, not one an item: 0.4 s a part of 1,200)
+-    block = document.findBlock(start)
+-    lists: dict[int, tuple | None] = {}  # (a list's (style, depth) by its object: block.textList()
++    with _edit_block(cursor):  # (one change of the page, not one an item: 0.4 s a part of 1,200)
++        block = document.findBlock(start)
++        lists: dict[int, tuple | None] = {}  # (a list's (style, depth) by its object: block.textList()
+ 
+-    def list_of(found) -> tuple | None:  # took 27 µs an item in a list of 60,000 - 3 s of a page's 11)
+-        index = found.blockFormat().objectIndex() if found.isValid() else -1
+-        if index < 0:
+-            return None
+-        if index not in lists:
+-            item = document.object(index)
+-            lists[index] = (item.format().style(), item.format().indent()) if isinstance(item, QTextList) else None
+-        return lists[index]
++        def list_of(found) -> tuple | None:  # took 27 µs an item in a list of 60,000 - 3 s of a page's 11)
++            index = found.blockFormat().objectIndex() if found.isValid() else -1
++            if index < 0:
++                return None
++            if index not in lists:
++                item = document.object(index)
++                lists[index] = (item.format().style(), item.format().indent()) if isinstance(item, QTextList) else None
++            return lists[index]
+ 
+-    while block.isValid():
+-        mine = list_of(block)
+-        style = mine[0] if mine else None
+-        if style is not None:
+-            cursor.setPosition(block.position())
+-            if style in _BULLETS:  # (a number keeps the text's letters)
+-                cursor.mergeBlockCharFormat(gap)
+-            own = block.blockFormat()
+-            said = own.intProperty(QTextFormat.Property.ListStyle)
+-            # (a task's 0 - no bullet, set below - kept: a second pass over the part (_settle after
+-            # _part_document) cleared it, a bullet stood beside the box again)
+-            if own.hasProperty(QTextFormat.Property.ListStyle) and said != style.value \
+-                    and not (said == 0 and block.text()[:1] in ("☐", "☑")):
+-                # (the style the item's own format says: Qt draws it, not its list's - the HTML's "li ul"
+-                # circle at every depth)
+-                own.clearProperty(QTextFormat.Property.ListStyle)
+-                cursor.setBlockFormat(own)
+-            below = list_of(block.next())
+-            if below and below[1] > mine[1] and block.blockFormat().bottomMargin():
+-                # (a list's last item with a list in it: the list's room after
+-                # it went before the inner list - "2. second", a gap, "• inner")
+-                fmt = block.blockFormat()
+-                fmt.setBottomMargin(0)
+-                cursor.setBlockFormat(fmt)
+-            text = block.text()
+-            marker = block.blockFormat().marker()
+-            if (tasks and text[:1] in ("☐", "☑")) or marker != QTextBlockFormat.MarkerType.NoMarker:
+-                fmt = block.blockFormat()
+-                fmt.setMarker(QTextBlockFormat.MarkerType.NoMarker)
+-                fmt.setProperty(QTextFormat.Property.ListStyle, 0)  # (no bullet: the glyph is its bullet)
+-                cursor.setBlockFormat(fmt)
+-                if marker != QTextBlockFormat.MarkerType.NoMarker:  # (Qt's own parser's: its glyph written)
+-                    from ui.markdown_html import colours
+-
+-                    done = marker == QTextBlockFormat.MarkerType.Checked
+-                    palette = colours(dark if dark is not None else False)
+-                    glyph = QTextCharFormat()
+-                    glyph.setForeground(QColor(palette["mark"] if done else palette["muted"]))
+-                    glyph.setFontWeight(QFont.Weight.Bold)
+-                    cursor.setPosition(block.position())
+-                    cursor.insertText("☑" if done else "☐", glyph)
+-                    cursor.insertText(" ", block.charFormat())
+-        block = block.next()
+-    cursor.endEditBlock()
++        while block.isValid():
++            mine = list_of(block)
++            style = mine[0] if mine else None
++            if style is not None:
++                cursor.setPosition(block.position())
++                if style in _BULLETS:  # (a number keeps the text's letters)
++                    cursor.mergeBlockCharFormat(gap)
++                own = block.blockFormat()
++                said = own.intProperty(QTextFormat.Property.ListStyle)
++                # (a task's 0 - no bullet, set below - kept: a second pass over the part (_settle after
++                # _part_document) cleared it, a bullet stood beside the box again)
++                if own.hasProperty(QTextFormat.Property.ListStyle) and said != style.value \
++                        and not (said == 0 and block.text()[:1] in ("☐", "☑")):
++                    # (the style the item's own format says: Qt draws it, not its list's - the HTML's "li ul"
++                    # circle at every depth)
++                    own.clearProperty(QTextFormat.Property.ListStyle)
++                    cursor.setBlockFormat(own)
++                below = list_of(block.next())
++                if below and below[1] > mine[1] and block.blockFormat().bottomMargin():
++                    # (a list's last item with a list in it: the list's room after
++                    # it went before the inner list - "2. second", a gap, "• inner")
++                    fmt = block.blockFormat()
++                    fmt.setBottomMargin(0)
++                    cursor.setBlockFormat(fmt)
++                text = block.text()
++                marker = block.blockFormat().marker()
++                if (tasks and text[:1] in ("☐", "☑")) or marker != QTextBlockFormat.MarkerType.NoMarker:
++                    fmt = block.blockFormat()
++                    fmt.setMarker(QTextBlockFormat.MarkerType.NoMarker)
++                    fmt.setProperty(QTextFormat.Property.ListStyle, 0)  # (no bullet: the glyph is its bullet)
++                    cursor.setBlockFormat(fmt)
++                    if marker != QTextBlockFormat.MarkerType.NoMarker:  # (Qt's own parser's: its glyph written)
++                        from ui.markdown_html import colours
++
++                        done = marker == QTextBlockFormat.MarkerType.Checked
++                        palette = colours(dark if dark is not None else False)
++                        glyph = QTextCharFormat()
++                        glyph.setForeground(QColor(palette["mark"] if done else palette["muted"]))
++                        glyph.setFontWeight(QFont.Weight.Bold)
++                        cursor.setPosition(block.position())
++                        cursor.insertText("☑" if done else "☐", glyph)
++                        cursor.insertText(" ", block.charFormat())
++            block = block.next()
+ 
+ 
+ def _join_lists(document: QTextDocument, start: int, end: int | None = None) -> None:
+@@ -9572,14 +9612,13 @@ def _hard_breaks(document: QTextDocument, start: int = 0) -> None:
+     if cursor.isNull():
+         return
+     editing = QTextCursor(document)
+-    editing.beginEditBlock()
+-    while not cursor.isNull():
+-        at = cursor.selectionEnd()
+-        if document.characterAt(at) == " ":
+-            cursor.setPosition(at + 1, QTextCursor.MoveMode.KeepAnchor)
+-        cursor.insertText("\u2028")
+-        cursor = document.find(HARD, cursor.position())
+-    editing.endEditBlock()
++    with _edit_block(editing):
++        while not cursor.isNull():
++            at = cursor.selectionEnd()
++            if document.characterAt(at) == " ":
++                cursor.setPosition(at + 1, QTextCursor.MoveMode.KeepAnchor)
++            cursor.insertText("\u2028")
++            cursor = document.find(HARD, cursor.position())
+ 
+ 
+ def _merge_spans(document: QTextDocument, start: int = 0) -> None:
+@@ -9618,34 +9657,33 @@ def _inline_tex_marks(document: QTextDocument, start: int = 0) -> None:
+     if found.isNull():
+         return
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    block = found.block()
+-    while block.isValid():
+-        text = block.text()
+-        if MATH_INLINE in text:
+-            marks, at = [], text.find(MATH_INLINE)
+-            while at >= 0:
+-                end = text.find(SPAN_END, at)
+-                marks.append((at, end))
+-                at = text.find(MATH_INLINE, at + 1 if end < 0 else end + 1)
+-            unit = _utf16(text)
+-            for at, end in reversed(marks):
+-                if block.position() + unit(at) < start:
+-                    break
+-                cursor.setPosition(block.position() + unit(at))
+-                cursor.setPosition(block.position() + unit(at + 1 if end < 0 else end + 1),
+-                                   QTextCursor.MoveMode.KeepAnchor)
+-                cursor.removeSelectedText()
+-                if end < 0 or end + 1 >= len(text):
+-                    continue
+-                # (the letter after it: by its length - moving by a character laid the block out, each time)
+-                cursor.setPosition(cursor.position() + (2 if ord(text[end + 1]) > 0xFFFF else 1),
+-                                   QTextCursor.MoveMode.KeepAnchor)
+-                fmt = QTextCharFormat()
+-                fmt.setProperty(_TEX, TEX_INLINE + text[at + 1:end])
+-                cursor.mergeCharFormat(fmt)
+-        block = block.next()
+-    cursor.endEditBlock()
++    with _edit_block(cursor):
++        block = found.block()
++        while block.isValid():
++            text = block.text()
++            if MATH_INLINE in text:
++                marks, at = [], text.find(MATH_INLINE)
++                while at >= 0:
++                    end = text.find(SPAN_END, at)
++                    marks.append((at, end))
++                    at = text.find(MATH_INLINE, at + 1 if end < 0 else end + 1)
++                unit = _utf16(text)
++                for at, end in reversed(marks):
++                    if block.position() + unit(at) < start:
++                        break
++                    cursor.setPosition(block.position() + unit(at))
++                    cursor.setPosition(block.position() + unit(at + 1 if end < 0 else end + 1),
++                                       QTextCursor.MoveMode.KeepAnchor)
++                    cursor.removeSelectedText()
++                    if end < 0 or end + 1 >= len(text):
++                        continue
++                    # (the letter after it: by its length - moving by a character laid the block out, each time)
++                    cursor.setPosition(cursor.position() + (2 if ord(text[end + 1]) > 0xFFFF else 1),
++                                       QTextCursor.MoveMode.KeepAnchor)
++                    fmt = QTextCharFormat()
++                    fmt.setProperty(_TEX, TEX_INLINE + text[at + 1:end])
++                    cursor.mergeCharFormat(fmt)
++            block = block.next()
+ 
+ 
+ _ASTRAL = re.compile("[\U00010000-\U0010FFFF]")
+@@ -9695,6 +9733,18 @@ def _math_displays(document: QTextDocument, start: int = 0, dark: bool = False)
+         found = document.find(MATH_HTML, cursor.position())
+ 
+ 
++@contextlib.contextmanager
++def _edit_block(cursor: QTextCursor):
++    """One edit block of *cursor*'s document around what is changed inside - closed however that ends: left
++    open by a pass that raised, no change of the page was ever finished again (no contentsChange, no layout),
++    and the next page's setMarkdown ran inside it."""
++    cursor.beginEditBlock()
++    try:
++        yield cursor
++    finally:
++        cursor.endEditBlock()
++
++
+ def _keep_reader(browser, anchor: int, position: int) -> None:
+     """The reader's text cursor (*anchor*, *position*) put back - where the
+     view is shown stays."""
+@@ -9739,23 +9789,22 @@ def _going_on(document: QTextDocument, start: int) -> None:
+     if found.isNull():
+         return
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    while not found.isNull():
+-        block = found.block()
+-        if block.text() == GOING_ON:
+-            cursor.setPosition(block.position())
+-            cursor.setPosition(block.position() + 1, QTextCursor.MoveMode.KeepAnchor)
+-            cursor.removeSelectedText()
+-            outer = block.previous()  # (Qt's own parser: "4. - " an empty item of the outer list before it)
+-            for going in ([outer] if outer.isValid() and not outer.text() and outer.textList() is not None else []) \
+-                    + [block]:
+-                _lowest(cursor, going)
+-                fmt = going.blockFormat()
+-                fmt.setProperty(_GOING, True)
+-                cursor.setPosition(going.position())
+-                cursor.setBlockFormat(fmt)
+-        found = document.find(GOING_ON, block.position() + block.length())
+-    cursor.endEditBlock()
++    with _edit_block(cursor):
++        while not found.isNull():
++            block = found.block()
++            if block.text() == GOING_ON:
++                cursor.setPosition(block.position())
++                cursor.setPosition(block.position() + 1, QTextCursor.MoveMode.KeepAnchor)
++                cursor.removeSelectedText()
++                outer = block.previous()  # (Qt's own parser: "4. - " an empty item of the outer list before it)
++                for going in ([outer] if outer.isValid() and not outer.text() and outer.textList() is not None else []) \
++                        + [block]:
++                    _lowest(cursor, going)
++                    fmt = going.blockFormat()
++                    fmt.setProperty(_GOING, True)
++                    cursor.setPosition(going.position())
++                    cursor.setBlockFormat(fmt)
++            found = document.find(GOING_ON, block.position() + block.length())
+ 
+ 
+ def _lowest(cursor: QTextCursor, block) -> None:
+@@ -9799,117 +9848,116 @@ def _style_md4c(document: QTextDocument, start: int, dark: bool, quotes: bool =
+ 
+     palette = colours(dark)
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    quote = QTextFormat.Property.BlockQuoteLevel
+-    ruler = QTextFormat.Property.BlockTrailingHorizontalRulerWidth
+-    link = QBrush(QColor(palette["link"]))
+-    if quotes:
+-        _quotes_apart(document, cursor, start)
+-    block = document.findBlock(start)
+-    while block.isValid():
+-        fmt = block.blockFormat()
+-        level = fmt.headingLevel()
+-        colour = None
+-        cursor.setPosition(block.position())
+-        if level:
+-            colour = palette.get(f"h{level}")
+-            above, under = _HEADING_MARGINS.get(level, (16, 4))
+-            fmt.setTopMargin(above)
+-            fmt.setBottomMargin(under)
+-            cursor.setBlockFormat(fmt)
+-            _heading_spans(cursor, block)
+-        elif fmt.hasProperty(ruler):
+-            rule = _rule_format(palette, 14, 14)
+-            if fmt.intProperty(quote):  # (in a quote - under its heading: the quote's too)
+-                if block.previous().blockFormat().headingLevel() in (1, 2):
+-                    rule = _rule_format(palette, 0, 10)
+-                rule.setProperty(quote, fmt.intProperty(quote))
+-            cursor.setBlockFormat(rule)
+-        elif block.text() == "\u200b":  # (the line between a long list's parts: renderable)
+-            _lowest(cursor, block)
+-            block = block.next()
+-            continue
+-        elif block.text().startswith(JOINED):  # (a long paragraph's later piece: no room between them)
+-            cursor.setPosition(block.position() + 1, QTextCursor.MoveMode.KeepAnchor)
+-            cursor.removeSelectedText()
+-            fmt.setTopMargin(0)
+-            before = block.previous()
+-            if before.isValid():
+-                above = QTextCursor(before)
+-                kept = before.blockFormat()
+-                kept.setBottomMargin(0)
+-                above.setBlockFormat(kept)
+-            fmt.setLineHeight(6, 4)
+-            cursor.setBlockFormat(fmt)
+-        elif fmt.hasProperty(QTextFormat.Property.BlockCodeFence) or fmt.nonBreakableLines():
+-            fmt.setBackground(QBrush(QColor(palette["pre_bg"])))
+-            cursor.setBlockFormat(fmt)
+-            block = block.next()  # (code holds no link, no code in a line: its pieces as they are)
+-            continue
+-        else:
+-            if fmt.intProperty(quote):
+-                colour = palette["quote_fg"]
+-            # (prose, items and cells alike: a cell's lines were closer than the text's;
+-            # a definition's term none - a <dt>'s)
+-            fmt.setLineHeight(0 if fmt.boolProperty(_TERM) else 6, 4)  # (4: LineDistanceHeight)
+-            items = block.textList()
+-            if items:  # (an item's lines closer than the items: as markdown-it's li - GitHub's 24 px)
+-                fmt.setLineHeight(4, 4)
+-                fmt.setTopMargin(3)
+-                fmt.setBottomMargin(0)
+-                before = block.previous().textList() if block.previous().isValid() else None
+-                if before is not None and before != items and items.item(0) == block \
+-                        and before.format().indent() >= items.format().indent():
+-                    fmt.setTopMargin(14)  # (a list after another, not in it: apart - they ran together)
+-                if items.item(0) == block and items.format().style() in _BULLETS:
+-                    # (its bullet by its depth, as GitHub's: Qt's by the character - "* a" a circle)
+-                    shape = items.format()
+-                    shape.setStyle(_BULLETS[min(len(_BULLETS), max(1, shape.indent())) - 1])
+-                    items.setFormat(shape)
+-            cursor.setBlockFormat(fmt)
+-        pieces = block.begin()
+-        while not pieces.atEnd():  # (each piece: a link in its colour - in a quote too)
+-            piece = pieces.fragment()
+-            pieces += 1
+-            anchor = piece.charFormat().isAnchor() and piece.charFormat().anchorHref()
+-            code = piece.charFormat().fontFixedPitch() and not fmt.hasProperty(QTextFormat.Property.BlockCodeFence)
+-            if anchor and not _safe_href(anchor):
+-                # (a link whose address is refused - javascript:, …: its text, no link)
+-                plain = piece.charFormat()
+-                plain.setAnchor(False)
+-                plain.setAnchorHref("")
+-                plain.setFontUnderline(False)
+-                plain.setForeground(QBrush(QColor(colour or palette["text"])))
+-                cursor.setPosition(piece.position())
+-                cursor.setPosition(piece.position() + piece.length(), QTextCursor.MoveMode.KeepAnchor)
+-                cursor.setCharFormat(plain)
++    with _edit_block(cursor):
++        quote = QTextFormat.Property.BlockQuoteLevel
++        ruler = QTextFormat.Property.BlockTrailingHorizontalRulerWidth
++        link = QBrush(QColor(palette["link"]))
++        if quotes:
++            _quotes_apart(document, cursor, start)
++        block = document.findBlock(start)
++        while block.isValid():
++            fmt = block.blockFormat()
++            level = fmt.headingLevel()
++            colour = None
++            cursor.setPosition(block.position())
++            if level:
++                colour = palette.get(f"h{level}")
++                above, under = _HEADING_MARGINS.get(level, (16, 4))
++                fmt.setTopMargin(above)
++                fmt.setBottomMargin(under)
++                cursor.setBlockFormat(fmt)
++                _heading_spans(cursor, block)
++            elif fmt.hasProperty(ruler):
++                rule = _rule_format(palette, 14, 14)
++                if fmt.intProperty(quote):  # (in a quote - under its heading: the quote's too)
++                    if block.previous().blockFormat().headingLevel() in (1, 2):
++                        rule = _rule_format(palette, 0, 10)
++                    rule.setProperty(quote, fmt.intProperty(quote))
++                cursor.setBlockFormat(rule)
++            elif block.text() == "\u200b":  # (the line between a long list's parts: renderable)
++                _lowest(cursor, block)
++                block = block.next()
+                 continue
+-            if not anchor and not colour and not code:
++            elif block.text().startswith(JOINED):  # (a long paragraph's later piece: no room between them)
++                cursor.setPosition(block.position() + 1, QTextCursor.MoveMode.KeepAnchor)
++                cursor.removeSelectedText()
++                fmt.setTopMargin(0)
++                before = block.previous()
++                if before.isValid():
++                    above = QTextCursor(before)
++                    kept = before.blockFormat()
++                    kept.setBottomMargin(0)
++                    above.setBlockFormat(kept)
++                fmt.setLineHeight(6, 4)
++                cursor.setBlockFormat(fmt)
++            elif fmt.hasProperty(QTextFormat.Property.BlockCodeFence) or fmt.nonBreakableLines():
++                fmt.setBackground(QBrush(QColor(palette["pre_bg"])))
++                cursor.setBlockFormat(fmt)
++                block = block.next()  # (code holds no link, no code in a line: its pieces as they are)
+                 continue
+-            char = QTextCharFormat()
+-            char.setForeground(link if anchor else QBrush(QColor(palette["code_fg"] if code else colour)))
+-            if anchor and piece.text() != _NOTE_BACK and not piece.charFormat().isImageFormat():
+-                # (a link underlined: told from the text by its hue alone it was, and in some themes the two
+-                # hues are as light as each other. A footnote's way back is a sign, not text.)
+-                char.setFontUnderline(True)
+-            if anchor and anchor.startswith("#" + FOLD):  # (a <details>' summary: the text's colour, as
+-                char.setForeground(QBrush(QColor(colour or palette["text"])))  # markdown-it's page shows it)
+-                char.setFontUnderline(False)
+-            if code:  # (code in a line: on its light grey, as markdown-it's)
+-                char.setBackground(QBrush(QColor(palette["code_bg"])))
+-            cursor.setPosition(piece.position())
+-            cursor.setPosition(piece.position() + piece.length(), QTextCursor.MoveMode.KeepAnchor)
+-            cursor.mergeCharFormat(char)
+-        if level in (1, 2) and not block.next().blockFormat().hasProperty(ruler):
+-            cursor.setPosition(block.position() + block.length() - 1)
+-            rule = _rule_format(palette, 0, 10)
+-            if fmt.intProperty(quote):  # (a heading in a quote: its rule in the quote's box with it)
+-                rule.setProperty(quote, fmt.intProperty(quote))
+-            cursor.insertBlock(rule, QTextCharFormat())
+-            block = block.next()  # (the rule)
+-        block = block.next()
+-    _style_tables(document, start, palette)
+-    cursor.endEditBlock()
++            else:
++                if fmt.intProperty(quote):
++                    colour = palette["quote_fg"]
++                # (prose, items and cells alike: a cell's lines were closer than the text's;
++                # a definition's term none - a <dt>'s)
++                fmt.setLineHeight(0 if fmt.boolProperty(_TERM) else 6, 4)  # (4: LineDistanceHeight)
++                items = block.textList()
++                if items:  # (an item's lines closer than the items: as markdown-it's li - GitHub's 24 px)
++                    fmt.setLineHeight(4, 4)
++                    fmt.setTopMargin(3)
++                    fmt.setBottomMargin(0)
++                    before = block.previous().textList() if block.previous().isValid() else None
++                    if before is not None and before != items and items.item(0) == block \
++                            and before.format().indent() >= items.format().indent():
++                        fmt.setTopMargin(14)  # (a list after another, not in it: apart - they ran together)
++                    if items.item(0) == block and items.format().style() in _BULLETS:
++                        # (its bullet by its depth, as GitHub's: Qt's by the character - "* a" a circle)
++                        shape = items.format()
++                        shape.setStyle(_BULLETS[min(len(_BULLETS), max(1, shape.indent())) - 1])
++                        items.setFormat(shape)
++                cursor.setBlockFormat(fmt)
++            pieces = block.begin()
++            while not pieces.atEnd():  # (each piece: a link in its colour - in a quote too)
++                piece = pieces.fragment()
++                pieces += 1
++                anchor = piece.charFormat().isAnchor() and piece.charFormat().anchorHref()
++                code = piece.charFormat().fontFixedPitch() and not fmt.hasProperty(QTextFormat.Property.BlockCodeFence)
++                if anchor and not _safe_href(anchor):
++                    # (a link whose address is refused - javascript:, …: its text, no link)
++                    plain = piece.charFormat()
++                    plain.setAnchor(False)
++                    plain.setAnchorHref("")
++                    plain.setFontUnderline(False)
++                    plain.setForeground(QBrush(QColor(colour or palette["text"])))
++                    cursor.setPosition(piece.position())
++                    cursor.setPosition(piece.position() + piece.length(), QTextCursor.MoveMode.KeepAnchor)
++                    cursor.setCharFormat(plain)
++                    continue
++                if not anchor and not colour and not code:
++                    continue
++                char = QTextCharFormat()
++                char.setForeground(link if anchor else QBrush(QColor(palette["code_fg"] if code else colour)))
++                if anchor and piece.text() != _NOTE_BACK and not piece.charFormat().isImageFormat():
++                    # (a link underlined: told from the text by its hue alone it was, and in some themes the two
++                    # hues are as light as each other. A footnote's way back is a sign, not text.)
++                    char.setFontUnderline(True)
++                if anchor and anchor.startswith("#" + FOLD):  # (a <details>' summary: the text's colour, as
++                    char.setForeground(QBrush(QColor(colour or palette["text"])))  # markdown-it's page shows it)
++                    char.setFontUnderline(False)
++                if code:  # (code in a line: on its light grey, as markdown-it's)
++                    char.setBackground(QBrush(QColor(palette["code_bg"])))
++                cursor.setPosition(piece.position())
++                cursor.setPosition(piece.position() + piece.length(), QTextCursor.MoveMode.KeepAnchor)
++                cursor.mergeCharFormat(char)
++            if level in (1, 2) and not block.next().blockFormat().hasProperty(ruler):
++                cursor.setPosition(block.position() + block.length() - 1)
++                rule = _rule_format(palette, 0, 10)
++                if fmt.intProperty(quote):  # (a heading in a quote: its rule in the quote's box with it)
++                    rule.setProperty(quote, fmt.intProperty(quote))
++                cursor.insertBlock(rule, QTextCharFormat())
++                block = block.next()  # (the rule)
++            block = block.next()
++        _style_tables(document, start, palette)
+ 
+ 
+ #: (Qt's own parser) the sign that leads from a footnote back to its mark in the text.
+@@ -10093,108 +10141,107 @@ def _box_md4c(document: QTextDocument, dark: bool, start: int = 0, most: int = M
+     titles = {" ".join(_title(kind)): kind for kind in ALERT_TITLES}
+     quote = QTextFormat.Property.BlockQuoteLevel
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    _label_code(document, start, palette)
+-    runs, block = [], _first_block(document, start)
+-    begins = block.position()
+-    while block.isValid() and len(runs) < most:
+-        cursor.setPosition(block.position())
+-        table = cursor.currentTable()
+-        top = table is None and not block.textList() and not block.blockFormat().indent()
+-        if table is not None and (not table.format().intProperty(_QUOTED_TABLE)
+-                                  or table.parentFrame() != document.rootFrame()):
+-            table = None
+-        if table is not None:  # (a quote that begins with a table: from the line Qt keeps before one)
+-            before = document.findBlock(table.firstPosition() - 1)
+-            if before.position() < start or before.text() or QTextCursor(before).currentTable() is not None:
+-                block = document.findBlock(table.lastPosition()).next()
+-                continue
+-            block = before
+-        if table is not None or top and block.blockFormat().intProperty(quote) == 1:
+-            kind = titles.get(block.text().split("\u2028", 1)[0].strip())
+-            first = last = block
+-            count = 1
+-            while True:
+-                more = _quote_on(last)
+-                if more is None or titles.get(more.text().split("\u2028", 1)[0].strip()):
+-                    break
+-                count += max(1, more.blockNumber() - last.blockNumber())
+-                last = more
+-            if _quoted_table(last) is not None:  # (ends with a table: with the empty line Qt keeps after it)
+-                after = last.next()
+-                if not after.isValid() or after.text() or QTextCursor(after).currentTable() is not None:
+-                    block = after
++    with _edit_block(cursor):
++        _label_code(document, start, palette)
++        runs, block = [], _first_block(document, start)
++        begins = block.position()
++        while block.isValid() and len(runs) < most:
++            cursor.setPosition(block.position())
++            table = cursor.currentTable()
++            top = table is None and not block.textList() and not block.blockFormat().indent()
++            if table is not None and (not table.format().intProperty(_QUOTED_TABLE)
++                                      or table.parentFrame() != document.rootFrame()):
++                table = None
++            if table is not None:  # (a quote that begins with a table: from the line Qt keeps before one)
++                before = document.findBlock(table.firstPosition() - 1)
++                if before.position() < start or before.text() or QTextCursor(before).currentTable() is not None:
++                    block = document.findBlock(table.lastPosition()).next()
+                     continue
+-                last = after
+-            for edge in (first, last):  # (the empty lines around a quote's table: as low as they get)
+-                if not edge.text() and not edge.blockFormat().intProperty(quote):
+-                    small = QTextCharFormat()
+-                    small.setFontPointSize(1)
+-                    cursor.setPosition(edge.position())
+-                    cursor.setBlockCharFormat(small)
+-            if count <= BOX_BLOCKS:
+-                runs.append(("alert" if kind else "quote", first, last, kind))
+-            block = last.next()
+-            continue
+-        if top and _is_code(block) and not block.blockFormat().intProperty(quote):
+-            first = last = block
+-            count = 1
+-            while _same_code(last.next(), first):
+-                last, count = last.next(), count + 1
+-            band = (bands[0] and first.position() <= begins) or (bands[1] and not _after_text(last))
+-            if count <= BOX_BLOCKS and not band:
+-                runs.append(("code", first, last, block.blockFormat().stringProperty(
+-                    QTextFormat.Property.BlockCodeLanguage)))
+-            block = last.next()
+-            continue
+-        block = block.next()
+-    for kind, first, last, info in reversed(runs):
+-        _box(document, palette, kind, first, last, info)
+-    cursor.endEditBlock()  # (the boxes made: seen by the pass after - inside one edit they were not)
+-    cursor.beginEditBlock()
+-    count, runs = len(runs), []
+-    block = _first_block(document, start)
+-    while block.isValid() and len(runs) < most:  # (a quote in a quote: a box in the box, its own bar)
+-        cursor.setPosition(block.position())
+-        table = cursor.currentTable()
+-        if table is not None and table.format().border() == 0 and block.blockFormat().intProperty(quote) == 2 \
+-                and not _is_code(block):
+-            first = last = block
+-            while last.next().isValid() and last.next().blockFormat().intProperty(quote) == 2 \
+-                    and QTextCursor(last.next()).currentTable() == table:
+-                last = last.next()
+-            runs.append(("quote", first, last, None))
+-            block = last.next()
+-            continue
+-        if table is not None and table.format().border() == 0 and table.columns() == 2 and _is_code(block) \
+-                and not _same_code(block.previous(), block):
+-            # (code in a quote or an alert: a box in the box - on a block's grey it
+-            # stood against the grey's edges, no room inside it)
+-            first = last = block
+-            while _same_code(last.next(), first) and QTextCursor(last.next()).currentTable() == table:
+-                last = last.next()
+-            label = block.previous() if block.previous().blockFormat().boolProperty(_CODE_LABEL) else None
+-            lang = block.blockFormat().stringProperty(QTextFormat.Property.BlockCodeLanguage)
+-            # (the cell the code is in: a right-to-left quote's text is in the first one, its bar the second)
+-            alert = table.cellAt(block.position()).format().background().style() != Qt.BrushStyle.NoBrush
+-            ends = not last.next().isValid() or QTextCursor(last.next()).currentTable() != table \
+-                or not last.next().text().strip() and QTextCursor(last.next().next()).currentTable() != table
+-            runs.append(("code", first, last, (lang, label, alert, ends)))
+-            block = last.next()
+-            continue
+-        block = block.next()
+-    for kind, first, last, info in reversed(runs):
+-        if kind == "code":
+-            lang, label, alert, ends = info
+-            if label is not None:  # (its language on the box, as a box's - not a line of its own)
+-                gone = QTextCursor(label)
+-                gone.setPosition(label.position() + label.length(), QTextCursor.MoveMode.KeepAnchor)
+-                gone.removeSelectedText()
+-            _box(document, {**palette, "pre_bg": palette["code_bg"]} if alert else palette, kind, first, last, lang,
+-                 0 if ends else 14)  # (the last thing in the box: no room under it inside the box)
+-        else:
++                block = before
++            if table is not None or top and block.blockFormat().intProperty(quote) == 1:
++                kind = titles.get(block.text().split("\u2028", 1)[0].strip())
++                first = last = block
++                count = 1
++                while True:
++                    more = _quote_on(last)
++                    if more is None or titles.get(more.text().split("\u2028", 1)[0].strip()):
++                        break
++                    count += max(1, more.blockNumber() - last.blockNumber())
++                    last = more
++                if _quoted_table(last) is not None:  # (ends with a table: with the empty line Qt keeps after it)
++                    after = last.next()
++                    if not after.isValid() or after.text() or QTextCursor(after).currentTable() is not None:
++                        block = after
++                        continue
++                    last = after
++                for edge in (first, last):  # (the empty lines around a quote's table: as low as they get)
++                    if not edge.text() and not edge.blockFormat().intProperty(quote):
++                        small = QTextCharFormat()
++                        small.setFontPointSize(1)
++                        cursor.setPosition(edge.position())
++                        cursor.setBlockCharFormat(small)
++                if count <= BOX_BLOCKS:
++                    runs.append(("alert" if kind else "quote", first, last, kind))
++                block = last.next()
++                continue
++            if top and _is_code(block) and not block.blockFormat().intProperty(quote):
++                first = last = block
++                count = 1
++                while _same_code(last.next(), first):
++                    last, count = last.next(), count + 1
++                band = (bands[0] and first.position() <= begins) or (bands[1] and not _after_text(last))
++                if count <= BOX_BLOCKS and not band:
++                    runs.append(("code", first, last, block.blockFormat().stringProperty(
++                        QTextFormat.Property.BlockCodeLanguage)))
++                block = last.next()
++                continue
++            block = block.next()
++        for kind, first, last, info in reversed(runs):
+             _box(document, palette, kind, first, last, info)
+-    cursor.endEditBlock()
++    # (the boxes made: seen by the pass after - inside one edit they were not)
++    with _edit_block(cursor):
++        count, runs = len(runs), []
++        block = _first_block(document, start)
++        while block.isValid() and len(runs) < most:  # (a quote in a quote: a box in the box, its own bar)
++            cursor.setPosition(block.position())
++            table = cursor.currentTable()
++            if table is not None and table.format().border() == 0 and block.blockFormat().intProperty(quote) == 2 \
++                    and not _is_code(block):
++                first = last = block
++                while last.next().isValid() and last.next().blockFormat().intProperty(quote) == 2 \
++                        and QTextCursor(last.next()).currentTable() == table:
++                    last = last.next()
++                runs.append(("quote", first, last, None))
++                block = last.next()
++                continue
++            if table is not None and table.format().border() == 0 and table.columns() == 2 and _is_code(block) \
++                    and not _same_code(block.previous(), block):
++                # (code in a quote or an alert: a box in the box - on a block's grey it
++                # stood against the grey's edges, no room inside it)
++                first = last = block
++                while _same_code(last.next(), first) and QTextCursor(last.next()).currentTable() == table:
++                    last = last.next()
++                label = block.previous() if block.previous().blockFormat().boolProperty(_CODE_LABEL) else None
++                lang = block.blockFormat().stringProperty(QTextFormat.Property.BlockCodeLanguage)
++                # (the cell the code is in: a right-to-left quote's text is in the first one, its bar the second)
++                alert = table.cellAt(block.position()).format().background().style() != Qt.BrushStyle.NoBrush
++                ends = not last.next().isValid() or QTextCursor(last.next()).currentTable() != table \
++                    or not last.next().text().strip() and QTextCursor(last.next().next()).currentTable() != table
++                runs.append(("code", first, last, (lang, label, alert, ends)))
++                block = last.next()
++                continue
++            block = block.next()
++        for kind, first, last, info in reversed(runs):
++            if kind == "code":
++                lang, label, alert, ends = info
++                if label is not None:  # (its language on the box, as a box's - not a line of its own)
++                    gone = QTextCursor(label)
++                    gone.setPosition(label.position() + label.length(), QTextCursor.MoveMode.KeepAnchor)
++                    gone.removeSelectedText()
++                _box(document, {**palette, "pre_bg": palette["code_bg"]} if alert else palette, kind, first, last, lang,
++                     0 if ends else 14)  # (the last thing in the box: no room under it inside the box)
++            else:
++                _box(document, palette, kind, first, last, info)
+     return count + len(runs)
+ 
+ 
+@@ -10480,28 +10527,27 @@ def join_tables(document: QTextDocument, tables: list, head=None):
+         if not _first_cell(table).startswith(CHUNK) or head is None:
+             head = table
+             continue
+-        cursor.beginEditBlock()
+-        if table.rows() > 1:
+-            table.removeRows(0, 1)
+-        for frame in (head, table):
+-            fmt = frame.format()
+-            if not fmt.columnWidthConstraints():
+-                fmt.setColumnWidthConstraints(_column_widths(head))
+-                fmt.setWidth(QTextLength(QTextLength.Type.PercentageLength, 100))
+-                if frame is table:
+-                    fmt.setTopMargin(0)
+-                fmt.setBottomMargin(0)
+-                frame.setFormat(fmt)
+-        gap = document.findBlock(table.firstPosition() - 1)  # (the line between: as low as it gets)
+-        small = QTextCharFormat()
+-        small.setFontPointSize(1)
+-        block_format = gap.blockFormat()
+-        block_format.setTopMargin(0)
+-        block_format.setBottomMargin(0)
+-        cursor.setPosition(gap.position())
+-        cursor.setBlockFormat(block_format)
+-        cursor.setBlockCharFormat(small)
+-        cursor.endEditBlock()
++        with _edit_block(cursor):
++            if table.rows() > 1:
++                table.removeRows(0, 1)
++            for frame in (head, table):
++                fmt = frame.format()
++                if not fmt.columnWidthConstraints():
++                    fmt.setColumnWidthConstraints(_column_widths(head))
++                    fmt.setWidth(QTextLength(QTextLength.Type.PercentageLength, 100))
++                    if frame is table:
++                        fmt.setTopMargin(0)
++                    fmt.setBottomMargin(0)
++                    frame.setFormat(fmt)
++            gap = document.findBlock(table.firstPosition() - 1)  # (the line between: as low as it gets)
++            small = QTextCharFormat()
++            small.setFontPointSize(1)
++            block_format = gap.blockFormat()
++            block_format.setTopMargin(0)
++            block_format.setBottomMargin(0)
++            cursor.setPosition(gap.position())
++            cursor.setBlockFormat(block_format)
++            cursor.setBlockCharFormat(small)
+     return head
+ 
+ 
+@@ -10530,16 +10576,15 @@ def _wrap_code(document: QTextDocument, start: int = 0) -> None:
+     as markdown-it's (pre-wrap): a long line scrolled the whole page
+     sideways, past the box."""
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    block = document.findBlock(start)
+-    while block.isValid():
+-        if block.blockFormat().nonBreakableLines():
+-            fmt = block.blockFormat()
+-            fmt.setNonBreakableLines(False)
+-            cursor.setPosition(block.position())
+-            cursor.setBlockFormat(fmt)
+-        block = block.next()
+-    cursor.endEditBlock()
++    with _edit_block(cursor):
++        block = document.findBlock(start)
++        while block.isValid():
++            if block.blockFormat().nonBreakableLines():
++                fmt = block.blockFormat()
++                fmt.setNonBreakableLines(False)
++                cursor.setPosition(block.position())
++                cursor.setBlockFormat(fmt)
++            block = block.next()
+ 
+ 
+ def _is_seam(block) -> bool:
+@@ -11114,37 +11159,36 @@ def _tex_names(document: QTextDocument, start: int = 0) -> None:
+     from ui.markdown_html import TEX_ANCHOR, TEX_INLINE
+ 
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    block = document.findBlock(start)
+-    while block.isValid():
+-        pieces = block.begin()
+-        while not pieces.atEnd():
+-            fragment = pieces.fragment()
+-            pieces += 1
+-            fmt = fragment.charFormat()
+-            if not fmt.isAnchor():
+-                continue
+-            names = fmt.anchorNames()
+-            tex = [name for name in names if name.startswith((TEX_INLINE, TEX_ANCHOR))]
+-            if not tex:
+-                if names and not fmt.hasProperty(_NAMED):
+-                    # (its names as a string too: Qt hashes a format's list of names by its type only - every
+-                    # heading's anchor fell into one bucket, compared with all of them at each part put in:
+-                    # 30,000 headings, each part slower than the last, 136 s)
+-                    fmt.setProperty(_NAMED, "\x1f".join(names))
+-                    cursor.setPosition(fragment.position())
+-                    cursor.setPosition(fragment.position() + fragment.length(), QTextCursor.MoveMode.KeepAnchor)
+-                    cursor.setCharFormat(fmt)
+-                continue
+-            fmt.setAnchorNames([name for name in names if name not in tex])
+-            if not fmt.anchorNames() and not fmt.anchorHref():
+-                fmt.setAnchor(False)
+-            fmt.setProperty(_TEX, tex[0])
+-            cursor.setPosition(fragment.position())
+-            cursor.setPosition(fragment.position() + fragment.length(), QTextCursor.MoveMode.KeepAnchor)
+-            cursor.setCharFormat(fmt)
+-        block = block.next()
+-    cursor.endEditBlock()
++    with _edit_block(cursor):
++        block = document.findBlock(start)
++        while block.isValid():
++            pieces = block.begin()
++            while not pieces.atEnd():
++                fragment = pieces.fragment()
++                pieces += 1
++                fmt = fragment.charFormat()
++                if not fmt.isAnchor():
++                    continue
++                names = fmt.anchorNames()
++                tex = [name for name in names if name.startswith((TEX_INLINE, TEX_ANCHOR))]
++                if not tex:
++                    if names and not fmt.hasProperty(_NAMED):
++                        # (its names as a string too: Qt hashes a format's list of names by its type only - every
++                        # heading's anchor fell into one bucket, compared with all of them at each part put in:
++                        # 30,000 headings, each part slower than the last, 136 s)
++                        fmt.setProperty(_NAMED, "\x1f".join(names))
++                        cursor.setPosition(fragment.position())
++                        cursor.setPosition(fragment.position() + fragment.length(), QTextCursor.MoveMode.KeepAnchor)
++                        cursor.setCharFormat(fmt)
++                    continue
++                fmt.setAnchorNames([name for name in names if name not in tex])
++                if not fmt.anchorNames() and not fmt.anchorHref():
++                    fmt.setAnchor(False)
++                fmt.setProperty(_TEX, tex[0])
++                cursor.setPosition(fragment.position())
++                cursor.setPosition(fragment.position() + fragment.length(), QTextCursor.MoveMode.KeepAnchor)
++                cursor.setCharFormat(fmt)
++            block = block.next()
+ 
+ 
+ def _tex_name(fmt) -> str:
+@@ -11388,14 +11432,13 @@ def _plain_images(document: QTextDocument) -> None:
+             pieces += 1
+         block = block.next()
+     cursor = QTextCursor(document)
+-    cursor.beginEditBlock()
+-    for at in numbered:
+-        cursor.setPosition(at)
+-        cursor.setPosition(at + 1, QTextCursor.MoveMode.KeepAnchor)
+-        fmt = cursor.charFormat()  # (as it is, but its number)
+-        if fmt.isImageFormat():
+-            cursor.insertImage(fmt.toImageFormat())
+-    cursor.endEditBlock()
++    with _edit_block(cursor):
++        for at in numbered:
++            cursor.setPosition(at)
++            cursor.setPosition(at + 1, QTextCursor.MoveMode.KeepAnchor)
++            fmt = cursor.charFormat()  # (as it is, but its number)
++            if fmt.isImageFormat():
++                cursor.insertImage(fmt.toImageFormat())
+ 
+ 
+ class _PageCopy(QTextDocument):
+diff --git a/ui/markdown_viewer.py b/ui/markdown_viewer.py
+index 9c86594..cc0bb6f 100644
+--- a/ui/markdown_viewer.py
++++ b/ui/markdown_viewer.py
+@@ -172,6 +172,8 @@ class MarkdownViewerDialog(QDialog):
+         self.cut = False
+         self.loaded_once = False
+         self._generation = 0
++        #: how many times another file was shown here (_show): a look begun before (open_file) is dropped
++        self._shows = 0
+         #: what is shown: "markdown", or "text" (a text file shown as its text)
+         self.shown_as = "markdown"
+         #: the places visited before and after this one: (path, scroll, shown_as)
+@@ -774,7 +776,10 @@ class MarkdownViewerDialog(QDialog):
+         draws each of them in every turn it paints, wherever it is - 1,000 marks held each turn of a page
+         0.1 s. Again when the page is scrolled (a mark's place in the text: cheap)."""
+         marks = getattr(self, "_marks", None)
+-        if not marks:
++        if not marks or self.view.replacing:
++            # (not while the page is emptied - the bar moves then too: setExtraSelections frees the cursors of
++            # the marks set before, and one freed inside Qt's clear() corrupted the heap - see
++            # markdown_view._let_go_later; the new page's marks come with it, _page_anew)
+             return
+         browser = self.view.browser
+         if marks[0].cursor.document() is not browser.document():  # (another page's: a zoom's new document)
+@@ -965,6 +970,7 @@ class MarkdownViewerDialog(QDialog):
+         return paths.normcase(paths.normpath(path)) == paths.normcase(paths.normpath(other))
+ 
+     def _show(self, path: str, shown_as: str, anchor: str = "", scroll: int | None = None) -> None:
++        self._shows += 1
+         self.path, self.shown_as = path, shown_as
+         self.view.source = MV.ImageSource(self.backend, path)
+         self.edit_button.setEnabled(bool(path))
+@@ -1013,6 +1019,7 @@ class MarkdownViewerDialog(QDialog):
+         backend, local, paths = self.backend, MV._is_local(self.backend), self._paths()
+         link_text = getattr(self.view, "last_link_text", "")
+         self.view.status.setText(tr("Reading…"))
++        shows = self._shows
+ 
+         def look():
+             if backend.is_dir(path):
+@@ -1047,8 +1054,8 @@ class MarkdownViewerDialog(QDialog):
+             return "text", path, None
+ 
+         def done(result, error):
+-            if sip.isdeleted(self):
+-                return
++            if sip.isdeleted(self) or shows != self._shows:
++                return  # (the window went to another file meanwhile - Back, a link: not this one's to open)
+             # (said once the page is made: set while it was, its end took it away)
+             if error is not None:
+                 self.view.say(tr("Cannot read {path}: {error}").format(
+diff --git a/ui/script_editor.py b/ui/script_editor.py
+index 3eea7f5..c7b5869 100644
+--- a/ui/script_editor.py
++++ b/ui/script_editor.py
+@@ -305,25 +305,29 @@ class CodeEditor(QPlainTextEdit):
+     def _indent_selection(self) -> None:
+         cursor = self.textCursor()
+         cursor.beginEditBlock()
+-        for block in self._selected_blocks():
+-            edit = QTextCursor(block)
+-            edit.insertText(INDENT)
+-        cursor.endEditBlock()
++        try:  # (closed however it ends: an edit block left open finished no change again)
++            for block in self._selected_blocks():
++                edit = QTextCursor(block)
++                edit.insertText(INDENT)
++        finally:
++            cursor.endEditBlock()
+ 
+     def _dedent_selection(self) -> None:
+         cursor = self.textCursor()
+         cursor.beginEditBlock()
+-        for block in self._selected_blocks():
+-            text = block.text()
+-            remove = len(text) - len(text.lstrip(" "))
+-            remove = min(remove, len(INDENT))
+-            if remove:
+-                edit = QTextCursor(block)
+-                edit.movePosition(
+-                    QTextCursor.MoveOperation.Right, QTextCursor.MoveMode.KeepAnchor, remove
+-                )
+-                edit.removeSelectedText()
+-        cursor.endEditBlock()
++        try:  # (closed however it ends: an edit block left open finished no change again)
++            for block in self._selected_blocks():
++                text = block.text()
++                remove = len(text) - len(text.lstrip(" "))
++                remove = min(remove, len(INDENT))
++                if remove:
++                    edit = QTextCursor(block)
++                    edit.movePosition(
++                        QTextCursor.MoveOperation.Right, QTextCursor.MoveMode.KeepAnchor, remove
++                    )
++                    edit.removeSelectedText()
++        finally:
++            cursor.endEditBlock()
+ 
+     def _newline_with_indent(self) -> None:
+         cursor = self.textCursor()
+diff --git a/ui/sqlite_sql.py b/ui/sqlite_sql.py
+index 9f8dd68..2e49ebc 100644
+--- a/ui/sqlite_sql.py
++++ b/ui/sqlite_sql.py
+@@ -591,9 +591,11 @@ class SqlTab(QWidget):
+             return
+         cursor = self.editor.textCursor()
+         cursor.beginEditBlock()
+-        cursor.movePosition(cursor.MoveOperation.End)
+-        cursor.insertText(joined[len(now):] if joined.startswith(now) else "\n\n" + script)
+-        cursor.endEditBlock()
++        try:  # (closed however it ends: an edit block left open finished no change again)
++            cursor.movePosition(cursor.MoveOperation.End)
++            cursor.insertText(joined[len(now):] if joined.startswith(now) else "\n\n" + script)
++        finally:
++            cursor.endEditBlock()
+         self.editor.setTextCursor(cursor)
+ 
+     def _paste_aside(self, text: str) -> None:
+@@ -980,9 +982,11 @@ class SqlTab(QWidget):
+             self.discard_aside()
+         cursor = self.editor.textCursor()
+         cursor.beginEditBlock()
+-        cursor.select(cursor.SelectionType.Document)
+-        cursor.insertText(entry)
+-        cursor.endEditBlock()
++        try:  # (closed however it ends: an edit block left open finished no change again)
++            cursor.select(cursor.SelectionType.Document)
++            cursor.insertText(entry)
++        finally:
++            cursor.endEditBlock()
+         self.editor.setTextCursor(cursor)
+         self.editor.setFocus()
+ 
