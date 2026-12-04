@@ -1,4 +1,4 @@
-# Hash-pinned subset of axross's build/requirements-bundle.txt (tag v0.15.186), cut by tools/derive-lock.py from deb/roots.txt.
+# Hash-pinned subset of axross's build/requirements-bundle.txt (tag v0.15.187), cut by tools/derive-lock.py from deb/roots.txt.
 # The hashes are upstream's audited ones. Do not edit by hand; regenerate at each release.
 adb-shell==0.4.4 \
     --hash=sha256:04c305f30a2ca25d5c54b3cd6ce9bb64c36e5f07967b23b3fb6aaecc851b90b6

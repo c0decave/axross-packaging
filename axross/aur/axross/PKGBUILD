@@ -1,6 +1,6 @@
 # Maintainer: c0decave <c0decave@users.noreply.github.com>
 pkgname=axross
-pkgver=0.15.186
+pkgver=0.15.187
 pkgrel=1
 pkgdesc='Multi-protocol file manager (SFTP, SMB, S3, WebDAV, ADB and more) with a scripting API and MCP server'
 arch=('any')
@@ -44,9 +44,9 @@ source=("https://github.com/c0decave/axross/releases/download/v${pkgver}/axross-
         'io.github.c0decave.axross.desktop'
         'io.github.c0decave.axross.metainfo.xml'
         'io.github.c0decave.axross.svg')
-sha256sums=('694caf579d0a5da7eb08751a678fe5e1f7ff77cd04871448b094d8bc32f3d9ca'
+sha256sums=('18ab96aa3609a958a0ec87cd42ece6fad24f0a737b5992a47f80b66fd4001405'
             'a4df50fb93844735d248e76a046354dc142f29667fee1f13b245f6174bd957c4'
-            'bdb14875ee6d55b076e79376f80be68a460e6ada7953edf318335448f00862d0'
+            '0c31772686c4b0e4069fd0cc79c8b910df46e7cd04ba9f3b015a2842e5c6c51e'
             'd0cb7a58aa372eae73381a98d992021b2a870f30cb92ee178d934bcc0e177d6c')
 
 prepare() {

@@ -15,6 +15,6 @@
 5. Commit and push to `main`. `packages.yml` builds all suites, lints, install-tests in fresh containers, signs and publishes; on
    failure nothing is published (the previous Pages site stays).
 
-Packaging-only change (same upstream version): raise `PKG_REVISION` (deb `0.15.186-2~deb12`, rpm release 2).
+Packaging-only change (same upstream version): raise `PKG_REVISION` (deb `0.15.187-2~deb12`, rpm release 2).
 Debian version scheme: `<upstream>-<revision>~deb12 | ~deb13 | ~ubuntu24.04`, so an upgrade from one release to the next gets the newer build.
 The repository keeps only the current version of each package (it is rebuilt from the sources in git on every publish).
