@@ -1,7 +1,7 @@
-From 276a3a3008bca78e94411ad20bcf8feac1395bb5 Mon Sep 17 00:00:00 2001
+From 6f8782f01d682f2713ef17f5e83dd453269abba4 Mon Sep 17 00:00:00 2001
 From: c0decave <c0decave@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:01:21 +0000
-Subject: [PATCH 5/5] axross: init at 0.15.187
+Subject: [PATCH 5/5] axross: init at 0.15.188
 
 Assisted-by: Claude Code:claude-sonnet-5-5
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -12,7 +12,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/pkgs/by-name/ax/axross/package.nix b/pkgs/by-name/ax/axross/package.nix
 new file mode 100644
-index 000000000..1b8aeea49
+index 000000000..2889119fb
 --- /dev/null
 +++ b/pkgs/by-name/ax/axross/package.nix
 @@ -0,0 +1,163 @@
@@ -29,14 +29,14 @@ index 000000000..1b8aeea49
 +
 +python3Packages.buildPythonApplication (finalAttrs: {
 +  pname = "axross";
-+  version = "0.15.187";
++  version = "0.15.188";
 +  pyproject = true;
 +
 +  src = fetchFromGitHub {
 +    owner = "c0decave";
 +    repo = "axross";
 +    tag = "v${finalAttrs.version}";
-+    hash = "sha256-u2PJdceh+kcpOrLihdR7W2pXlAyUXJXwXCTxRStEnnQ=";
++    hash = "sha256-KaGKz46GE+jHDYAdxZPaPjx2ro3wvYaqdmO8nqFnULM=";
 +  };
 +
 +  # The build-system floors (setuptools 84.1.0, wheel 0.46.2) are for pip
