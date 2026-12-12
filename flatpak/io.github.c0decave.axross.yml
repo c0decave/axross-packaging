@@ -6,6 +6,8 @@ id: io.github.c0decave.axross
 runtime: org.freedesktop.Platform
 runtime-version: '@RUNTIME_BRANCH@'
 sdk: org.freedesktop.Sdk
+# the metainfo is validated in validate-packaging.yml; compose in the bundle build failed with file-read-error
+appstream-compose: false
 command: axross
 finish-args:
   - --share=network                 # remote protocols (SFTP, SMB, S3, WebDAV, ...) are the point of the app
@@ -26,6 +28,9 @@ modules:
   - name: axross
     buildsystem: simple
     build-options:
+      # prebuilt release files and wheels: neither stripped nor split into debuginfo
+      strip: false
+      no-debuginfo: true
       # stage.sh downloads the release (sha256-checked) and pip the locked wheels (--require-hashes)
       build-args:
         - --share=network
