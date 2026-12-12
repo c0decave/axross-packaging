@@ -1,9 +1,10 @@
-From 474a56b91924936bc0316d23d1dc949280657f21 Mon Sep 17 00:00:00 2001
+From 9f398a6723b25b52b7148bd34bb4006ea7163fb4 Mon Sep 17 00:00:00 2001
 From: c0decave <c0decave@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:01:20 +0000
-Subject: [PATCH 2/5] axross-amp: init at 0.17.1
+Subject: [PATCH 2/5] axross-amp: init at 0.17.4
 
 Assisted-by: Claude Code:claude-sonnet-5-5
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  pkgs/by-name/ax/axross-amp/package.nix | 101 +++++++++++++++++++++++++
  1 file changed, 101 insertions(+)
@@ -11,7 +12,7 @@ Assisted-by: Claude Code:claude-sonnet-5-5
 
 diff --git a/pkgs/by-name/ax/axross-amp/package.nix b/pkgs/by-name/ax/axross-amp/package.nix
 new file mode 100644
-index 000000000..4538371b1
+index 000000000..a00fe63cf
 --- /dev/null
 +++ b/pkgs/by-name/ax/axross-amp/package.nix
 @@ -0,0 +1,101 @@
@@ -40,16 +41,16 @@ index 000000000..4538371b1
 +
 +rustPlatform.buildRustPackage (finalAttrs: {
 +  pname = "axross-amp";
-+  version = "0.17.1";
++  version = "0.17.4";
 +
 +  src = fetchFromGitHub {
 +    owner = "c0decave";
 +    repo = "axross-amp";
 +    tag = "v${finalAttrs.version}";
-+    hash = "sha256-gQgQD9IDkuYbbpvGNDE3uXjhb0ocLu2YMGna9f9BVrU=";
++    hash = "sha256-7gg7x2IPKi/tvrJrMONZqCX1VpWppZv/GTsBR9YGt74=";
 +  };
 +
-+  cargoHash = "sha256-r61fSPlY5MddcgN6coJuUbZWCU65wpc8S3zP/g4oLZM=";
++  cargoHash = "sha256-MYRQ0o+wh0Y+K0LHQdunS67gWV5T7VatlUlvUIcFMfg=";
 +
 +  nativeBuildInputs = [
 +    # libopus is built from its sources by opusic-sys
