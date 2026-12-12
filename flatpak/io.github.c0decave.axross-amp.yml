@@ -1,0 +1,35 @@
+# Own-channel Flatpak (a single-file bundle on GitHub releases). NOT for Flathub: Flathub does not accept
+# AI-assisted manifests. Built by .github/workflows/flatpak.yml through flatpak/build-bundle.sh, which sets the
+# runtime branch from flatpak/runtime.env. The program is the same as in the .deb/.rpm: common/stage.sh with the
+# prefix /app (the upstream release, sha256-pinned in axross-amp/pkg/app.env; Python dependencies from the hash-pinned lock).
+id: io.github.c0decave.axross-amp
+runtime: org.freedesktop.Platform
+runtime-version: '@RUNTIME_BRANCH@'
+sdk: org.freedesktop.Sdk
+command: axross-amp
+finish-args:
+  - --share=network                 # internet radio, files from web servers
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri                      # wgpu: Vulkan / GL
+  - --socket=pulseaudio               # playback and the Mixer tab (PipeWire speaks the PulseAudio protocol)
+  - --own-name=org.mpris.MediaPlayer2.axross_amp   # media keys (MPRIS)
+  - --system-talk-name=org.bluez      # the Bluetooth tab
+  - --filesystem=xdg-music:ro         # the library; other files through the file-chooser portal
+  - --filesystem=xdg-download:ro
+  - --env=AXROSS_AMP_NO_UPDATE_CHECK=1
+modules:
+  - name: axross-amp
+    buildsystem: simple
+    build-options:
+      # stage.sh downloads the release (sha256-checked) and pip the locked wheels (--require-hashes)
+      build-args:
+        - --share=network
+    build-commands:
+      - APP=axross-amp ROOT="$PWD/stage" CACHE="$PWD/cache" WORK="$PWD/work" STAGE_USR=/app sh common/stage.sh
+      - cp -a stage/app/. /app/
+    sources:
+      - {type: dir, path: ../common, dest: common}
+      - {type: dir, path: ../tools, dest: tools}
+      - {type: dir, path: ../axross-amp, dest: axross-amp}

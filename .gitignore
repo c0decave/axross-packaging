@@ -2,3 +2,4 @@ dist
 .cache
 *.pyc
 __pycache__
+flatpak/.build-*.yml

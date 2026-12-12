@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
       - name: shellcheck
-        run: shellcheck -S warning -e SC1090,SC2015 deb/*.sh common/*.sh rpm/*.sh apt/*.sh tools/*.sh aur/*.sh
+        run: shellcheck -S warning -e SC1090,SC2015 deb/*.sh common/*.sh rpm/*.sh apt/*.sh tools/*.sh aur/*.sh flatpak/*.sh
       - name: Python tools compile
         run: python3 -m py_compile tools/*.py
 

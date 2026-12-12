@@ -1,0 +1,32 @@
+# Own-channel Flatpak (a single-file bundle on GitHub releases). NOT for Flathub: Flathub does not accept
+# AI-assisted manifests. Built by .github/workflows/flatpak.yml through flatpak/build-bundle.sh, which sets the
+# runtime branch from flatpak/runtime.env. The program is the same as in the .deb/.rpm: common/stage.sh with the
+# prefix /app (the upstream release, sha256-pinned in axross-markdown/pkg/app.env; Python dependencies from the hash-pinned lock).
+id: io.github.c0decave.axross-markdown
+runtime: org.freedesktop.Platform
+runtime-version: '@RUNTIME_BRANCH@'
+sdk: org.freedesktop.Sdk
+command: axross-markdown
+finish-args:
+  - --share=ipc                       # no network: the viewer loads nothing from it
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home:ro              # a document and the pictures and links next to it
+  - --filesystem=/media:ro
+  - --filesystem=/run/media:ro
+  - --env=AXROSS_MARKDOWN_NO_UPDATE_CHECK=1
+modules:
+  - name: axross-markdown
+    buildsystem: simple
+    build-options:
+      # stage.sh downloads the release (sha256-checked) and pip the locked wheels (--require-hashes)
+      build-args:
+        - --share=network
+    build-commands:
+      - APP=axross-markdown ROOT="$PWD/stage" CACHE="$PWD/cache" WORK="$PWD/work" STAGE_USR=/app sh common/stage.sh
+      - cp -a stage/app/. /app/
+    sources:
+      - {type: dir, path: ../common, dest: common}
+      - {type: dir, path: ../tools, dest: tools}
+      - {type: dir, path: ../axross-markdown, dest: axross-markdown}

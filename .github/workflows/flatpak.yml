@@ -1,0 +1,104 @@
+# Single-file Flatpak bundles (own channel, NOT Flathub) of axross-amp, axross-markdown and axross, built from the
+# same sha256-pinned upstream releases and hash-pinned locks as the .deb/.rpm (flatpak/, common/stage.sh), installed
+# and smoke-tested, and - when started by hand with "publish" - attached to the release flatpak-APP-VERSION of this
+# repository with a SHA256SUMS. If the secret RELEASE_ASSETS_TOKEN (fine-grained, contents: write on the app
+# repositories) exists in the environment "packaging", the bundle also goes to the app's own vVERSION release.
+name: flatpak
+
+on:
+  push:
+    branches: [main]
+    paths: ['flatpak/**', 'common/stage.sh', 'common/build-venv.sh', '*/pkg/app.env', '.github/workflows/flatpak.yml']
+  pull_request:
+    paths: ['flatpak/**', 'common/stage.sh', '.github/workflows/flatpak.yml']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "attach the bundles to releases (flatpak-APP-VERSION here, and the app's vVERSION with RELEASE_ASSETS_TOKEN)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flatpak-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  bundle:
+    name: flatpak ${{ matrix.app }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [axross-amp, axross-markdown, axross]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder dbus-daemon
+          # bubblewrap needs unprivileged user namespaces, which Ubuntu 24.04's AppArmor restricts
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Runtime and SDK (pinned commits)
+        run: |
+          tools/ci-run.sh flatpak-runtime <<'EOS'
+          . flatpak/runtime.env
+          curl -fsSL -o "$RUNNER_TEMP/flathub.flatpakrepo" https://dl.flathub.org/repo/flathub.flatpakrepo
+          got="$(sha256sum "$RUNNER_TEMP/flathub.flatpakrepo" | cut -d' ' -f1)"
+          if [ -n "$FLATHUB_REPO_SHA256" ] && [ "$got" != "$FLATHUB_REPO_SHA256" ]; then
+            echo "flathub.flatpakrepo has sha256 $got, flatpak/runtime.env pins $FLATHUB_REPO_SHA256"; exit 1
+          fi
+          flatpak remote-add --user --if-not-exists flathub "$RUNNER_TEMP/flathub.flatpakrepo"
+          flatpak install --user -y --noninteractive flathub "org.freedesktop.Platform//$RUNTIME_BRANCH" "org.freedesktop.Sdk//$RUNTIME_BRANCH"
+          arch="$(flatpak --default-arch)"
+          for ref in Platform Sdk; do
+            var="$(echo "$ref" | tr a-z A-Z)_COMMIT_$arch"; pin="$(eval echo "\${$var:-}")"
+            if [ -n "$pin" ]; then
+              flatpak update --user -y --noninteractive --commit="$pin" "org.freedesktop.$ref//$RUNTIME_BRANCH"
+            fi
+            have="$(flatpak info --user --show-commit "org.freedesktop.$ref//$RUNTIME_BRANCH")"
+            [ -z "$pin" ] || [ "$have" = "$pin" ] || { echo "$ref is at $have, pinned $pin"; exit 1; }
+            echo "$var=$have" >> "$RUNNER_TEMP/commits.txt"
+          done
+          echo "FLATHUB_REPO_SHA256=$got" >> "$RUNNER_TEMP/commits.txt"
+          echo "::notice title=runtime commits ($RUNTIME_BRANCH)::$(tr '\n' ' ' < "$RUNNER_TEMP/commits.txt")"
+          EOS
+      - name: Build the bundle
+        run: tools/ci-run.sh flatpak-build flatpak/build-bundle.sh "${{ matrix.app }}"
+      - name: Install and smoke test
+        run: tools/ci-run.sh flatpak-test sh -c 'dbus-run-session -- flatpak/test-bundle.sh "$0" dist/flatpak/*.flatpak' "${{ matrix.app }}"
+      - name: Size
+        run: ls -l dist/flatpak
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flatpak-${{ matrix.app }}
+          path: dist/flatpak/*.flatpak
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: attach to releases
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: bundle
+    runs-on: ubuntu-24.04
+    environment: packaging
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: flatpak-*
+          path: bundles
+          merge-multiple: true
+      - name: Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ secrets.RELEASE_ASSETS_TOKEN }}
+        run: tools/ci-run.sh flatpak-publish flatpak/publish.sh bundles

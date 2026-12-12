@@ -52,7 +52,8 @@ sudo dnf install axross axross-markdown axross-amp
 ```
 
 Arch Linux: the six PKGBUILDs are in `*/aur/` (to be published on the AUR; until then `makepkg -si` in the directory).
-Flathub: not yet (see `flathub/USER-GUIDE.md`).
+Flatpak: single-file bundles on the releases of this repository, see [`flatpak/README.md`](flatpak/README.md) (not on Flathub;
+for a hand-written Flathub submission see `flathub/USER-GUIDE.md`).
 
 If the repository is renamed, replace `axross-packaging` in the URLs above (GitHub Pages path = repository name).
 
@@ -81,6 +82,7 @@ If the repository is renamed, replace `axross-packaging` in the URLs above (GitH
 | `apt/` | repository assembly (reprepro) and signing, landing page |
 | `tools/` | lock derivation and checks, AUR sync, Flathub fact tables |
 | `upstream-patches/` | patches for the three app repositories (update marker, metainfo): see `docs/UPSTREAM-PATCHES.md` |
+| `flatpak/` | own-channel Flatpak bundles (manifests, build/test/publish scripts), see `flatpak/README.md` |
 | `flathub/` | the German guide for submitting to Flathub yourself, fact tables, reference drafts (do not submit) |
 | `aur/` | the AUR push script (not run yet) and the 0BSD licence for the packaging |
 | `.github/workflows/` | `packages.yml` (build, lint, install test, sign, publish), `validate-packaging.yml`, `distro-native.yml` (axross and axross-markdown against the distributions' own Python libraries) |

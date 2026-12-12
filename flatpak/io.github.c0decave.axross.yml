@@ -1,0 +1,38 @@
+# Own-channel Flatpak (a single-file bundle on GitHub releases). NOT for Flathub: Flathub does not accept
+# AI-assisted manifests. Built by .github/workflows/flatpak.yml through flatpak/build-bundle.sh, which sets the
+# runtime branch from flatpak/runtime.env. The program is the same as in the .deb/.rpm: common/stage.sh with the
+# prefix /app (the upstream release, sha256-pinned in axross/pkg/app.env; Python dependencies from the hash-pinned lock).
+id: io.github.c0decave.axross
+runtime: org.freedesktop.Platform
+runtime-version: '@RUNTIME_BRANCH@'
+sdk: org.freedesktop.Sdk
+command: axross
+finish-args:
+  - --share=network                 # remote protocols (SFTP, SMB, S3, WebDAV, ...) are the point of the app
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio               # the media viewer
+  - --socket=ssh-auth                 # the SSH agent for SFTP
+  - --talk-name=org.freedesktop.secrets   # the keyring: stored passwords
+  - --filesystem=home                 # a file manager: the user's files
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+  - --env=AXROSS_NO_UPDATE_CHECK=1
+  # not possible in the sandbox: NFS/iSCSI mounts, FUSE, pkexec ("Open as root"), USB devices for ADB
+modules:
+  - name: axross
+    buildsystem: simple
+    build-options:
+      # stage.sh downloads the release (sha256-checked) and pip the locked wheels (--require-hashes)
+      build-args:
+        - --share=network
+    build-commands:
+      - APP=axross ROOT="$PWD/stage" CACHE="$PWD/cache" WORK="$PWD/work" STAGE_USR=/app sh common/stage.sh
+      - cp -a stage/app/. /app/
+    sources:
+      - {type: dir, path: ../common, dest: common}
+      - {type: dir, path: ../tools, dest: tools}
+      - {type: dir, path: ../axross, dest: axross}

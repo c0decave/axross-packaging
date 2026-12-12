@@ -1,0 +1,12 @@
+@APP@ @VERSION@ as a single-file Flatpak bundle (own channel, not Flathub). The program inside is the upstream
+release [v@VERSION@](https://github.com/c0decave/@APP@/releases/tag/v@VERSION@), sha256-pinned, built and tested by
+[flatpak.yml](https://github.com/c0decave/axross-packaging/blob/main/.github/workflows/flatpak.yml).
+
+```sh
+sha256sum -c SHA256SUMS
+flatpak install --user ./@APP@-@VERSION@-x86_64.flatpak   # fetches the runtime from Flathub
+flatpak run @APP_ID@
+```
+
+A bundle does not update itself: install the next one the same way. See
+[flatpak/README.md](https://github.com/c0decave/axross-packaging/blob/main/flatpak/README.md).
