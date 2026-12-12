@@ -56,19 +56,37 @@
   </supports>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.1/docs/window.png</image>
+      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.4/docs/window.png</image>
       <caption>The player window</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.1/docs/designs.png</image>
+      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.4/docs/designs.png</image>
       <caption>The ten designs</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.1/docs/mixer.png</image>
+      <image>https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.4/docs/mixer.png</image>
       <caption>The mixer tab</caption>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.17.4" date="2026-12-09">
+      <description>
+        <p>Quit in the menu and Ctrl+Q (Command+Q on macOS), asking first while an update is being downloaded; serde_json 1.0.157 and serde 1.0.228.</p>
+      </description>
+      <url type="details">https://github.com/c0decave/axross-amp/releases/tag/v0.17.4</url>
+    </release>
+    <release version="0.17.3" date="2026-12-06">
+      <description>
+        <p>Hardening carried over from the sister projects: no folder in the shared temporary directory any more, and the Bluetooth tests run in the CI.</p>
+      </description>
+      <url type="details">https://github.com/c0decave/axross-amp/releases/tag/v0.17.3</url>
+    </release>
+    <release version="0.17.2" date="2026-12-04">
+      <description>
+        <p>A speaker or headset that stays connected and awake: Keep connected in the Bluetooth tab.</p>
+      </description>
+      <url type="details">https://github.com/c0decave/axross-amp/releases/tag/v0.17.2</url>
+    </release>
     <release version="0.17.1" date="2026-11-27">
       <description>
         <p>A cover picture for every track without one, titles that scroll so they can be read in full, the faster graphics card of a laptop with two, and an audio output that comes back after it was lost.</p>

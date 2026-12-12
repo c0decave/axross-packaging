@@ -72,7 +72,7 @@ def write(path, header, rows):
     print(path, len(rows), "rows")
 
 
-write("axross-amp-crates-v0.17.1.tsv", ["crate", "version", "url", "sha256"], [list(r) for r in crates("v0.17.1")])
+write("axross-amp-crates-v0.17.4.tsv", ["crate", "version", "url", "sha256"], [list(r) for r in crates("v0.17.4")])
 
 for app, lockfile in (("axross", "axross/pkg/requirements.lock"), ("axross-markdown", "axross-markdown/pkg/requirements.lock")):
     rows = []

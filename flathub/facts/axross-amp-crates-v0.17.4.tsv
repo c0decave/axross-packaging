@@ -279,7 +279,7 @@ phf_macros	0.14.0	https://static.crates.io/crates/phf_macros/phf_macros-0.14.0.c
 phf_shared	0.14.0	https://static.crates.io/crates/phf_shared/phf_shared-0.14.0.crate	c6fd9027e2d9319be6349febd1db4e8d02aa544921200c9b777720ac34a3aa89
 pin-project	1.1.13	https://static.crates.io/crates/pin-project/pin-project-1.1.13.crate	2466b2336ed02bcdca6b294417127b90ec92038d1d5c4fbeac971a922e0e0924
 pin-project-internal	1.1.13	https://static.crates.io/crates/pin-project-internal/pin-project-internal-1.1.13.crate	c96395f0a926bc13b1c17622aaddda1ecb55d49c8f1bf9777e4d877800a43f8b
-pin-project-lite	0.2.17	https://static.crates.io/crates/pin-project-lite/pin-project-lite-0.2.17.crate	a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd
+pin-project-lite	0.2.19	https://static.crates.io/crates/pin-project-lite/pin-project-lite-0.2.19.crate	f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe
 piper	0.2.5	https://static.crates.io/crates/piper/piper-0.2.5.crate	c835479a4443ded371d6c535cbfd8d31ad92c5d23ae9770a61bc155e4992a3c1
 pkg-config	0.3.34	https://static.crates.io/crates/pkg-config/pkg-config-0.3.34.crate	f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548
 plain	0.2.3	https://static.crates.io/crates/plain/plain-0.2.3.crate	b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6
@@ -334,10 +334,10 @@ sctk-adwaita	0.10.1	https://static.crates.io/crates/sctk-adwaita/sctk-adwaita-0.
 self_cell	1.3.0	https://static.crates.io/crates/self_cell/self_cell-1.3.0.crate	2ab42ca02749e120097e328d91d415325bdf43b1c72c4c8badf37375fe40a813
 semver	1.0.28	https://static.crates.io/crates/semver/semver-1.0.28.crate	8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd
 send_wrapper	0.6.0	https://static.crates.io/crates/send_wrapper/send_wrapper-0.6.0.crate	cd0b0ec5f1c1ca621c432a25813d8d60c88abe6d3e08a3eb9cf37d97a0fe3d73
-serde	1.0.229	https://static.crates.io/crates/serde/serde-1.0.229.crate	4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba
-serde_core	1.0.229	https://static.crates.io/crates/serde_core/serde_core-1.0.229.crate	67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48
-serde_derive	1.0.229	https://static.crates.io/crates/serde_derive/serde_derive-1.0.229.crate	e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348
-serde_json	1.0.154	https://static.crates.io/crates/serde_json/serde_json-1.0.154.crate	e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6
+serde	1.0.228	https://static.crates.io/crates/serde/serde-1.0.228.crate	9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e
+serde_core	1.0.228	https://static.crates.io/crates/serde_core/serde_core-1.0.228.crate	41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad
+serde_derive	1.0.228	https://static.crates.io/crates/serde_derive/serde_derive-1.0.228.crate	d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79
+serde_json	1.0.157	https://static.crates.io/crates/serde_json/serde_json-1.0.157.crate	debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc
 serde_repr	0.1.21	https://static.crates.io/crates/serde_repr/serde_repr-0.1.21.crate	8d3b1629de253c70a0508c3899572da79ca359fdab27c7920ff00406df418906
 serde_spanned	1.1.2	https://static.crates.io/crates/serde_spanned/serde_spanned-1.1.2.crate	4e7523beb55eece201a2356bee0bbca0d1ab466c14c07703b2e0ee6d42cb0c2c
 shlex	2.0.1	https://static.crates.io/crates/shlex/shlex-2.0.1.crate	f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba
