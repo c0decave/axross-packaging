@@ -5,16 +5,27 @@ Linux packages for the axross apps: **axross** (file manager), **axross-markdown
 
 ## Install (users)
 
-Debian 12 (bookworm), Debian 13 (trixie), Ubuntu 24.04 LTS (noble):
+| Suite | Release (and derivatives) | amd64 | arm64 |
+|---|---|---|---|
+| `bookworm` | Debian 12, LMDE 6 | axross, axross-markdown, axross-amp | – |
+| `trixie` | Debian 13, LMDE 7 | axross, axross-markdown, axross-amp | axross, axross-markdown |
+| `jammy` | Ubuntu 22.04 LTS, Mint 21, Pop!_OS 22.04, Zorin 17 | axross-amp | – |
+| `noble` | Ubuntu 24.04 LTS, Mint 22, Pop!_OS 24.04, elementary 8, Zorin 18 | axross, axross-markdown, axross-amp | axross, axross-markdown |
+| `resolute` | Ubuntu 26.04 LTS | axross, axross-markdown, axross-amp | axross, axross-markdown |
+
+Why the gaps: axross and axross-markdown need Python >= 3.11 (Ubuntu 22.04 has 3.10); their arm64 builds need PyQt6's
+aarch64 wheel, which needs glibc >= 2.39 (Debian 12 has 2.36); axross-amp has no released Linux arm64 binary. Ubuntu
+25.10 reached its end of life in July 2026 and gets no suite.
+
 
 ```sh
 sudo install -d -m 0755 /usr/share/keyrings
 curl -fsSL https://c0decave.github.io/axross-packaging/axross-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/axross-archive-keyring.gpg >/dev/null
-echo "deb [signed-by=/usr/share/keyrings/axross-archive-keyring.gpg] https://c0decave.github.io/axross-packaging/apt $(. /etc/os-release; echo $VERSION_CODENAME) main" \
+echo "deb [signed-by=/usr/share/keyrings/axross-archive-keyring.gpg] https://c0decave.github.io/axross-packaging/apt $(. /etc/os-release; echo ${UBUNTU_CODENAME:-${DEBIAN_CODENAME:-$VERSION_CODENAME}}) main" \
   | sudo tee /etc/apt/sources.list.d/axross.list
 sudo apt update
-sudo apt install axross axross-markdown axross-amp      # any of the three
+sudo apt install axross axross-markdown axross-amp      # any of them your suite has (table above)
 ```
 
 The one line that matters is the `deb [signed-by=...]` line: it trusts the key **only for this repository**. The same
@@ -28,7 +39,8 @@ Components: main
 Signed-By: /usr/share/keyrings/axross-archive-keyring.gpg
 ```
 
-(use `trixie` or `noble` as the suite on those systems). The signing key's fingerprint is
+(use `trixie`, `jammy`, `noble` or `resolute` as the suite on those systems; on Mint and other Ubuntu derivatives
+the Ubuntu suite, which `UBUNTU_CODENAME` in `/etc/os-release` names). The signing key's fingerprint is
 `A09C D52E B034 1CCF D623  D314 5758 B110 388C 9B57`; check it with
 `gpg --show-keys /usr/share/keyrings/axross-archive-keyring.gpg`.
 
@@ -50,7 +62,7 @@ If the repository is renamed, replace `axross-packaging` in the URLs above (GitH
   under `/usr/lib/<app>/venv` with every dependency from a **hash-pinned lock file** (`pip --require-hashes`, wheels only,
   except three pure-Python packages PyPI has no wheel for). The distributions' own Python packages are older than the
   floors the apps require (paramiko >= 5, Pillow >= 13, cryptography >= 50, PyQt6 < 6.12), so they are not used. The
-  system `python3` is used (Debian 12: 3.11, Ubuntu 24.04: 3.12, Debian 13: 3.13, Fedora: 3.14). Debian 12 has Python 3.11:
+  system `python3` is used (Debian 12: 3.11, Ubuntu 24.04: 3.12, Debian 13: 3.13, Ubuntu 26.04 and Fedora: 3.14). Debian 12 has Python 3.11:
   numpy and puremagic are the newest versions that still support it (`axross/pkg/requirements-py311-overrides.lock`).
 - **axross-amp:** the signed upstream release binary (Rust, crates linked in), sha256-pinned.
 - No package checks GitHub for new releases: `/etc/<app>/no-update-check` (a config file) and the `/usr/bin` command switch
@@ -86,7 +98,7 @@ the security floors, the distributions backport security fixes into the older ve
 
 ## Building locally
 
-On a Debian 12/13 or Ubuntu 24.04 machine (`python3 python3-venv python3-pip curl dpkg-dev`):
+On a Debian 12/13 or Ubuntu 24.04/26.04 machine (`python3 python3-venv python3-pip curl dpkg-dev`):
 
 ```sh
 deb/build-deb.sh axross local        # writes dist/axross_<version>-1~local_<arch>.deb

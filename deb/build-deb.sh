@@ -1,9 +1,9 @@
 #!/bin/sh
 # Build the .deb of one app for one suite. Run from the root of this repository, in the suite's container
-# (debian:bookworm, debian:trixie, ubuntu:24.04) or on a machine of that release.
+# (debian:bookworm, debian:trixie, ubuntu:22.04, ubuntu:24.04, ubuntu:26.04) or on a machine of that release.
 #
 #   deb/build-deb.sh APP SUITE [REVISION]       APP: axross | axross-markdown | axross-amp
-#                                               SUITE: bookworm | trixie | noble | local
+#                                               SUITE: bookworm | trixie | jammy | noble | resolute | local
 #   writes dist/APP_VERSION-REVISION~TAG_ARCH.deb
 #
 # Build needs: python3 python3-venv python3-pip (python apps), curl, ca-certificates, dpkg-dev, gzip.
@@ -22,7 +22,9 @@ MAINTAINER="c0decave <c0decave@users.noreply.github.com>"
 case "$SUITE" in
     bookworm) TAG=deb12;;
     trixie)   TAG=deb13;;
+    jammy)    TAG=ubuntu22.04;;
     noble)    TAG=ubuntu24.04;;
+    resolute) TAG=ubuntu26.04;;
     local)    TAG=local;;
     *) echo "build-deb: unknown suite $SUITE" >&2; exit 2;;
 esac

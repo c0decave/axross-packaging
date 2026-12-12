@@ -18,13 +18,21 @@
 <a href="https://github.com/c0decave/axross-amp">axross-amp</a> (music player).
 Python dependencies are bundled in each package, so they do not depend on the versions your distribution ships.</p>
 
-<h2>Debian 12 (bookworm), Debian 13 (trixie), Ubuntu 24.04 (noble)</h2>
+<h2>Debian 12 (bookworm), Debian 13 (trixie), Ubuntu 22.04 (jammy), 24.04 (noble), 26.04 (resolute)</h2>
+<table>
+<tr><th>Suite</th><th>Also for</th><th>amd64</th><th>arm64</th></tr>
+<tr><td>bookworm</td><td>LMDE 6</td><td>axross, axross-markdown, axross-amp</td><td>&ndash;</td></tr>
+<tr><td>trixie</td><td>LMDE 7</td><td>axross, axross-markdown, axross-amp</td><td>axross, axross-markdown</td></tr>
+<tr><td>jammy</td><td>Mint 21, Pop!_OS 22.04, Zorin 17</td><td>axross-amp</td><td>&ndash;</td></tr>
+<tr><td>noble</td><td>Mint 22, Pop!_OS 24.04, elementary 8, Zorin 18</td><td>axross, axross-markdown, axross-amp</td><td>axross, axross-markdown</td></tr>
+<tr><td>resolute</td><td></td><td>axross, axross-markdown, axross-amp</td><td>axross, axross-markdown</td></tr>
+</table>
 <pre><code>sudo install -d -m 0755 /usr/share/keyrings
 curl -fsSL @BASE@/axross-archive-keyring.gpg | sudo tee /usr/share/keyrings/axross-archive-keyring.gpg &gt;/dev/null
-echo "deb [signed-by=/usr/share/keyrings/axross-archive-keyring.gpg] @BASE@/apt $(. /etc/os-release; echo $VERSION_CODENAME) main" \
+echo "deb [signed-by=/usr/share/keyrings/axross-archive-keyring.gpg] @BASE@/apt $(. /etc/os-release; echo ${UBUNTU_CODENAME:-${DEBIAN_CODENAME:-$VERSION_CODENAME}}) main" \
   | sudo tee /etc/apt/sources.list.d/axross.list
 sudo apt update
-sudo apt install axross axross-markdown axross-amp</code></pre>
+sudo apt install axross axross-markdown axross-amp     # what your suite has (see the table)</code></pre>
 <p>Key fingerprint: <code>@FPR@</code></p>
 
 <h2>Fedora</h2>
