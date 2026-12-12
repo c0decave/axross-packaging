@@ -18,7 +18,11 @@ fi
 echo "check-libs: libraries that are not found:"
 cat "$report"
 # must-have: Qt core, the xcb platform plugin, the PyQt6 modules the programs import first
-if awk '/^\//{f=$0; next} f ~ /(libQt6(Core|Gui|Widgets|DBus|Svg|Network)\.so|platforms\/libqxcb\.so|PyQt6\/(QtCore|QtGui|QtWidgets)\.abi3\.so)/ {found=1} END{exit !found}' "$report"; then
+must="$(awk '/^\//{f=$0; next} f ~ /(libQt6(Core|Gui|Widgets|DBus|Svg|Network)\.so|platforms\/libqxcb\.so|PyQt6\/(QtCore|QtGui|QtWidgets)\.abi3\.so)/ {print f ": " $1}' "$report")"
+if [ -n "$must" ]; then
+    # (last, so that the CI annotation, which keeps the tail of the output, shows them)
+    echo "check-libs: needed to start, not found:"
+    echo "$must"
     echo "check-libs: FAIL - a library Qt needs to start is missing (see above): add its package to Depends" >&2
     rm -f "$report"
     exit 1

@@ -36,7 +36,13 @@ if command -v desktop-file-validate >/dev/null; then
     echo "$dfv"
     if echo "$dfv" | grep ': error:' | grep -qv 'SingleMainWindow'; then fail "desktop-file-validate"; fi
 fi
-if command -v appstreamcli >/dev/null; then appstreamcli validate --no-net "/usr/share/metainfo/$APP_ID.metainfo.xml" || fail "appstreamcli validate"; fi
+if command -v appstreamcli >/dev/null; then
+    # (appstream before 0.16, Ubuntu 22.04, fails on warnings, e.g. url type vcs-browser of a newer specification:
+    # only errors fail the test)
+    asv="$(appstreamcli validate --no-net "/usr/share/metainfo/$APP_ID.metainfo.xml" 2>&1)" || true
+    echo "$asv"
+    if echo "$asv" | grep -q '^E: '; then fail "appstreamcli validate"; fi
+fi
 ls /usr/share/icons/hicolor/*/apps/"$APP_ID".* >/dev/null 2>&1 || fail "icon missing"
 ok "desktop file, metainfo, icon"
 
