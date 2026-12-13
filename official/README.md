@@ -17,7 +17,7 @@ The CI scripts are in `ci/`. They replace the maintainer placeholder with a CI-o
 - **Debian**: lintian --pedantic -I -E reports no errors or warnings. CI leaves out
   `initial-upload-closes-no-bugs` and `wrong-bug-number-in-closes` until the ITP number replaces
   `#NNNNNNN`. What remains, and why it stays:
-  - I `patch-not-forwarded-upstream`: patch 0004, until upstream has the fix.
+  - I `patch-not-forwarded-upstream`: patch 0004, fixed upstream; it goes with the next release.
   - P `maintainer-manual-page` (2): the man pages are in `debian/` until upstream ships them.
   - P `package-uses-old-debhelper-compat-version 13`: compat 13 was chosen; 14 is now available.
   - P `redundant-rules-requires-root-no-field`: `no` is the default now; the field is kept on purpose.
@@ -124,11 +124,12 @@ covers, in all three trees:
     marker. If upstream switches to a build-time switch instead, set that switch and remove the
     `/etc` file.
   - `desktop-entry-and-appstream-metadata`: adds `packaging/linux/`.
-- **Not yet upstream** (needs an upstream fix before the next release, else it stays):
-  `release-the-image-reader-before-its-buffer`. `markdown_view.decode()` frees its `QBuffer`
-  before its `QImageReader`. With Qt's image format plugins installed, the TIFF plugin then closes
-  a deleted device, and every TIFF picture crashes the viewer (SIGSEGV seen on sid with Python 3.14
-  and on rawhide with 3.15).
+- **Patch 0004** `release-the-image-reader-before-its-buffer` (RPM `Patch3`/the fourth `Patch:`)
+  also goes away with the next axross-markdown release. `markdown_view.decode()` freed its `QBuffer`
+  before its `QImageReader`. With Qt's image format plugins installed, the TIFF plugin then closed
+  a deleted device, and every TIFF picture crashed the viewer (SIGSEGV seen on sid with Python 3.14
+  and on rawhide with 3.15). Upstream fixed it on `main` (the reader owns its buffer and lets go of
+  it first; a regression test decodes a TIFF). Keep the patch for 0.17.5.
 - **Man pages** `axross-markdown.1` and `axross-mdcat.1`: kept in `debian/` and as RPM `Source1`/`Source2`
   until upstream ships them.
 - **Icons**: renamed at install time from `packaging/icons/axross-logo-*.png`. Use upstream's
@@ -144,5 +145,9 @@ covers, in all three trees:
     which expects the update checks to be on, while the installed `/etc/axross-markdown/no-update-check`
     turns them off. Upstream's tests should point `DISTRIBUTION_MARKER` at a missing file in
     `conftest.py`, not only in `test_markdown_update.py`.
+
+  Upstream's `main` has all three now (the first marked `timing`, the second skipped when installed,
+  the marker pointed at a missing file in `conftest.py`): drop the `-k` and both `--deselect` with the
+  next release.
 
   When upstream adds the offline markers, use them (for example `-m 'not timing and not network'`).
