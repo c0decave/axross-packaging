@@ -4,7 +4,7 @@ Priority: optional
 Maintainer: MAINTAINER NAME <email>
 Build-Depends:
  debhelper-compat (= 13),
- dh-python,
+ dh-sequence-python3,
  pybuild-plugin-pyproject,
  python3-all,
  python3-setuptools (>= 77),
@@ -44,4 +44,4 @@ Description: GitHub Markdown viewer with an outline and themes
  that shows its real address.
  .
  The package also contains axross-mdcat, which prints Markdown in the
- terminal with colours, tables and highlighted code.
+ terminal with colors, tables and highlighted code.

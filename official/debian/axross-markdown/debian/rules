@@ -18,6 +18,8 @@ export PYBUILD_TEST_CUSTOM = 1
 export PYBUILD_TEST_ARGS = cd {dir} && AXROSS_MARKDOWN_TEST_INSTALLED=1 \
 	PYTHONPATH={build_dir} {interpreter} -m pytest -p no:cacheprovider \
 	-m 'not timing' $(patsubst %,tests/%.py,$(TESTS))
+# (the programs the tests start write byte code into the build directory)
+export PYBUILD_AFTER_TEST = find {build_dir} -name __pycache__ -type d -prune -print0 | xargs -0r rm -rf
 
 ICONS = 16 32 64 128 256 512
 

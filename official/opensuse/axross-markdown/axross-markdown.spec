@@ -81,7 +81,7 @@ nothing is loaded from the network. A web link opens only after a question
 that shows its real address.
 
 The package also contains axross-mdcat, which prints Markdown in the
-terminal with colours, tables and highlighted code.
+terminal with colors, tables and highlighted code.
 
 %prep
 %autosetup -p1 -n axross_markdown-%{version}
@@ -92,6 +92,8 @@ terminal with colours, tables and highlighted code.
 %install
 %pyproject_install
 %python_expand %fdupes %{buildroot}%{$python_sitelib}
+# (fdupes links equal files: the byte code again, for the mtimes of the links)
+%python_compileall
 install -D -m 0644 -t %{buildroot}%{_mandir}/man1 %{SOURCE1} %{SOURCE2}
 echo ".so man1/axross-markdown.1" > %{buildroot}%{_mandir}/man1/axross-markdown-gui.1
 install -D -m 0644 -t %{buildroot}%{_datadir}/applications packaging/linux/%{appid}.desktop

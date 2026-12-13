@@ -1,0 +1,2 @@
+# axross-mdcat is the name of the terminal program the package contains, not a misspelling
+addFilter("spelling-error .*'mdcat'")

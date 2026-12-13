@@ -1,0 +1,4 @@
+# The About dialog reads it from the package directory (ui/markdown_about.py:
+# licences_path()); it lists the licences of the parts of upstream's one-file
+# programs.
+axross-markdown: package-contains-documentation-outside-usr-share-doc [usr/lib/python3/dist-packages/axross_markdown/THIRD_PARTY_LICENSES.txt]

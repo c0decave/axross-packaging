@@ -58,7 +58,7 @@ nothing is loaded from the network. A web link opens only after a question
 that shows its real address.
 
 The package also contains axross-mdcat, which prints Markdown in the
-terminal with colours, tables and highlighted code.
+terminal with colors, tables and highlighted code.
 
 
 %prep

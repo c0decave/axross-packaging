@@ -25,7 +25,7 @@ X-Debbugs-Cc: debian-devel@lists.debian.org, debian-python@lists.debian.org
  that shows its real address.
  .
  The package also contains axross-mdcat, which prints Markdown in the
- terminal with colours, tables and highlighted code.
+ terminal with colors, tables and highlighted code.
 
 - Why is this package useful? It is a viewer, not an editor, built on
   PyQt6 and markdown-it-py without a web engine: no JavaScript, no remote
