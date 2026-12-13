@@ -18,11 +18,17 @@ chown -R "$BUILDER" "$work"
 rc=0
 as_builder "cd '$work' && fedora-review -v -n axross-markdown -m fedora-rawhide-x86_64 \
     --mock-options='--no-cleanup-after --no-clean --isolation=simple --config-opts=use_bootstrap_image=False'" || rc=$?
-review="$work/axross-markdown/review.txt"
-if [ -f "$review" ]; then
-    cat "$review"
-    grep -E '^\[!\]' "$review" > "$work/failed.txt" || true
-    annotate fedora-review "$work/failed.txt"
-    cp "$review" "$REPO/review.txt"
+review="$(find "$work" -name review.txt | head -n 1)"
+if [ -z "$review" ]; then
+    echo "::error title=fedora-review::no review.txt (exit $rc); files: $(cd "$work" && find . -maxdepth 2 | head -n 30 | tr '\n' ' ')"
+    exit 1
 fi
+cat "$review"
+cp "$review" "$REPO/review.txt"
+grep -E '^\[!\]' "$review" > "$work/failed.txt" || true
+annotate "fedora-review [!]" "$work/failed.txt"
+echo "::notice title=fedora-review::$(grep -c '^\[!\]' "$review") [!], $(grep -c '^\[?\]' "$review") [?], $(grep -c '^\[x\]' "$review") [x]; exit $rc"
+# rpmlint as fedora-review ran it (on the mock build)
+sed -n '/^Rpmlint$/,/^$/p; /checks have been run/p' "$review" | grep -E ': [EW]: |checks have been run' > "$work/rpmlint.txt" || true
+annotate "fedora-review rpmlint" "$work/rpmlint.txt"
 exit $rc
