@@ -3,9 +3,12 @@
 # AXROSS_MARKDOWN_TEST_INSTALLED refuses to run against src/), with the default
 # python3. Not run: the tests marked "timing", which pass or fail by elapsed
 # time only, the "never holds up the window" tests (elapsed time too, not yet
-# marked upstream), and a test of upstream's own CI set-up.
+# marked upstream), a test of upstream's own CI set-up, and a test of the
+# update scheduler that expects the checks on: the installed package's
+# /etc/axross-markdown/no-update-check keeps them off, as it should.
 set -eu
 export AXROSS_MARKDOWN_TEST_INSTALLED=1 QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1
 python3 -m pytest -p no:cacheprovider -m 'not timing' -k 'not holds_up_the_window' \
     --deselect tests/test_markdown_timing_marks.py::test_sad_the_blocking_job_runs_the_security_tests_and_makes_budgets_warnings \
+    --deselect tests/test_markdown_settings_bugs29.py::test_sad_the_scheduler_and_the_controller_do_nothing_for_a_file_in_doubt \
     tests

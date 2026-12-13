@@ -119,6 +119,10 @@ covers, in all three trees:
   - the `never_holds_up_the_window` tests of `test_markdown_reader_bugs2.py`, which measure elapsed
     time but are not marked `timing`;
   - `test_markdown_timing_marks.py::test_sad_the_blocking_job_runs_the_security_tests_and_makes_budgets_warnings`,
-    which starts pytest itself and fails under `AXROSS_MARKDOWN_TEST_INSTALLED`.
+    which starts pytest itself and fails under `AXROSS_MARKDOWN_TEST_INSTALLED`;
+  - `test_markdown_settings_bugs29.py::test_sad_the_scheduler_and_the_controller_do_nothing_for_a_file_in_doubt`,
+    which expects the update checks to be on, while the installed `/etc/axross-markdown/no-update-check`
+    turns them off. Upstream's tests should point `DISTRIBUTION_MARKER` at a missing file in
+    `conftest.py`, not only in `test_markdown_update.py`.
 
   When upstream adds the offline markers, use them (for example `-m 'not timing and not network'`).
