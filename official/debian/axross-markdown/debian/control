@@ -1,6 +1,6 @@
 Source: axross-markdown
 Section: text
-Maintainer: MAINTAINER NAME <email>
+Maintainer: Marco Lux <marco.lux101@gmail.com>
 Build-Depends:
  debhelper-compat (= 13),
  dh-sequence-python3,

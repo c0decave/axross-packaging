@@ -34,11 +34,9 @@ The CI scripts are in `ci/`. They replace the maintainer placeholder with a CI-o
 
 ## Before you submit (all trees)
 
-- Replace `MAINTAINER NAME <email>` with your name and address. It appears in `debian/control`,
-  `debian/changelog`, `debian/copyright` (the `debian/*` stanza), the Fedora `%changelog` and the
-  openSUSE `.changes`. Use the same identity everywhere.
-- Copyright holder: `debian/copyright` says `2026 c0decave`, while upstream `NOTICE` names the
-  holder in full. Write it the way `NOTICE` does if you want the two to match.
+- Maintainer: `Marco Lux <marco.lux101@gmail.com>` everywhere (`debian/control`, `debian/changelog`,
+  `debian/copyright`, the Fedora `%changelog`, the openSUSE `.changes`, the ITP). Copyright holder in
+  `debian/copyright`: `2026 Marco Lux`, as upstream `NOTICE` states it.
 - Disclose AI assistance. The drafts already contain the sentence. Commits get an
   `Assisted-by:` trailer.
 - Build it once yourself (see each tree below), because you sign or submit what you built.

@@ -120,5 +120,5 @@ export AXROSS_MARKDOWN_TEST_INSTALLED=1
 
 
 %changelog
-* Sun Dec 13 2026 MAINTAINER NAME <email> - 0.17.5-1
+* Sun Dec 13 2026 Marco Lux <marco.lux101@gmail.com> - 0.17.5-1
 - Initial package

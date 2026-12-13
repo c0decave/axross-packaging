@@ -4,7 +4,7 @@ Upstream-Contact: https://github.com/c0decave/axross-markdown/issues
 Source: https://github.com/c0decave/axross-markdown
 
 Files: *
-Copyright: 2026 c0decave
+Copyright: 2026 Marco Lux
 License: Apache-2.0
 Comment: The code is axross's Markdown viewer (https://github.com/c0decave/axross),
  written out by axross's export script; same author, same licence. See NOTICE.
@@ -17,7 +17,7 @@ Comment: DejaVu fonts 2.37 (Sans, Sans Bold, Sans Mono), used only by the tests
  Vera fonts are in the public domain.
 
 Files: debian/*
-Copyright: 2026 MAINTAINER NAME <email>
+Copyright: 2026 Marco Lux <marco.lux101@gmail.com>
 License: Apache-2.0
 
 License: Apache-2.0

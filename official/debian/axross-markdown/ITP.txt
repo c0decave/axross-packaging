@@ -3,7 +3,7 @@ Subject: ITP: axross-markdown -- GitHub Markdown viewer with an outline and them
 
 Package: wnpp
 Severity: wishlist
-Owner: MAINTAINER NAME <email>
+Owner: Marco Lux <marco.lux101@gmail.com>
 X-Debbugs-Cc: debian-devel@lists.debian.org, debian-python@lists.debian.org
 
 * Package name    : axross-markdown

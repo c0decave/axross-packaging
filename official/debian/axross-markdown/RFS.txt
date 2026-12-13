@@ -55,4 +55,4 @@ Notes for the sponsor:
 
 Regards,
 --
-  MAINTAINER NAME
+  Marco Lux
