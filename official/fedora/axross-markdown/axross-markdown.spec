@@ -23,6 +23,9 @@ Patch:          axross-markdown-0.17.5-no-upper-bound-on-pyqt6.patch
 Patch:          axross-markdown-0.17.5-distribution-package-keeps-update-checks-off.patch
 # Desktop entry and AppStream metainfo (packaging/linux/). Upstream after 0.17.5.
 Patch:          axross-markdown-0.17.5-desktop-entry-and-appstream-metadata.patch
+# A picture's QImageReader is deleted before its QBuffer: Qt's TIFF plugin
+# closes the device then (SIGSEGV on rawhide otherwise). Not upstream yet.
+Patch:          axross-markdown-0.17.5-release-the-image-reader-before-its-buffer.patch
 
 BuildArch:      noarch
 

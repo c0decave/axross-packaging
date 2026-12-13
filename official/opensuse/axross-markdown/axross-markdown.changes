@@ -10,4 +10,6 @@ Sun Dec 13 12:00:00 UTC 2026 - MAINTAINER NAME <email>
   /etc/axross-markdown/no-update-check turns off the checks for
   new releases on GitHub
 - Add axross-markdown-0.17.5-desktop-entry-and-appstream-metadata.patch
+- Add axross-markdown-0.17.5-release-the-image-reader-before-its-buffer.patch:
+  a TIFF picture's QImageReader closed a deleted QBuffer (SIGSEGV)
 - Add man pages axross-markdown.1 and axross-mdcat.1

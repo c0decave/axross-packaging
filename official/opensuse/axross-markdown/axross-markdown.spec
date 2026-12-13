@@ -38,6 +38,8 @@ Patch0:         axross-markdown-0.17.5-no-upper-bound-on-pyqt6.patch
 Patch1:         axross-markdown-0.17.5-distribution-package-keeps-update-checks-off.patch
 # PATCH-FEATURE-UPSTREAM axross-markdown-0.17.5-desktop-entry-and-appstream-metadata.patch -- desktop entry and AppStream metainfo
 Patch2:         axross-markdown-0.17.5-desktop-entry-and-appstream-metadata.patch
+# PATCH-FIX-UPSTREAM axross-markdown-0.17.5-release-the-image-reader-before-its-buffer.patch -- a TIFF picture's reader closed a deleted QBuffer (SIGSEGV)
+Patch3:         axross-markdown-0.17.5-release-the-image-reader-before-its-buffer.patch
 BuildRequires:  %{python_module base >= 3.11}
 BuildRequires:  %{python_module pip}
 BuildRequires:  %{python_module setuptools >= 77}
