@@ -46,7 +46,8 @@ lint)
     ;;
 watch)
     cd "$SRC"
-    uscan --report --verbose 2>&1 | tee "$OUT/uscan.txt"
+    # (uscan exits 1 when there is nothing newer: the report says what it found)
+    { uscan --report --verbose 2>&1 || true; } | tee "$OUT/uscan.txt"
     grep -qE "Newest version of axross-markdown on remote site is [0-9.]+, (local version is|specified download version is) $VERSION" \
         "$OUT/uscan.txt"
     ;;

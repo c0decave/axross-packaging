@@ -59,7 +59,14 @@ build)
         mapfile -t brs < <(rpmspec -q --buildrequires "$SPEC" | sed -E 's/ +//g')
         install_pkgs "${brs[@]}"
     fi
-    as_builder "$RPMB -ba '$SPEC'"
+    sde=""
+    if [ "$DISTRO" = opensuse ]; then
+        # OBS sets SOURCE_DATE_EPOCH from the newest .changes entry: Python then writes hash-based
+        # byte code, whose check does not depend on the mtimes fdupes changes when it links files
+        sde="SOURCE_DATE_EPOCH=$(date -u -d "$(sed -n '2s/ - .*//p' "$PKG/axross-markdown.changes")" +%s) "
+        echo "$sde"
+    fi
+    as_builder "${sde}$RPMB -ba '$SPEC'"
     find "$TOP/RPMS" "$TOP/SRPMS" -name '*.rpm' -print
     ;;
 lint)

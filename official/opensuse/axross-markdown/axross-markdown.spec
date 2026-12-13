@@ -91,11 +91,6 @@ terminal with colors, tables and highlighted code.
 
 %install
 %pyproject_install
-# fdupes links equal files, which changes the mtime the byte code of a link
-# was made for: link, make the byte code anew, link the equal byte code
-%python_expand %fdupes %{buildroot}%{$python_sitelib}
-find %{buildroot}%{python_sitelib} -name __pycache__ -type d -prune -exec rm -rf {} +
-%python_compileall
 %python_expand %fdupes %{buildroot}%{$python_sitelib}
 install -D -m 0644 -t %{buildroot}%{_mandir}/man1 %{SOURCE1} %{SOURCE2}
 echo ".so man1/axross-markdown.1" > %{buildroot}%{_mandir}/man1/axross-markdown-gui.1
