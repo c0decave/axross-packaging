@@ -1,0 +1,48 @@
+To: submit@bugs.debian.org
+Subject: ITP: axross-markdown -- GitHub Markdown viewer with an outline and themes
+
+Package: wnpp
+Severity: wishlist
+Owner: MAINTAINER NAME <email>
+X-Debbugs-Cc: debian-devel@lists.debian.org, debian-python@lists.debian.org
+
+* Package name    : axross-markdown
+  Version         : 0.17.5
+  Upstream Contact: c0decave <c0decave@users.noreply.github.com>
+* URL             : https://github.com/c0decave/axross-markdown
+* License         : Apache-2.0
+  Programming Lang: Python
+  Description     : GitHub Markdown viewer with an outline and themes
+
+ axross-markdown shows GitHub-flavoured Markdown in a window of its own:
+ CommonMark, tables, task lists, footnotes, alerts, front matter and math
+ drawn as text. An outline sits beside the text, code is highlighted by
+ Pygments, and there are twelve themes. The page can be exported as HTML
+ or PDF.
+ .
+ Documents are shown, never run: no scripts, styles, frames or forms, and
+ nothing is loaded from the network. A web link opens only after a question
+ that shows its real address.
+ .
+ The package also contains axross-mdcat, which prints Markdown in the
+ terminal with colours, tables and highlighted code.
+
+- Why is this package useful? It is a viewer, not an editor, built on
+  PyQt6 and markdown-it-py without a web engine: no JavaScript, no remote
+  content, so a README from an untrusted archive can be read safely.
+  Debian has Markdown editors (retext, ghostwriter, apostrophe, formiko),
+  a terminal renderer (glow), grip (renders through GitHub's API for a web
+  browser) and Okular's Markdown backend (okular-extra-backends). This
+  one is a small standalone viewer with GitHub's extensions (alerts,
+  footnotes, task lists), an outline and themes, which works offline and
+  never runs or fetches anything, plus a terminal view.
+  [MAINTAINER: add one or two sentences on your own use of it.]
+- Dependencies: python3-pyqt6 (with .qtsvg), python3-markdown-it,
+  python3-mdit-py-plugins, python3-pygments, python3-pil. All are in
+  unstable; nothing is bundled. The upstream tests (about 2,000, offline,
+  Qt offscreen) run at build time and as autopkgtest.
+- I am the upstream author. I plan to maintain it within the Debian Python
+  Team and need a sponsor.
+- The Debian packaging was prepared with the help of an AI coding assistant
+  (Claude Code). I reviewed it, built and tested it in unstable, and take
+  full responsibility for it.

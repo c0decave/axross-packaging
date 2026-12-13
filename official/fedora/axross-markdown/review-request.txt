@@ -1,0 +1,38 @@
+Product:   Fedora
+Component: Package Review
+Summary:   Review Request: axross-markdown - GitHub Markdown viewer with an outline and themes
+Blocks:    FE-NEEDSPONSOR
+
+Spec URL: https://raw.githubusercontent.com/c0decave/axross-packaging/official/official/fedora/axross-markdown/axross-markdown.spec
+SRPM URL: [MAINTAINER: the src.rpm of your COPR build, see official/README.md]
+
+Description:
+axross-markdown shows GitHub-flavoured Markdown in a window of its own:
+CommonMark, tables, task lists, footnotes, alerts, front matter and math
+drawn as text. An outline sits beside the text, code is highlighted by
+Pygments, and there are twelve themes. Documents are shown, never run: no
+scripts, styles, frames or forms, and nothing is loaded from the network.
+The package also contains axross-mdcat, which prints Markdown in the
+terminal.
+
+Fedora Account System Username: [MAINTAINER: FAS username]
+
+This is my first package, and I need a sponsor.
+
+Notes:
+- I am the upstream author. The three patches are already upstream for the
+  release after 0.17.5: the PyQt6<6.12 bound is dropped (6.12 only removes
+  QtPdf, which is not used), /etc/axross-markdown/no-update-check keeps the
+  program's own update checks off, and packaging/linux/ adds the desktop
+  entry and AppStream metainfo. The man pages (Source1, Source2) will be
+  shipped upstream too.
+- All dependencies come from Fedora (python3-pyqt6, markdown-it-py,
+  mdit-py-plugins, pygments, pillow); nothing is bundled.
+- %check runs the upstream test suite (about 2,000 tests, offline, Qt
+  offscreen) against the installed files, without the tests marked
+  "timing" (they pass or fail by elapsed time only).
+- COPR build: [MAINTAINER: link]
+- rpmlint: [MAINTAINER: paste the output of rpmlint on the spec, SRPM and RPM]
+- AI disclosure (Fedora AI Contribution Policy): the spec was prepared with
+  the help of an AI coding assistant (Claude Code). I reviewed it, built and
+  tested it on rawhide, and take full responsibility for it.
