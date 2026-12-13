@@ -1,4 +1,7 @@
 %global appid io.github.c0decave.axross-markdown
+# %%check: the functional tests of the renderer, the terminal view, the update
+# check, the images and the start of the program (the whole suite takes an hour)
+%global tests tests/test_smoke.py tests/test_markdown_update.py tests/test_markdown_full.py tests/test_markdown_golden.py tests/test_markdown_corpus.py tests/test_markdown_raw_html.py tests/test_markdown_about.py tests/test_markdown_mdcat_bugs29.py tests/test_markdown_image_safety.py tests/test_markdown_regex_audit.py tests/test_markdown_themes.py tests/test_markdown_settings.py
 
 Name:           axross-markdown
 Version:        0.17.5
@@ -26,14 +29,19 @@ BuildArch:      noarch
 BuildRequires:  python3-devel
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
+# python3dist(pyqt6) is also provided by python3-pyqt6-base, which lacks QtSvg
+BuildRequires:  python3-pyqt6
 # the tests
 BuildRequires:  dejavu-sans-fonts
 BuildRequires:  dejavu-sans-mono-fonts
 BuildRequires:  python3dist(cryptography)
 BuildRequires:  python3dist(numpy)
 BuildRequires:  python3dist(pytest)
+BuildRequires:  qt6-qtimageformats
 
 Requires:       hicolor-icon-theme
+Requires:       python3-pyqt6
+Recommends:     qt6-qtimageformats
 
 %description
 axross-markdown shows GitHub-flavoured Markdown in a window of its own:
@@ -71,8 +79,7 @@ echo ".so man1/axross-markdown.1" > %{buildroot}%{_mandir}/man1/axross-markdown-
 install -D -m 0644 -t %{buildroot}%{_datadir}/applications packaging/linux/%{appid}.desktop
 install -D -m 0644 -t %{buildroot}%{_metainfodir} packaging/linux/%{appid}.metainfo.xml
 for size in 16 32 64 128 256 512; do
-    install -D -m 0644 packaging/icons/axross-logo-${size}.png \
-        %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/%{appid}.png
+    install -D -m 0644 packaging/icons/axross-logo-${size}.png     %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/%{appid}.png
 done
 # Its existence keeps the program from asking GitHub for new releases.
 install -d %{buildroot}%{_sysconfdir}/axross-markdown
@@ -90,7 +97,7 @@ export QT_QPA_PLATFORM=offscreen
 # The tests import the installed package (conftest.py: AXROSS_MARKDOWN_TEST_INSTALLED);
 # "timing" marks the tests that pass or fail by elapsed time only.
 export AXROSS_MARKDOWN_TEST_INSTALLED=1
-%pytest -p no:cacheprovider -m 'not timing' tests
+%pytest -p no:cacheprovider -m 'not timing' %{tests}
 
 
 %files -f %{pyproject_files}
@@ -109,5 +116,5 @@ export AXROSS_MARKDOWN_TEST_INSTALLED=1
 
 
 %changelog
-* Sat Dec 13 2026 MAINTAINER NAME <email> - 0.17.5-1
+* Sun Dec 13 2026 MAINTAINER NAME <email> - 0.17.5-1
 - Initial package

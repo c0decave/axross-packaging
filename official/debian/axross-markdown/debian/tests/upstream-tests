@@ -1,10 +1,11 @@
 #!/bin/sh
-# The upstream test suite against the installed package (conftest.py:
-# AXROSS_MARKDOWN_TEST_INSTALLED refuses to run against src/), without the
-# tests that pass or fail by elapsed time only.
+# The whole upstream test suite against the installed package (conftest.py:
+# AXROSS_MARKDOWN_TEST_INSTALLED refuses to run against src/), with the default
+# python3. Not run: the tests marked "timing", which pass or fail by elapsed
+# time only, the "never holds up the window" tests (elapsed time too, not yet
+# marked upstream), and a test of upstream's own CI set-up.
 set -eu
 export AXROSS_MARKDOWN_TEST_INSTALLED=1 QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1
-for py in $(py3versions --supported); do
-    echo "=== $py"
-    "$py" -m pytest -p no:cacheprovider -m 'not timing' tests
-done
+python3 -m pytest -p no:cacheprovider -m 'not timing' -k 'not holds_up_the_window' \
+    --deselect tests/test_markdown_timing_marks.py::test_sad_the_blocking_job_runs_the_security_tests_and_makes_budgets_warnings \
+    tests

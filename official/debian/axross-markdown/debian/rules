@@ -6,12 +6,18 @@ export PYTHONDONTWRITEBYTECODE = 1
 # The tests run in the source tree against the package just built: they read
 # README.md, CHANGELOG.md and docs/, and conftest.py's
 # AXROSS_MARKDOWN_TEST_INSTALLED makes sure they import the built package, not
-# src/. The marker "timing" selects the tests that pass or fail by elapsed time
-# only (event-loop heartbeats): those are not run on a shared build machine.
+# src/. At build time: the functional tests of the renderer, the terminal view,
+# the update check, the images and the start of the program (some minutes);
+# debian/tests/upstream-tests runs the whole suite. The marker "timing" selects
+# the tests that pass or fail by elapsed time only: not on a build machine.
+TESTS = test_smoke test_markdown_update test_markdown_full test_markdown_golden \
+	test_markdown_corpus test_markdown_raw_html test_markdown_about \
+	test_markdown_mdcat_bugs29 test_markdown_image_safety test_markdown_regex_audit \
+	test_markdown_themes test_markdown_settings
 export PYBUILD_TEST_CUSTOM = 1
 export PYBUILD_TEST_ARGS = cd {dir} && AXROSS_MARKDOWN_TEST_INSTALLED=1 \
 	PYTHONPATH={build_dir} {interpreter} -m pytest -p no:cacheprovider \
-	-m 'not timing' tests
+	-m 'not timing' $(patsubst %,tests/%.py,$(TESTS))
 
 ICONS = 16 32 64 128 256 512
 

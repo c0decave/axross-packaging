@@ -7,9 +7,15 @@ Tests: upstream-tests
 Depends:
  @,
  fonts-dejavu-core,
- python3-all,
  python3-cryptography,
  python3-linkify-it,
  python3-numpy,
  python3-pytest,
+ qt6-image-formats-plugins,
 Restrictions: allow-stderr
+
+Test-Command: for py in $(py3versions -s); do echo "=== $py"; $py -c 'import axross_markdown, axross_markdown.__main__, axross_markdown._ax.core.markdown_cli'; done
+Depends:
+ @,
+ python3-all,
+Restrictions: allow-stderr, superficial
