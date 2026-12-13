@@ -1,0 +1,20 @@
+#!/bin/sh
+# The installed programs: the terminal view renders a page, the window opens
+# offscreen and ends by itself (AXROSS_SMOKE_MS), the update checks are off.
+set -eu
+cd "$AUTOPKGTEST_TMP"
+export HOME="$AUTOPKGTEST_TMP/home" QT_QPA_PLATFORM=offscreen
+mkdir -p "$HOME"
+printf '# A heading\n\nSome *text* and `code`.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n' > page.md
+
+axross-mdcat --version
+axross-mdcat --no-pager --color never page.md > out.txt
+grep -q 'A heading' out.txt
+axross-mdcat --toc page.md | grep -q 'A heading'
+
+axross-markdown --version
+axross-markdown --html page.md | grep -q '<h1'
+AXROSS_SMOKE_MS=1500 axross-markdown page.md 2> gui.log || { cat gui.log; exit 1; }
+if grep -E 'Traceback|Unhandled exception' gui.log; then exit 1; fi
+
+python3 -c 'from axross_markdown._ax.core import markdown_update as mu; ok, why = mu.checks_allowed({}); assert not ok, why; print(why)'

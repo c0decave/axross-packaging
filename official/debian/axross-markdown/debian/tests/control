@@ -1,0 +1,15 @@
+Tests: smoke
+Depends:
+ @,
+Restrictions: allow-stderr
+
+Tests: upstream-tests
+Depends:
+ @,
+ fonts-dejavu-core,
+ python3-all,
+ python3-cryptography,
+ python3-linkify-it,
+ python3-numpy,
+ python3-pytest,
+Restrictions: allow-stderr

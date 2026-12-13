@@ -1,0 +1,28 @@
+#!/usr/bin/make -f
+
+export QT_QPA_PLATFORM = offscreen
+export PYTHONDONTWRITEBYTECODE = 1
+
+# The tests run in the source tree against the package just built: they read
+# README.md, CHANGELOG.md and docs/, and conftest.py's
+# AXROSS_MARKDOWN_TEST_INSTALLED makes sure they import the built package, not
+# src/. The marker "timing" selects the tests that pass or fail by elapsed time
+# only (event-loop heartbeats): those are not run on a shared build machine.
+export PYBUILD_TEST_CUSTOM = 1
+export PYBUILD_TEST_ARGS = cd {dir} && AXROSS_MARKDOWN_TEST_INSTALLED=1 \
+	PYTHONPATH={build_dir} {interpreter} -m pytest -p no:cacheprovider \
+	-m 'not timing' tests
+
+ICONS = 16 32 64 128 256 512
+
+%:
+	dh $@ --buildsystem=pybuild
+
+execute_after_dh_auto_install:
+	for size in $(ICONS); do \
+		install -D -m 0644 packaging/icons/axross-logo-$$size.png \
+			debian/axross-markdown/usr/share/icons/hicolor/$${size}x$${size}/apps/io.github.c0decave.axross-markdown.png; \
+	done
+
+override_dh_installchangelogs:
+	dh_installchangelogs CHANGELOG.md

@@ -1,0 +1,13 @@
+-------------------------------------------------------------------
+Sat Dec 13 12:00:00 UTC 2026 - MAINTAINER NAME <email>
+
+- Initial package of axross-markdown 0.17.5, a GitHub Markdown
+  viewer with an outline and themes, and axross-mdcat, its
+  terminal view
+- Add axross-markdown-0.17.5-no-upper-bound-on-pyqt6.patch:
+  PyQt6 6.12 only drops QtPdf, which the viewer does not use
+- Add axross-markdown-0.17.5-distribution-package-keeps-update-checks-off.patch:
+  /etc/axross-markdown/no-update-check turns off the checks for
+  new releases on GitHub
+- Add axross-markdown-0.17.5-desktop-entry-and-appstream-metadata.patch
+- Add man pages axross-markdown.1 and axross-mdcat.1

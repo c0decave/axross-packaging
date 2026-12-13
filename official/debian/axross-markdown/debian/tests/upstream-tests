@@ -1,0 +1,10 @@
+#!/bin/sh
+# The upstream test suite against the installed package (conftest.py:
+# AXROSS_MARKDOWN_TEST_INSTALLED refuses to run against src/), without the
+# tests that pass or fail by elapsed time only.
+set -eu
+export AXROSS_MARKDOWN_TEST_INSTALLED=1 QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1
+for py in $(py3versions --supported); do
+    echo "=== $py"
+    "$py" -m pytest -p no:cacheprovider -m 'not timing' tests
+done

@@ -1,0 +1,75 @@
+.TH AXROSS-MDCAT 1 "December 2026" "axross-markdown 0.17.5" "User Commands"
+.SH NAME
+axross-mdcat \- print Markdown files in the terminal
+.SH SYNOPSIS
+.B axross-mdcat
+[\fIOPTION\fR]... [\fIFILE\fR]...
+.SH DESCRIPTION
+.B axross-mdcat
+prints GitHub-flavoured Markdown in the terminal, in colour: headings, lists,
+tables, footnotes and highlighted code, shown and never run. With no
+\fIFILE\fR, or when \fIFILE\fR is \-, it reads standard input. A text longer
+than the screen is paged with
+.BR "less \-R" .
+.SH OPTIONS
+.TP
+.BI \-w " N" "\fR, \fP\-\-width " N
+Columns (default: the terminal's, within the program's limits).
+.TP
+.BR \-\-color ", " \-\-colour " " auto | always | never | truecolor | 256 | 16
+Colours: auto follows the terminal, NO_COLOR, FORCE_COLOR and COLORTERM.
+.TP
+.BI \-\-theme " NAME"
+The colours: auto (the terminal's own ground) or a theme, its ground painted.
+.TP
+.B \-\-list\-themes
+List the themes with their contrast, and exit.
+.TP
+.BR \-\-background " " auto | on | off
+Paint the theme's ground behind the text.
+.TP
+.BR \-\-images " " auto | kitty | iterm | blocks | none
+Pictures with kitty's or iTerm2's protocol, in coloured half-blocks, or none.
+.TP
+.BI \-\-image\-width " N"
+Columns an image may take.
+.TP
+.B \-\-no\-links
+No terminal hyperlinks (OSC 8).
+.TP
+.BR \-\-pager ", " \-\-no\-pager
+Always, or never, page with
+.BR "less \-R" .
+.TP
+.B \-\-toc
+List the headings only.
+.TP
+.B \-\-watch
+Draw the file anew whenever it changes (Ctrl+C ends).
+.TP
+.B \-\-version
+Show the version and exit.
+.TP
+.BR \-\-check\-update ", " \-\-update ", " \-\-update\-mode
+As in
+.BR axross-markdown (1).
+.TP
+.BR \-h ", " \-\-help
+Show the help and exit.
+.SH ENVIRONMENT
+.TP
+.B AXROSS_MDCAT_THEME
+The theme when \-\-theme is not given.
+.TP
+.BR NO_COLOR ", " FORCE_COLOR ", " COLORTERM ", " COLORFGBG
+Read for the colours and the ground.
+.SH FILES
+.TP
+.I ~/.config/axross-markdown/settings.json
+Its terminal_theme is the theme when neither \-\-theme nor AXROSS_MDCAT_THEME
+says one.
+.SH SEE ALSO
+.BR axross-markdown (1),
+.BR less (1)
+.SH AUTHOR
+c0decave <c0decave@users.noreply.github.com>

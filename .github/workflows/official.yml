@@ -1,0 +1,134 @@
+# The packages for the official distribution trees (official/): axross-markdown as a Debian source
+# package, a Fedora spec and an openSUSE spec, each built from the released sdist with the
+# distribution's own Python libraries (nothing bundled), and linted, in a container of the
+# distribution's development branch. The logic is official/ci/*.sh; this file only runs it.
+#
+# Containers are pinned by digest (Docker Hub, reviewed 2026-12-13):
+#   debian:sid-20261123   Docker Official Image, pushed 2026-11-24
+#   fedora:rawhide        Docker Official Image, pushed 2026-11-02
+#   opensuse/tumbleweed   the openSUSE project's image, pushed 2026-12-13 (a rolling base:
+#                         every job updates it from the distribution's signed repositories first)
+name: official
+
+on:
+  push:
+    branches: [official]
+    paths:
+      - .github/workflows/official.yml
+      - official/**
+  pull_request:
+    paths:
+      - .github/workflows/official.yml
+      - official/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: official-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debian:
+    name: debian sid (dpkg-buildpackage, lintian, autopkgtest)
+    runs-on: ubuntu-24.04
+    container: debian:sid-20261123@sha256:06889db0e48042b40d026b4505858812e4cb29f5cf7822189bb5be6522b4bee0
+    timeout-minutes: 120
+    steps:
+      - name: Tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends bash ca-certificates
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build tools
+        run: tools/ci-run.sh "debian deps" official/ci/debian.sh deps
+      - name: Build (dpkg-buildpackage, with the tests)
+        run: tools/ci-run.sh "debian build" official/ci/debian.sh build
+      - name: lintian --pedantic, desktop entry, AppStream
+        run: tools/ci-run.sh "debian lint" official/ci/debian.sh lint
+      - name: debian/watch
+        run: tools/ci-run.sh "debian watch" official/ci/debian.sh watch
+      - name: autopkgtest
+        run: tools/ci-run.sh "debian autopkgtest" official/ci/debian.sh autopkgtest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: debian-axross-markdown
+          path: |
+            /build/*.dsc
+            /build/*.debian.tar.*
+            /build/*.orig.tar.*
+            /build/*.deb
+            /build/*.changes
+            /build/*.buildinfo
+            /build/lintian.txt
+          if-no-files-found: ignore
+
+  rpm:
+    name: ${{ matrix.distro }} (rpmbuild, rpmlint)
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: fedora
+            image: fedora:rawhide@sha256:78bb31de333664aa76c4bf54306791cd294c0bd4fbcfc4346e2286261de544c4
+          - distro: opensuse
+            image: opensuse/tumbleweed@sha256:db1bb244ccae8f833e5c7b97cce0e910e6dd4a535c530eeebfc0414a13ba7bd0
+    steps:
+      - name: Tools for the checkout
+        run: |
+          if command -v dnf >/dev/null; then dnf -y -q install tar gzip; else zypper -n -q install tar gzip; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build tools
+        run: tools/ci-run.sh "${{ matrix.distro }} deps" official/ci/rpm.sh ${{ matrix.distro }} deps
+      - name: Build (rpmbuild -ba, with the tests)
+        run: tools/ci-run.sh "${{ matrix.distro }} build" official/ci/rpm.sh ${{ matrix.distro }} build
+      - name: rpmlint
+        run: tools/ci-run.sh "${{ matrix.distro }} rpmlint" official/ci/rpm.sh ${{ matrix.distro }} lint
+      - name: Install and smoke test
+        run: tools/ci-run.sh "${{ matrix.distro }} smoke" official/ci/rpm.sh ${{ matrix.distro }} smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.distro }}-axross-markdown
+          path: |
+            /home/builder/rpmbuild/SRPMS/*.src.rpm
+            /home/builder/rpmbuild/RPMS/noarch/*.rpm
+            /home/builder/rpmbuild/rpmlint.txt
+          if-no-files-found: ignore
+
+  fedora-review:
+    name: fedora-review (mock)
+    needs: rpm
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:rawhide@sha256:78bb31de333664aa76c4bf54306791cd294c0bd4fbcfc4346e2286261de544c4
+      options: --privileged
+    timeout-minutes: 120
+    steps:
+      - name: Tools for the checkout
+        run: dnf -y -q install tar gzip
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fedora-axross-markdown
+          path: srpm
+      - name: fedora-review
+        run: tools/ci-run.sh "fedora-review" official/ci/fedora-review.sh srpm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fedora-review
+          path: review.txt
+          if-no-files-found: ignore

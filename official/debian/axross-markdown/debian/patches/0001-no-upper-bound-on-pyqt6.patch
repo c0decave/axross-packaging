@@ -1,0 +1,21 @@
+Description: No upper bound on PyQt6
+ 0.17.5 declares PyQt6<6.12 for its one-file programs; PyQt6 6.12 only drops
+ QtPdf, which the viewer does not use. Debian has 6.12. Upstream drops the bound
+ after 0.17.5; remove this patch then.
+Author: c0decave <c0decave@users.noreply.github.com>
+Forwarded: yes
+Last-Update: 2026-12-13
+---
+diff --git a/pyproject.toml b/pyproject.toml
+index 97b0d7d..d03d499 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -21,7 +21,7 @@ classifiers = [
+     "Programming Language :: Python :: 3.13",
+ ]
+ dependencies = [
+-    "PyQt6>=6.6,<6.12",
++    "PyQt6>=6.6",
+     "markdown-it-py>=3.0",
+     "mdit-py-plugins>=0.4",
+     "Pygments>=2.17",

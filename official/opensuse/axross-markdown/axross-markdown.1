@@ -1,0 +1,72 @@
+.TH AXROSS-MARKDOWN 1 "December 2026" "axross-markdown 0.17.5" "User Commands"
+.SH NAME
+axross-markdown \- GitHub Markdown viewer with an outline and themes
+.SH SYNOPSIS
+.B axross-markdown
+[\fIOPTION\fR]... [\fIFILE\fR]...
+.br
+.B axross-markdown \-t
+[\fIOPTION\fR]... [\fIFILE\fR]...
+.br
+.B axross-markdown \-\-html
+\fIFILE\fR
+.SH DESCRIPTION
+.B axross-markdown
+shows GitHub-flavoured Markdown files, each in a window of its own: CommonMark,
+tables, task lists, footnotes, alerts, front matter and math drawn as text,
+with an outline beside the text, code highlighted by Pygments and twelve
+themes. Local images beside the file are shown.
+.PP
+Documents are shown, never run: no scripts, styles, frames or forms, and
+nothing is loaded from the network. A web link opens only after a question
+that shows its real address.
+.PP
+.B axross-markdown-gui
+is the same program.
+.SH OPTIONS
+.TP
+.BR \-t ", " \-\-term ", " \-\-cat
+Print the files in the terminal, as
+.BR axross-mdcat (1)
+does; its options follow.
+.TP
+.BI \-\-html " FILE"
+Write the page of \fIFILE\fR for a web browser to standard output.
+.TP
+.B \-\-version
+Show the version and exit.
+.TP
+.B \-\-check\-update
+Ask GitHub whether a newer release is out, and exit.
+.TP
+.B \-\-update
+Say how to update; a package installed by the distribution is updated by its
+package manager.
+.TP
+.BR \-\-update\-mode " " off | notify | auto
+The window's own checks for updates, kept in the settings.
+A distribution package keeps them off (see FILES).
+.TP
+.BR \-h ", " \-\-help
+Show the help and exit.
+.SH FILES
+.TP
+.I ~/.config/axross-markdown/settings.json
+The settings: theme, zoom, update mode.
+.TP
+.I /etc/axross-markdown/no-update-check
+Installed by the package. While it exists, the program does not ask GitHub
+for new releases on its own; the package manager updates it.
+.SH ENVIRONMENT
+.TP
+.B AXROSS_MARKDOWN_NO_UPDATE_CHECK
+Set to 1, it also switches off the checks for new releases.
+.TP
+.B AXROSS_MARKDOWN_SETTINGS
+Another settings file.
+.SH SEE ALSO
+.BR axross-mdcat (1)
+.PP
+https://github.com/c0decave/axross-markdown
+.SH AUTHOR
+c0decave <c0decave@users.noreply.github.com>
