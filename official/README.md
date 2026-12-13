@@ -104,9 +104,21 @@ covers, in all three trees:
     marker. If upstream switches to a build-time switch instead, set that switch and remove the
     `/etc` file.
   - `desktop-entry-and-appstream-metadata`: adds `packaging/linux/`.
+- **Not yet upstream** (needs an upstream fix before the next release, else it stays):
+  `release-the-image-reader-before-its-buffer`. `markdown_view.decode()` frees its `QBuffer`
+  before its `QImageReader`. With Qt's image format plugins installed, the TIFF plugin then closes
+  a deleted device, and every TIFF picture crashes the viewer (SIGSEGV seen on sid with Python 3.14
+  and on rawhide with 3.15).
 - **Man pages** `axross-markdown.1` and `axross-mdcat.1`: kept in `debian/` and as RPM `Source1`/`Source2`
   until upstream ships them.
 - **Icons**: renamed at install time from `packaging/icons/axross-logo-*.png`. Use upstream's
   installed names once it has them.
-- **Test selection**: `-m 'not timing'` runs everything but the elapsed-time tests. When upstream
-  adds offline markers, add them (for example `-m 'not timing and not network'`).
+- **Test selection**: at build time, 12 functional test files run with `-m 'not timing'`. The
+  whole suite takes 45 to 60 minutes per Python version on a CI runner. Debian's autopkgtest
+  `upstream-tests` runs the whole suite, except for two groups that upstream should mark:
+  - the `never_holds_up_the_window` tests of `test_markdown_reader_bugs2.py`, which measure elapsed
+    time but are not marked `timing`;
+  - `test_markdown_timing_marks.py::test_sad_the_blocking_job_runs_the_security_tests_and_makes_budgets_warnings`,
+    which starts pytest itself and fails under `AXROSS_MARKDOWN_TEST_INSTALLED`.
+
+  When upstream adds the offline markers, use them (for example `-m 'not timing and not network'`).

@@ -60,7 +60,6 @@ BuildRequires:  %{python_module pytest}
 BuildRequires:  dejavu-fonts
 BuildRequires:  qt6-imageformats
 # /SECTION
-Requires:       hicolor-icon-theme
 Requires:       python3-PyQt6
 Requires:       python3-Pygments >= 2.17
 Requires:       python3-markdown-it-py >= 3.0
@@ -92,12 +91,14 @@ terminal with colors, tables and highlighted code.
 %install
 %pyproject_install
 %python_expand %fdupes %{buildroot}%{$python_sitelib}
+%fdupes %{buildroot}%{_bindir}
 install -D -m 0644 -t %{buildroot}%{_mandir}/man1 %{SOURCE1} %{SOURCE2}
 echo ".so man1/axross-markdown.1" > %{buildroot}%{_mandir}/man1/axross-markdown-gui.1
 install -D -m 0644 -t %{buildroot}%{_datadir}/applications packaging/linux/%{appid}.desktop
 install -D -m 0644 -t %{buildroot}%{_datadir}/metainfo packaging/linux/%{appid}.metainfo.xml
 for size in 16 32 64 128 256 512; do
-    install -D -m 0644 packaging/icons/axross-logo-${size}.png     %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/%{appid}.png
+    install -D -m 0644 packaging/icons/axross-logo-${size}.png \
+        %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/%{appid}.png
 done
 # Its existence keeps the program from asking GitHub for new releases.
 install -d %{buildroot}%{_sysconfdir}/axross-markdown

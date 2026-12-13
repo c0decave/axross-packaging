@@ -82,7 +82,8 @@ echo ".so man1/axross-markdown.1" > %{buildroot}%{_mandir}/man1/axross-markdown-
 install -D -m 0644 -t %{buildroot}%{_datadir}/applications packaging/linux/%{appid}.desktop
 install -D -m 0644 -t %{buildroot}%{_metainfodir} packaging/linux/%{appid}.metainfo.xml
 for size in 16 32 64 128 256 512; do
-    install -D -m 0644 packaging/icons/axross-logo-${size}.png     %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/%{appid}.png
+    install -D -m 0644 packaging/icons/axross-logo-${size}.png \
+        %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/%{appid}.png
 done
 # Its existence keeps the program from asking GitHub for new releases.
 install -d %{buildroot}%{_sysconfdir}/axross-markdown

@@ -55,7 +55,11 @@ autopkgtest)
     cd "$OUT"
     ensure_builder
     rc=0
-    autopkgtest --user="$BUILDER" ./*.changes -- null || rc=$?
+    autopkgtest --user="$BUILDER" --output-dir "$OUT/autopkgtest" ./*.changes -- null || rc=$?
+    grep -hE '^(FAILED|ERROR) |^=+ .*(passed|failed|error).* in ' "$OUT"/autopkgtest/*-stdout \
+        > "$OUT/autopkgtest-summary.txt" 2>/dev/null || true
+    cat "$OUT/autopkgtest-summary.txt"
+    annotate autopkgtest "$OUT/autopkgtest-summary.txt"
     # 2: a test was skipped, 8: no tests; anything else is a failure
     [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit $rc
     ;;
