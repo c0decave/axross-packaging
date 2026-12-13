@@ -1,6 +1,5 @@
 Source: axross-markdown
 Section: text
-Priority: optional
 Maintainer: MAINTAINER NAME <email>
 Build-Depends:
  debhelper-compat (= 13),

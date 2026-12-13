@@ -31,7 +31,9 @@ build)
 lint)
     cd "$OUT"
     rc=0
+    # the ITP bug number comes when the ITP is filed: until then debian/changelog says #NNNNNNN
     lintian --pedantic --display-info --display-experimental --fail-on error,warning \
+        --suppress-tags initial-upload-closes-no-bugs,wrong-bug-number-in-closes \
         ./*.changes > lintian.txt 2>&1 || rc=$?
     cat lintian.txt
     grep -E '^[EWIPX]: ' lintian.txt > lintian-tags.txt || true
