@@ -12,6 +12,26 @@ First package: **axross-markdown 0.17.5**.
 
 The CI scripts are in `ci/`. They replace the maintainer placeholder with a CI-only name.
 
+## Lint status (CI run 49106781316, all jobs green)
+
+- **Debian**: lintian --pedantic -I -E reports no errors or warnings. CI leaves out
+  `initial-upload-closes-no-bugs` and `wrong-bug-number-in-closes` until the ITP number replaces
+  `#NNNNNNN`. What remains, and why it stays:
+  - I `patch-not-forwarded-upstream`: patch 0004, until upstream has the fix.
+  - P `maintainer-manual-page` (2): the man pages are in `debian/` until upstream ships them.
+  - P `package-uses-old-debhelper-compat-version 13`: compat 13 was chosen; 14 is now available.
+  - P `redundant-rules-requires-root-no-field`: `no` is the default now; the field is kept on purpose.
+  - X `debian-watch-does-not-check-openpgp-signature`: upstream signs `SHA256SUMS` with Ed25519,
+    not OpenPGP.
+  - X `very-long-line-length-in-source-file` (3): a long line in the upstream README.
+  - One override: `THIRD_PARTY_LICENSES.txt` stays in the module directory because the About dialog
+    reads it from there.
+  - autopkgtest: smoke and import pass, and the whole suite passes (2095 passed, about 40 minutes).
+- **Fedora**: rpmlint reports nothing. `axross-markdown.rpmlintrc` filters the spelling warning
+  about `mdcat`, which is a program name. fedora-review in mock: 0 `[!]`, 0 `[?]`.
+- **openSUSE**: rpmlint reports nothing, with the same rpmlintrc. Like OBS, CI sets
+  `SOURCE_DATE_EPOCH` from the `.changes`.
+
 ## Before you submit (all trees)
 
 - Replace `MAINTAINER NAME <email>` with your name and address. It appears in `debian/control`,

@@ -20,7 +20,7 @@ Fedora Account System Username: [MAINTAINER: FAS username]
 This is my first package, and I need a sponsor.
 
 Notes:
-- I am the upstream author. The three patches are already upstream for the
+- I am the upstream author. Three of the patches are already upstream for the
   release after 0.17.5: the PyQt6<6.12 bound is dropped (6.12 only removes
   QtPdf, which is not used), /etc/axross-markdown/no-update-check keeps the
   program's own update checks off, and packaging/linux/ adds the desktop
@@ -28,9 +28,14 @@ Notes:
   shipped upstream too.
 - All dependencies come from Fedora (python3-pyqt6, markdown-it-py,
   mdit-py-plugins, pygments, pillow); nothing is bundled.
-- %check runs the upstream test suite (about 2,000 tests, offline, Qt
-  offscreen) against the installed files, without the tests marked
-  "timing" (they pass or fail by elapsed time only).
+- %check runs the functional upstream tests (renderer, terminal view,
+  update check, images, program start; offline, Qt offscreen) against the
+  installed files, without the tests marked "timing" (they pass or fail by
+  elapsed time only). The whole suite takes about an hour.
+- A fourth patch, not upstream yet: a picture's QImageReader is released
+  before its QBuffer (with qt6-qtimageformats, every TIFF picture crashed
+  the viewer in Qt's TIFF plugin).
+- fedora-review (mock, rawhide): no [!] items.
 - COPR build: [MAINTAINER: link]
 - rpmlint: [MAINTAINER: paste the output of rpmlint on the spec, SRPM and RPM]
 - AI disclosure (Fedora AI Contribution Policy): the spec was prepared with

@@ -39,8 +39,8 @@ X-Debbugs-Cc: debian-devel@lists.debian.org, debian-python@lists.debian.org
   [MAINTAINER: add one or two sentences on your own use of it.]
 - Dependencies: python3-pyqt6 (with .qtsvg), python3-markdown-it,
   python3-mdit-py-plugins, python3-pygments, python3-pil. All are in
-  unstable; nothing is bundled. The upstream tests (about 2,000, offline,
-  Qt offscreen) run at build time and as autopkgtest.
+  unstable; nothing is bundled. The upstream tests (offline, Qt offscreen)
+  run at build time and as autopkgtest.
 - I am the upstream author. I plan to maintain it within the Debian Python
   Team and need a sponsor.
 - The Debian packaging was prepared with the help of an AI coding assistant
