@@ -1,6 +1,7 @@
 Version: 5
 
 # The tag's tarball: the sdist on PyPI lacks tests/conftest.py, which the tests need.
-Template: GitHub
-Owner: jborean93
-Project: smbprotocol
+Source: https://github.com/jborean93/smbprotocol/tags
+Matching-Pattern: .*/archive/refs/tags/v?@ANY_VERSION@@ARCHIVE_EXT@
+Searchmode: plain
+Filenamemangle: s%.*/v?@ANY_VERSION@(@ARCHIVE_EXT@)%@PACKAGE@-$1$2%

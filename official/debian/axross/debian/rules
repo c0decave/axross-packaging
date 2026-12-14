@@ -38,6 +38,8 @@ export PYBUILD_TEST_ARGS = cd {dir} && {interpreter} -m pytest -p no:cacheprovid
 
 execute_after_dh_auto_install:
 	install -m 0755 debian/axross.launcher debian/axross/usr/bin/axross
+	# (the licence is in debian/copyright)
+	rm -r debian/axross/usr/share/axross/axross-*.dist-info/licenses
 
 override_dh_installchangelogs:
 	dh_installchangelogs CHANGELOG.md

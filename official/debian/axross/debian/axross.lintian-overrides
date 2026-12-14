@@ -1,0 +1,6 @@
+# Read by the program at run time from its module directory: Help > Handbook
+# (resources/handbook/), the index of the bundled scripts and examples, and
+# the voice's list of English terms (resources/voice/).
+axross: package-contains-documentation-outside-usr-share-doc [usr/share/axross/*]
+# The private module directory /usr/share/axross holds the Python package axross.
+axross: repeated-path-segment axross [usr/share/axross/axross/]

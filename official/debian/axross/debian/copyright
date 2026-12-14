@@ -9,6 +9,7 @@ License: Apache-2.0
 Comment: c0decave is the upstream author's name on GitHub (NOTICE).
 
 Files: packaging/linux/io.github.c0decave.axross.metainfo.xml
+ scripts/standalone_repo/axross-markdown/packaging/linux/io.github.c0decave.axross-markdown.metainfo.xml
 Copyright: 2026 Marco Lux
 License: CC0-1.0
 Comment: The AppStream metadata's own licence (metadata_license).

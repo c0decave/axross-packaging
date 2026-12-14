@@ -22,7 +22,7 @@
 # %%check: a functional subset that needs no network and no window timing
 # (start-up imports, the optional features, the update check, archives,
 # bookmarks, undo, the trash, local files, metadata, pictures, the editors)
-%define tests startup_imports features_overview distro_packages dep_floors self_update handbook i18n third_party_credits archive_listing archive_nested archive_member_count_bomb archive_rar_safety archive_zip_name_encoding bookmark_groups bookmark_sort undo_batch undo_folder_move trash_journal_backend trash_malformed_sidecar local_name_cache local_copy_special_sources metadata_formats image_exif_orientation image_worker code_editor text_editor_save_fidelity hex_editor_read_only sqlite_fs_memory
+%define tests tests/test_startup_imports.py tests/test_features_overview.py tests/test_distro_packages.py tests/test_dep_floors.py tests/test_self_update.py tests/test_handbook.py tests/test_i18n.py tests/test_third_party_credits.py tests/test_archive_listing.py tests/test_archive_nested.py tests/test_archive_member_count_bomb.py tests/test_archive_rar_safety.py tests/test_archive_zip_name_encoding.py tests/test_bookmark_groups.py tests/test_bookmark_sort.py tests/test_undo_batch.py tests/test_undo_folder_move.py tests/test_trash_journal_backend.py tests/test_trash_malformed_sidecar.py tests/test_local_name_cache.py tests/test_local_copy_special_sources.py tests/test_metadata_formats.py tests/test_image_exif_orientation.py tests/test_image_worker.py tests/test_code_editor.py tests/test_text_editor_save_fidelity.py tests/test_hex_editor_read_only.py tests/test_sqlite_fs_memory.py
 Name:           axross
 Version:        0.15.189
 Release:        0
@@ -166,8 +166,7 @@ export QT_QPA_PLATFORM=offscreen PYTHON_KEYRING_BACKEND=keyring.backends.null.Ke
 PYTHONPATH=%{buildroot}%{_datadir}/%{name} python3 -c 'import axross.cli, core.features, ui.main_window'
 # "timing" marks the tests that pass or fail by elapsed time only
 # (the test deselected reads build/axross.spec, which the sdist does not have)
-%pytest -p no:cacheprovider -m 'not timing' $(for t in %{tests}; do echo tests/test_$t.py; done) \
-    --deselect tests/test_self_update.py::test_happy_the_bundle_records_its_flavor
+%pytest -p no:cacheprovider -m 'not timing' %{tests} --deselect tests/test_self_update.py::test_happy_the_bundle_records_its_flavor
 
 %files
 %license LICENSE NOTICE

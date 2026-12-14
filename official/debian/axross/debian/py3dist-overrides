@@ -1,0 +1,4 @@
+# pyproject.toml's floor cryptography>=50.0.0 is upstream's advisory floor for
+# pip users (PACKAGING.md, "Version floors"); Debian fixes advisories in the
+# version it ships (unstable: 49), so the dependency is not versioned.
+cryptography python3-cryptography
