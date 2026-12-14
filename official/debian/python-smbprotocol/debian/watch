@@ -1,0 +1,6 @@
+Version: 5
+
+# The tag's tarball: the sdist on PyPI lacks tests/conftest.py, which the tests need.
+Template: GitHub
+Owner: jborean93
+Project: smbprotocol

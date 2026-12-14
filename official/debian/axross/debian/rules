@@ -1,0 +1,41 @@
+#!/usr/bin/make -f
+
+# axross is an application, not a library: built for the default python3 only,
+# into a private directory. Its top-level packages (core, ui, models, security,
+# examples, resources) and the module main are too generic for dist-packages
+# (lintian: python-module-has-overly-generic-name); debian/axross.launcher
+# puts the directory on sys.path, and the worker processes axross starts pass
+# it on themselves.
+export PYBUILD_VERSIONS = $(shell py3versions -dv)
+export PYBUILD_INSTALL_DIR = /usr/share/axross
+
+export QT_QPA_PLATFORM = offscreen
+export PYTHONDONTWRITEBYTECODE = 1
+export PYTHON_KEYRING_BACKEND = keyring.backends.null.Keyring
+
+# At build time: a functional subset that needs no network and no window
+# timing (start-up imports, the optional features and their distribution
+# packages, the update check, archives, bookmarks, undo, the trash, local
+# files, metadata, pictures, the editors); debian/tests/upstream-tests runs
+# upstream's distribution test list against the installed package. The
+# marker "timing" selects the tests that pass or fail by elapsed time only.
+TESTS = startup_imports features_overview distro_packages dep_floors self_update \
+	handbook i18n third_party_credits archive_listing archive_nested \
+	archive_member_count_bomb archive_rar_safety archive_zip_name_encoding \
+	bookmark_groups bookmark_sort undo_batch undo_folder_move \
+	trash_journal_backend trash_malformed_sidecar local_name_cache \
+	local_copy_special_sources metadata_formats image_exif_orientation \
+	image_worker code_editor text_editor_save_fidelity hex_editor_read_only \
+	sqlite_fs_memory
+export PYBUILD_TEST_CUSTOM = 1
+export PYBUILD_TEST_ARGS = cd {dir} && {interpreter} -m pytest -p no:cacheprovider \
+	-m 'not timing' $(patsubst %,tests/test_%.py,$(TESTS))
+
+%:
+	dh $@ --buildsystem=pybuild
+
+execute_after_dh_auto_install:
+	install -m 0755 debian/axross.launcher debian/axross/usr/bin/axross
+
+override_dh_installchangelogs:
+	dh_installchangelogs CHANGELOG.md

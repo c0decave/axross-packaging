@@ -1,14 +1,15 @@
 #!/bin/bash
-# The RPM of official/fedora or official/opensuse in a fedora:rawhide or an
-# opensuse/tumbleweed container: official/ci/rpm.sh fedora|opensuse deps|build|lint|smoke
+# The RPM of official/fedora/PKG or official/opensuse/PKG in a fedora:rawhide or an
+# opensuse/tumbleweed container: official/ci/rpm.sh fedora|opensuse PKG deps|build|lint|smoke
 # Builds as an unprivileged user. Output: ~builder/rpmbuild.
 set -euo pipefail
-. "$(dirname "$0")/common.sh"
 DISTRO="${1:?fedora|opensuse}"
-STAGE="${2:?stage}"
-PKG="$REPO/official/$DISTRO/axross-markdown"
+PKG="${2:?package}"
+STAGE="${3:?stage}"
+. "$(dirname "$0")/common.sh"
+DIR="$REPO/official/$DISTRO/$PKG"
 TOP=/home/$BUILDER/rpmbuild
-SPEC=$TOP/SPECS/axross-markdown.spec
+SPEC=$TOP/SPECS/$PKG.spec
 RPMB="rpmbuild --define '_topdir $TOP'"
 
 install_pkgs() {
@@ -35,9 +36,10 @@ build)
     ensure_builder
     rm -rf "$TOP"
     mkdir -p "$TOP"/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
-    cp "$PKG"/*.patch "$PKG"/*.1 "$TOP/SOURCES/"
-    [ ! -f "$PKG/axross-markdown.changes" ] || cp "$PKG/axross-markdown.changes" "$TOP/SOURCES/"
-    cp "$PKG/axross-markdown.spec" "$SPEC"
+    for f in "$DIR"/*.patch "$DIR"/*.1 "$DIR/$PKG.changes"; do
+        [ ! -f "$f" ] || cp "$f" "$TOP/SOURCES/"
+    done
+    cp "$DIR/$PKG.spec" "$SPEC"
     unplaceholder "$SPEC"
     fetch_sdist "$TOP/SOURCES/$SDIST"
     chown -R "$BUILDER" "$TOP"
@@ -54,7 +56,7 @@ build)
              /^[A-Z][a-z][a-z] [A-Z][a-z][a-z] +[0-9]+ [0-9:]+ [A-Z]+ [0-9]+ - / {
                  split($0, h, " - "); split(h[1], d, " +"); printf "* %s %s %s %s %s\n", d[1], d[2], d[3], d[6], h[2]; head = 1; next }
              head && /^$/ {next}
-             {head = 0; print}' "$TOP/SOURCES/axross-markdown.changes" >> "$SPEC"
+             {head = 0; print}' "$TOP/SOURCES/$PKG.changes" >> "$SPEC"
         unplaceholder "$SPEC"
         mapfile -t brs < <(rpmspec -q --buildrequires "$SPEC" | sed -E 's/ +//g')
         install_pkgs "${brs[@]}"
@@ -63,7 +65,7 @@ build)
     if [ "$DISTRO" = opensuse ]; then
         # OBS sets SOURCE_DATE_EPOCH from the newest .changes entry: Python then writes hash-based
         # byte code, whose check does not depend on the mtimes fdupes changes when it links files
-        sde="SOURCE_DATE_EPOCH=$(date -u -d "$(sed -n '2s/ - .*//p' "$PKG/axross-markdown.changes")" +%s) "
+        sde="SOURCE_DATE_EPOCH=$(date -u -d "$(sed -n '2s/ - .*//p' "$DIR/$PKG.changes")" +%s) "
         echo "$sde"
     fi
     as_builder "${sde}$RPMB -ba '$SPEC'"
@@ -72,9 +74,9 @@ build)
 lint)
     cd "$TOP"
     rc=0
-    files=(SPECS/axross-markdown.spec SRPMS/*.src.rpm RPMS/noarch/*.rpm)
+    files=("SPECS/$PKG.spec" SRPMS/*.src.rpm RPMS/noarch/*.rpm)
     rcfile=()
-    [ ! -f "$PKG/axross-markdown.rpmlintrc" ] || rcfile=(-r "$PKG/axross-markdown.rpmlintrc")
+    [ ! -f "$DIR/$PKG.rpmlintrc" ] || rcfile=(-r "$DIR/$PKG.rpmlintrc")
     rpmlint "${rcfile[@]}" "${files[@]}" > rpmlint.txt 2>&1 || rc=$?
     cat rpmlint.txt
     grep -E ': [EW]: ' rpmlint.txt > rpmlint-tags.txt || true
@@ -88,7 +90,8 @@ smoke)
         zypper -n -q install --no-recommends --allow-unsigned-rpm "$TOP"/RPMS/noarch/*.rpm
     fi
     tmp="$(mktemp -d)"; chown "$BUILDER" "$tmp"
-    as_builder "AUTOPKGTEST_TMP='$tmp' sh '$REPO/official/debian/axross-markdown/debian/tests/smoke'"
+    # the smoke test of the Debian package: the same installed files
+    as_builder "AUTOPKGTEST_TMP='$tmp' sh '$REPO/official/debian/$PKG/debian/tests/smoke'"
     ;;
 *)
     echo "unknown stage $STAGE" >&2; exit 2 ;;

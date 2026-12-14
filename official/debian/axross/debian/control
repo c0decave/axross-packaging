@@ -1,0 +1,100 @@
+Source: axross
+Section: utils
+Maintainer: Marco Lux <marco.lux101@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ pybuild-plugin-pyproject,
+ python3,
+ python3-setuptools (>= 77),
+ fonts-dejavu-core <!nocheck>,
+ python3-cryptography <!nocheck>,
+ python3-keyring <!nocheck>,
+ python3-packaging <!nocheck>,
+ python3-paramiko <!nocheck>,
+ python3-pil <!nocheck>,
+ python3-pygments <!nocheck>,
+ python3-pyqt6 <!nocheck>,
+ python3-pyqt6.qtsvg <!nocheck>,
+ python3-pytest <!nocheck>,
+ python3-socks <!nocheck>,
+ python3-watchdog <!nocheck>,
+ python3-yaml <!nocheck>,
+ qt6-svg-plugins <!nocheck>,
+Rules-Requires-Root: no
+Standards-Version: 4.7.4
+Homepage: https://github.com/c0decave/axross
+
+Package: axross
+Architecture: all
+Depends:
+ python3-cryptography,
+ python3-keyring,
+ python3-paramiko,
+ python3-pil,
+ python3-pygments,
+ python3-pyqt6,
+ python3-pyqt6.qtsvg,
+ python3-socks,
+ python3-watchdog,
+ qt6-svg-plugins,
+ ${misc:Depends},
+ ${python3:Depends},
+Recommends:
+ python3-chardet,
+ python3-defusedxml,
+ python3-puremagic,
+ python3-py7zr,
+ python3-pyqt6.qtmultimedia,
+ python3-pyqt6.qtpdf,
+ python3-rarfile,
+ python3-requests,
+ rsync,
+Suggests:
+ fd-find,
+ ffmpeg,
+ jmtpfs,
+ nfs-common,
+ open-iscsi,
+ python3-adb-shell,
+ python3-azure-storage,
+ python3-boto3,
+ python3-dnspython,
+ python3-dropbox,
+ python3-dulwich,
+ python3-exchangelib,
+ python3-google-auth-httplib2,
+ python3-google-auth-oauthlib,
+ python3-googleapi,
+ python3-impacket,
+ python3-ldap3,
+ python3-msal,
+ python3-ntplib,
+ python3-numpy,
+ python3-psycopg,
+ python3-pymongo,
+ python3-pypdf,
+ python3-pysnmp,
+ python3-redis,
+ python3-smbprotocol,
+ python3-urllib3,
+ python3-winrm,
+ qemu-utils,
+ ripgrep,
+ sleuthkit,
+ subversion,
+Description: multi-protocol file manager with scripting and an MCP server
+ axross opens local folders and remote systems side by side in one window:
+ SFTP, SCP, FTP, SMB, WebDAV, S3-compatible storage, rsync, NFS, Android
+ phones over ADB or MTP, Git repositories, databases and more. Files are
+ copied, moved and compared between any two panes, whatever protocol each
+ one speaks. It has an editor and viewers for text, pictures, archives and
+ media, an operation journal with undo, and bookmarks.
+ .
+ A Python scripting API (--script) and an MCP server (--mcp-server) give
+ scripts and language-model agents the same view of the files; the MCP
+ server is read-only unless writing is switched on.
+ .
+ Every protocol backend except the built-in ones is optional: a backend
+ whose library is not installed is shown greyed out, with the package that
+ brings it.

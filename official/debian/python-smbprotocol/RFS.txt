@@ -1,0 +1,51 @@
+To: submit@bugs.debian.org
+Subject: RFS: python-smbprotocol/1.17.0-1 [ITP] -- SMB 2 and SMB 3 client library for Python
+
+Package: sponsorship-requests
+Severity: wishlist
+
+Dear mentors,
+
+I am looking for a sponsor for my package "python-smbprotocol":
+
+ * Package name     : python-smbprotocol
+   Version          : 1.17.0-1
+   Upstream contact : Jordan Borean <jborean93@gmail.com>
+ * URL              : https://github.com/jborean93/smbprotocol
+ * License          : Expat
+ * Vcs              : [MAINTAINER: salsa URL once the repository exists]
+   Section          : python
+
+The source builds the following binary packages:
+
+  python3-smbprotocol - SMB 2 and SMB 3 client library for Python
+
+To access further information about this package, please visit the following URL:
+
+  https://mentors.debian.net/package/python-smbprotocol/
+
+Alternatively, you can download the package with 'dget' using this command:
+
+  dget -x https://mentors.debian.net/debian/pool/main/p/python-smbprotocol/python-smbprotocol_1.17.0-1.dsc
+
+Changes for the initial release:
+
+ python-smbprotocol (1.17.0-1) unstable; urgency=medium
+ .
+   * Initial release. (Closes: #1072561)
+
+Notes for the sponsor:
+
+ * The orig tarball is the v1.17.0 tag's tarball from GitHub: the sdist on
+   PyPI lacks tests/conftest.py. The unit tests run at build time and as
+   autopkgtest (autopkgtest-pkg-pybuild); the integration tests need an
+   SMB server and skip themselves.
+ * No patches. Dependencies: python3-cryptography, python3-pyspnego.
+ * lintian --pedantic: [MAINTAINER: paste the result of your own build]
+ * The packaging was prepared with the help of an AI coding assistant
+   (Claude Code). I reviewed it, built and tested it in unstable, and take
+   full responsibility for it.
+
+Regards,
+--
+  Marco Lux

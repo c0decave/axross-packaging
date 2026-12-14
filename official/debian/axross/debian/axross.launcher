@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+# axross's modules live in a private directory: their top-level names (core,
+# ui, models, security, examples, resources, main) are too generic for
+# dist-packages. Its worker processes find the same directory on their own.
+import sys
+
+sys.path[0] = "/usr/share/axross"
+
+from axross.cli import main  # noqa: E402
+
+sys.exit(main())

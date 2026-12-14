@@ -1,0 +1,50 @@
+#!/bin/sh
+# The installed program: its version, the main window offscreen (it ends by
+# itself after AXROSS_SMOKE_GUI_MS), the update check off (the package's
+# /etc/axross/no-update-check), and the optional backends Debian does not
+# package switched off with a message, not broken.
+set -eu
+cd "$AUTOPKGTEST_TMP"
+export HOME="$AUTOPKGTEST_TMP/home" QT_QPA_PLATFORM=offscreen \
+    PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring
+mkdir -p "$HOME"
+
+axross --version | grep -E '^axross [0-9]'
+
+AXROSS_SMOKE_GUI_MS=2500 axross --foreground > gui.out 2> gui.log || { cat gui.out gui.log; exit 1; }
+grep -q 'gui smoke: window shown on offscreen' gui.out || { cat gui.out gui.log; exit 1; }
+if grep -E 'Traceback|Unhandled exception' gui.log; then exit 1; fi
+
+python3 - <<'PY'
+import importlib.util
+import sys
+
+sys.path.insert(0, "/usr/share/axross")
+from core import dep_floors, features, self_update
+
+allowed, why = self_update.start_check_allowed({})
+assert not allowed and "distribution package" in why, (allowed, why)
+print("update check at start:", why)
+found = dep_floors.findings(packaged=True)
+assert not found, [f.describe() for f in found]
+
+by_key = {f.key: f for f in features.collect()}
+for module, key in (("smbprotocol", "backend:smb"), ("tftpy", "backend:tftp"),
+                    ("azure.storage.blob", "backend:azure_blob"), ("manuf", "extra:mac"),
+                    ("ipwhois", "extra:whois"), ("fuse", "extra:fuse")):
+    try:
+        present = importlib.util.find_spec(module) is not None
+    except ImportError:
+        present = False
+    feature = by_key[key]
+    assert feature.available == present, (key, feature.available, present)
+    if not present:
+        hint = features.how_to_get(feature)
+        print(f"{key}: off - {hint}")
+        # axross names the packages of Debian and Fedora only; elsewhere (openSUSE)
+        # its hint is still pip's
+        if features.system_family() in ("debian", "fedora"):
+            assert hint and "pip install axross" not in hint, (key, hint)
+    else:
+        print(f"{key}: on")
+PY

@@ -1,0 +1,61 @@
+To: submit@bugs.debian.org
+Subject: RFS: axross/0.15.189-1 [ITP] -- multi-protocol file manager with scripting and an MCP server
+
+Package: sponsorship-requests
+Severity: wishlist
+
+Dear mentors,
+
+I am looking for a sponsor for my package "axross":
+
+ * Package name     : axross
+   Version          : 0.15.189-1
+   Upstream contact : c0decave <c0decave@users.noreply.github.com>
+ * URL              : https://github.com/c0decave/axross
+ * License          : Apache-2.0, CC0-1.0 (AppStream metadata), Zlib and
+                      Bitstream-Vera (test data only, not installed)
+ * Vcs              : [MAINTAINER: salsa URL once the repository exists]
+   Section          : utils
+
+The source builds the following binary packages:
+
+  axross - multi-protocol file manager with scripting and an MCP server
+
+To access further information about this package, please visit the following URL:
+
+  https://mentors.debian.net/package/axross/
+
+Alternatively, you can download the package with 'dget' using this command:
+
+  dget -x https://mentors.debian.net/debian/pool/main/a/axross/axross_0.15.189-1.dsc
+
+Changes for the initial release:
+
+ axross (0.15.189-1) unstable; urgency=medium
+ .
+   * Initial release. (Closes: #NNNNNNN)
+
+Notes for the sponsor:
+
+ * I am the upstream author. No patches. The modules are installed in the
+   private directory /usr/share/axross with a small launcher
+   (debian/axross.launcher): their top-level names (core, ui, examples,
+   ...) would be python-module-has-overly-generic-name in dist-packages.
+ * /etc/axross/no-update-check turns off the program's own update check;
+   from the next upstream release a build-time switch does the same.
+   The man page in debian/ is upstream's, shipped from the next release.
+ * Optional backends: Recommends/Suggests where Debian has the library;
+   the others are switched off with a message. SMB comes with
+   python3-smbprotocol (ITP #1072561, RFS [MAINTAINER: number]).
+ * Tests: a functional, offline subset at build time; upstream's list of
+   tests for distribution libraries (tools/distro-tests.txt) as
+   autopkgtest against the installed package; a smoke test starts the
+   window offscreen and checks the update check and the optional backends.
+ * lintian --pedantic: [MAINTAINER: paste the result of your own build]
+ * The packaging was prepared with the help of an AI coding assistant
+   (Claude Code). I reviewed it, built and tested it in unstable, and take
+   full responsibility for it.
+
+Regards,
+--
+  Marco Lux

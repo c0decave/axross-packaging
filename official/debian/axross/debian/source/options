@@ -1,0 +1,2 @@
+# the sdist carries setuptools' egg-info, which the build writes anew
+extend-diff-ignore = "^axross\.egg-info/"

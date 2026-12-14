@@ -1,0 +1,11 @@
+-------------------------------------------------------------------
+Mon Dec 14 12:00:00 UTC 2026 - Marco Lux <marco.lux101@gmail.com>
+
+- Initial package of axross 0.15.189, a multi-protocol file
+  manager (SFTP, SCP, FTP, SMB, WebDAV, S3, rsync, NFS, ADB and
+  more) with a scripting API and an MCP server
+- The modules go to /usr/share/axross with a launcher: their
+  top-level names are too generic for site-packages
+- /etc/axross/no-update-check turns off the check for new
+  releases on GitHub at start
+- Add upstream's man page axross.1 (in the sdist from 0.15.190)

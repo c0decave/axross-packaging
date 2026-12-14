@@ -1,0 +1,46 @@
+Product:   Fedora
+Component: Package Review
+Summary:   Review Request: axross - Multi-protocol file manager with scripting and an MCP server
+Blocks:    FE-NEEDSPONSOR
+
+Spec URL: https://raw.githubusercontent.com/c0decave/axross-packaging/official/official/fedora/axross/axross.spec
+SRPM URL: [MAINTAINER: the src.rpm of your COPR build, see official/README.md]
+
+Description:
+axross opens local folders and remote systems side by side in one window:
+SFTP, SCP, FTP, SMB, WebDAV, S3-compatible storage, rsync, NFS, Android
+phones over ADB or MTP, Git repositories, databases and more. Files are
+copied, moved and compared between any two panes. A Python scripting API
+and an MCP server give scripts and language-model agents the same view of
+the files. Every protocol backend except the built-in ones is optional.
+
+Fedora Account System Username: [MAINTAINER: FAS username]
+
+[MAINTAINER: if axross-markdown is not reviewed yet: "This is my first
+package, and I need a sponsor." Otherwise name the axross-markdown review.]
+
+Notes:
+- I am the upstream author. No patches.
+- The modules are installed in /usr/share/axross with a small launcher in
+  place of the entry point: their top-level names (core, ui, models,
+  security, examples, resources, main) are too generic for site-packages.
+  So the Python dependency generator sees nothing, and the spec names the
+  core libraries itself (Requires), all from Fedora; nothing is bundled.
+  The modules are byte-compiled with %py_byte_compile.
+- Optional backends are Recommends/Suggests where Fedora has the library
+  (SMB through python3-smbprotocol, S3, Azure, Google Drive, Dropbox, ADB,
+  TFTP, databases, ...). Fedora lacks py7zr, manuf, ipwhois and
+  exchangelib: those features stay off, with a message that says so.
+- /etc/axross/no-update-check turns off the program's own check for new
+  releases at start (the package manager updates it); from the next
+  upstream release a build-time switch does the same. The man page
+  (Source1) is upstream's and is in the sdist from the next release on.
+- %check validates the desktop entry and the AppStream metadata, imports
+  the installed modules, and runs a functional, offline subset of the
+  upstream tests (no window timing).
+- fedora-review (mock, rawhide): [MAINTAINER: the counts of your own run]
+- COPR build: [MAINTAINER: link]
+- rpmlint: [MAINTAINER: paste the output of rpmlint on the spec, SRPM and RPM]
+- AI disclosure (Fedora AI Contribution Policy): the spec was prepared with
+  the help of an AI coding assistant (Claude Code). I reviewed it, built and
+  tested it on rawhide, and take full responsibility for it.

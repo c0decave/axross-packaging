@@ -1,0 +1,36 @@
+Source: python-smbprotocol
+Section: python
+Maintainer: Marco Lux <marco.lux101@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-setuptools (>= 77),
+ python3-cryptography <!nocheck>,
+ python3-pyspnego <!nocheck>,
+ python3-pytest <!nocheck>,
+ python3-pytest-mock <!nocheck>,
+Rules-Requires-Root: no
+Standards-Version: 4.7.4
+Testsuite: autopkgtest-pkg-pybuild
+Homepage: https://github.com/jborean93/smbprotocol
+
+Package: python3-smbprotocol
+Architecture: all
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+Suggests:
+ python3-gssapi,
+ python3-krb5,
+Description: SMB 2 and SMB 3 client library for Python
+ smbprotocol implements the client side of SMB 2 and SMB 3 (Server Message
+ Block, the file sharing protocol of Windows and Samba) after Microsoft's
+ MS-SMB2 specification. It negotiates the dialects from SMB 2.0.2 to SMB
+ 3.1.1, authenticates with NTLM or Kerberos (through pyspnego), signs and
+ encrypts messages, opens files, pipes and directories on a share, and
+ follows DFS referrals.
+ .
+ Its smbclient module offers file functions on top of it that follow
+ Python's os, os.path and shutil modules.

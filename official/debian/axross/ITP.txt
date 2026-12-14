@@ -1,0 +1,51 @@
+To: submit@bugs.debian.org
+Subject: ITP: axross -- multi-protocol file manager with scripting and an MCP server
+
+Package: wnpp
+Severity: wishlist
+Owner: Marco Lux <marco.lux101@gmail.com>
+X-Debbugs-Cc: debian-devel@lists.debian.org, debian-python@lists.debian.org
+
+* Package name    : axross
+  Version         : 0.15.189
+  Upstream Contact: c0decave <c0decave@users.noreply.github.com>
+* URL             : https://github.com/c0decave/axross
+* License         : Apache-2.0
+  Programming Lang: Python
+  Description     : multi-protocol file manager with scripting and an MCP server
+
+ axross opens local folders and remote systems side by side in one window:
+ SFTP, SCP, FTP, SMB, WebDAV, S3-compatible storage, rsync, NFS, Android
+ phones over ADB or MTP, Git repositories, databases and more. Files are
+ copied, moved and compared between any two panes, whatever protocol each
+ one speaks. It has an editor and viewers for text, pictures, archives and
+ media, an operation journal with undo, and bookmarks.
+ .
+ A Python scripting API (--script) and an MCP server (--mcp-server) give
+ scripts and language-model agents the same view of the files; the MCP
+ server is read-only unless writing is switched on.
+ .
+ Every protocol backend except the built-in ones is optional: a backend
+ whose library is not installed is shown greyed out, with the package that
+ brings it.
+
+- Why is this package useful? Debian's file managers with remote access
+  (Nautilus/GVfs, Dolphin/KIO, Krusader, Double Commander, FileZilla)
+  cover SFTP, FTP and SMB; axross puts many more backends (S3, WebDAV,
+  ADB, Git, databases, NFS, rsync) into one two-pane window, copies
+  directly between any two of them, and can be driven by scripts and by
+  MCP clients. [MAINTAINER: add one or two sentences on your own use of it.]
+- Dependencies: python3-pyqt6 (with .qtsvg), python3-paramiko,
+  python3-socks, python3-keyring, python3-pil, python3-pygments,
+  python3-cryptography, python3-watchdog. All are in unstable; nothing is
+  bundled. Optional backends come from Debian's packages (Recommends /
+  Suggests); the ones Debian lacks are switched off with a message: tftpy,
+  manuf, ipwhois, fusepy. SMB needs python3-smbprotocol, which I package
+  separately (ITP #1072561).
+- The modules are installed in /usr/share/axross (an application; its
+  top-level package names are too generic for dist-packages).
+- I am the upstream author. I plan to maintain it within the Debian Python
+  Team and need a sponsor.
+- The Debian packaging was prepared with the help of an AI coding assistant
+  (Claude Code). I reviewed it, built and tested it in unstable, and take
+  full responsibility for it.

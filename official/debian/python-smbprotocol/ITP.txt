@@ -1,0 +1,56 @@
+To: 1072561@bugs.debian.org, control@bugs.debian.org
+Cc: Yegor Yefremov <yegorslists@googlemail.com>, Alexandre Detiste <alexandre.detiste@gmail.com>, debian-python@lists.debian.org
+Subject: Re: ITP: python-smbprotocol -- SMBv2 and SMBv3 protocol implementation
+
+[MAINTAINER: send this only after a check of https://tracker.debian.org/pkg/python-smbprotocol
+and the NEW queue (https://ftp-master.debian.org/new.html) shows that nobody uploaded it yet.
+If someone did, offer help instead and drop the control lines.]
+
+owner 1072561 Marco Lux <marco.lux101@gmail.com>
+retitle 1072561 ITP: python-smbprotocol -- SMB 2 and SMB 3 client library for Python
+thanks
+
+Hello,
+
+this bug is titled ITP but has no owner, and python-smbprotocol is not in
+the archive. I would like to package it now, unless one of you is still
+working on it (Yegor, I saw yegorich/python3-smbprotocol on salsa from
+February 2024; I am glad to start from it or to co-maintain).
+
+* Package name    : python-smbprotocol
+  Version         : 1.17.0
+  Upstream Author : Jordan Borean <jborean93@gmail.com>
+* URL             : https://github.com/jborean93/smbprotocol
+* License         : Expat (MIT)
+  Programming Lang: Python
+  Description     : SMB 2 and SMB 3 client library for Python
+
+ smbprotocol implements the client side of SMB 2 and SMB 3 (Server Message
+ Block, the file sharing protocol of Windows and Samba) after Microsoft's
+ MS-SMB2 specification. It negotiates the dialects from SMB 2.0.2 to SMB
+ 3.1.1, authenticates with NTLM or Kerberos (through pyspnego), signs and
+ encrypts messages, opens files, pipes and directories on a share, and
+ follows DFS referrals.
+ .
+ Its smbclient module offers file functions on top of it that follow
+ Python's os, os.path and shutil modules.
+
+- Why: it is a pure-Python SMB client (pypsexec, by the same author,
+  builds on it). My own program axross (ITP to follow) uses it for its
+  SMB backend. Fedora, Arch, openSUSE and nixpkgs already package it.
+  [MAINTAINER: add your own use case if you like.]
+- Dependencies: python3-cryptography and python3-pyspnego, both in
+  unstable; Kerberos through python3-gssapi / python3-krb5 (Suggests).
+- Source: the tag's tarball from GitHub (the sdist on PyPI lacks the
+  tests' conftest.py). The unit tests run at build time and as
+  autopkgtest (autopkgtest-pkg-pybuild); the integration tests need an
+  SMB server and skip themselves.
+- I intend to maintain it within the Debian Python Team
+  (python-team/packages/python-smbprotocol on salsa) and need a sponsor.
+- The Debian packaging was prepared with the help of an AI coding
+  assistant (Claude Code). I reviewed it, built and tested it in
+  unstable, and take full responsibility for it.
+
+Regards,
+--
+  Marco Lux

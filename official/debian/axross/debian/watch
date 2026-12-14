@@ -1,0 +1,5 @@
+Version: 5
+
+Source: https://pypi.debian.net/axross/
+Matching-Pattern: axross-@ANY_VERSION@@ARCHIVE_EXT@
+Searchmode: plain
