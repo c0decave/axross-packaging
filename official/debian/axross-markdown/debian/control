@@ -1,5 +1,6 @@
 Source: axross-markdown
 Section: text
+Priority: optional
 Maintainer: Marco Lux <marco.lux101@gmail.com>
 Build-Depends:
  debhelper-compat (= 13),
