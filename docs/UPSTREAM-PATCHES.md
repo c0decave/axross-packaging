@@ -17,7 +17,7 @@ A release honours it only once the patch is in. The apps' repositories are read-
 | `axross-0004-distro-native-fixes-2.patch` (retired) | - | landed: in axross 0.15.187 (what distro-native runs 47069218656, 47080323813 and 47085849916 found in 0.15.186: the axross-markdown lock the public repository never had, the setlocale warning that made a Telnet/SCP refusal "not there", and the test fixes); removed from this directory, see git history | 0.15.187 |
 | `axross-0005-markdown-cursor-release.patch` (retired) | - | landed: in axross 0.15.188 (the Markdown viewer's crash that distro-native run 47294641885 found on Debian 13: a page cursor freed while `QTextDocument::clear()` had the cursors put aside - `_let_go_later`, edit blocks closed in a `finally`, `tests/test_markdown_view_cursor_release.py`); removed from this directory, see git history | 0.15.188 |
 | `axross-markdown-0001-distribution-packaging.patch` | `c0decave/axross-markdown` | the same for the markdown program: PyQt6 without a cap, the marker in the exported copy of `markdown_update.py` (the real source is axross's `core/markdown_update.py`: export again instead of patching the copy once axross has it), `packaging/linux/` metadata | first release after 0.17.5 |
-| `axross-amp-0001-distribution-packaging.patch` | `c0decave/axross-amp` | new `Kind::Packaged` in `src/update.rs`, detected when `/etc/axross-amp/no-update-check` exists: the update check and in-place replacement are off, the "why not" text says to use the package manager; `packaging/linux/` metadata | not in 0.17.4 yet (checked 2026-12-12): first release after 0.17.4 |
+| `axross-amp-0001-distribution-packaging.patch` (retired) | - | landed: in axross-amp 0.17.5 (`Kind::Packaged` and `DISTRIBUTION_MARKER` `/etc/axross-amp/no-update-check` in `src/update.rs`, the Cargo features `updater` / `bundled-opus` / `webpki-roots` / `system-certs` for a distribution build, `PACKAGING.md`, `packaging/linux/` metainfo and man page); removed from this directory, see git history | 0.17.5 |
 
 Order for the packages: axross patch (covers the markdown export too) -> axross release -> bump `axross/pkg/app.env`.
 
@@ -26,8 +26,8 @@ Order for the packages: axross patch (covers the markdown export too) -> axross 
 Caveats
 
 - The axross and markdown hunks were checked (they apply to the 0.15.185 sdist and the 0.17.5 sdist; the new marker functions
-  behave as intended when run against the patched source). The **Rust patch has not been compiled** (no cargo where it was
-  written): it is small and follows the existing `Kind` variants (`Kind::Cargo`, `Kind::Source`); run `cargo test` before the release.
+  behave as intended when run against the patched source). The Rust patch is retired: axross-amp 0.17.5 carries its own
+  implementation (built and tested by upstream's CI).
 - The metainfo and desktop files in the patches are AI-generated: say so when you submit to Flathub (see `flathub/USER-GUIDE.md`).
 - After the releases exist, the wrapper environment variable can stay (harmless); the marker is then the documented switch.
 

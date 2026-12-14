@@ -1,6 +1,6 @@
 pkgbase = axross-amp-bin
 	pkgdesc = Music player with gapless playback, an equalizer and visualizations - upstream binary
-	pkgver = 0.17.4
+	pkgver = 0.17.5
 	pkgrel = 1
 	url = https://github.com/c0decave/axross-amp
 	arch = x86_64
@@ -22,16 +22,16 @@ pkgbase = axross-amp-bin
 	optdepends = bluez: Bluetooth tab
 	optdepends = libpulse: Mixer tab (pactl)
 	optdepends = vulkan-driver: GPU rendering (mesa has a software fallback)
-	provides = axross-amp=0.17.4
+	provides = axross-amp=0.17.5
 	conflicts = axross-amp
 	options = !strip
 	options = !debug
 	backup = etc/axross-amp/no-update-check
-	source = axross-amp-0.17.4-linux-x86_64.tar.gz::https://github.com/c0decave/axross-amp/releases/download/v0.17.4/axross-amp-0.17.4-linux-x86_64.tar.gz
+	source = axross-amp-0.17.5-linux-x86_64.tar.gz::https://github.com/c0decave/axross-amp/releases/download/v0.17.5/axross-amp-0.17.5-linux-x86_64.tar.gz
 	source = io.github.c0decave.axross-amp.desktop
 	source = io.github.c0decave.axross-amp.metainfo.xml
-	sha256sums = cc5c4aa2b49165ccf5040e1a993c509d1ba6728a2cfcbed2601b361bc95dd8c8
+	sha256sums = eb56482fb337941b76fe7df3966c6aa26a57ba8cfa9a06e3d6bb7f4f8f62845a
 	sha256sums = 7baca99300829b4c77c79d80c91acaf5d275881d9612d30826797db6e7f0a5f3
-	sha256sums = 8251de75d89b822ce9bb0b3682595f40444fe319c5bb828ead1cdc9624147ace
+	sha256sums = 4bafb6fe52dde51aaf66c579f65e519b4a0c7ff45809e7f03571531edf11712e
 
 pkgname = axross-amp-bin

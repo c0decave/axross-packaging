@@ -12,7 +12,7 @@ Flathub does not accept AI-assisted manifests, so these manifests are for our ow
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 sha256sum -c SHA256SUMS                                   # next to the bundle in the release
-flatpak install --user ./axross-amp-0.17.4-x86_64.flatpak
+flatpak install --user ./axross-amp-0.17.5-x86_64.flatpak
 flatpak run io.github.c0decave.axross-amp
 ```
 

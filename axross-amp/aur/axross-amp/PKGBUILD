@@ -1,15 +1,15 @@
 # Maintainer: c0decave <c0decave@users.noreply.github.com>
 pkgname=axross-amp
-pkgver=0.17.4
+pkgver=0.17.5
 pkgrel=1
 pkgdesc='Music player with gapless playback, a ten-band equalizer, 69 visualizations and internet radio'
 arch=('x86_64' 'aarch64')
 url='https://github.com/c0decave/axross-amp'
 license=('Apache-2.0')
 # winit and wgpu load Wayland, X11 and Vulkan at run time (dlopen): they are depends, not link-time needs.
-depends=('alsa-lib' 'gcc-libs' 'glibc' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'libglvnd' 'wayland'
+depends=('alsa-lib' 'gcc-libs' 'glibc' 'opus' 'ca-certificates' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'libglvnd' 'wayland'
          'libx11' 'libxcursor' 'libxi' 'libxrandr' 'fontconfig' 'hicolor-icon-theme')
-makedepends=('cargo' 'cmake' 'pkgconf')   # cmake: libopus is built from its sources
+makedepends=('cargo' 'pkgconf')
 optdepends=('pipewire-pulse: sound server (PulseAudio protocol)'
             'pulseaudio: sound server'
             'bluez: Bluetooth tab'
@@ -20,9 +20,9 @@ backup=('etc/axross-amp/no-update-check')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/c0decave/axross-amp/archive/refs/tags/v$pkgver.tar.gz"
         'io.github.c0decave.axross-amp.desktop'
         'io.github.c0decave.axross-amp.metainfo.xml')
-sha256sums=('be0817f81807cfcf419b1604fb6ca8e83667eacb8c6516dd8b0cd402501c473c'
+sha256sums=('4346543e49f71160a8a5ae9ba3304504694c3fc4b95474f5e18d7c47803ce036'
             '7baca99300829b4c77c79d80c91acaf5d275881d9612d30826797db6e7f0a5f3'
-            '8251de75d89b822ce9bb0b3682595f40444fe319c5bb828ead1cdc9624147ace')
+            '4bafb6fe52dde51aaf66c579f65e519b4a0c7ff45809e7f03571531edf11712e')
 
 prepare() {
   cd "$pkgname-$pkgver"
@@ -33,17 +33,15 @@ prepare() {
 build() {
   cd "$pkgname-$pkgver"
   export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
-  cargo build --frozen --release --all-features
+  # The distribution build of upstream's PACKAGING.md: no update check (pacman updates it), the system's libopus and
+  # certificate store.
+  cargo build --frozen --release --no-default-features --features system-certs
 }
 
 package() {
   cd "$pkgname-$pkgver"
-  install -Dm755 target/release/axross-amp "$pkgdir/usr/lib/axross-amp/axross-amp"
-  # The player backgrounds itself unless --foreground is given. The variable keeps releases that do not read
-  # /etc/axross-amp/no-update-check yet from looking for updates on GitHub (a package manager updates it).
-  install -d "$pkgdir/usr/bin"
-  printf '#!/bin/sh\nAXROSS_AMP_NO_UPDATE_CHECK=1 exec /usr/lib/axross-amp/axross-amp "$@"\n' > "$pkgdir/usr/bin/axross-amp"
-  chmod 755 "$pkgdir/usr/bin/axross-amp"
+  install -Dm755 target/release/axross-amp "$pkgdir/usr/bin/axross-amp"
+  install -Dm644 packaging/linux/axross-amp.1 "$pkgdir/usr/share/man/man1/axross-amp.1"
   install -Dm644 /dev/null "$pkgdir/etc/axross-amp/no-update-check"
   install -Dm644 "$srcdir/io.github.c0decave.axross-amp.desktop" \
     "$pkgdir/usr/share/applications/io.github.c0decave.axross-amp.desktop"

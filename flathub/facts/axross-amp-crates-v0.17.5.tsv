@@ -1,5 +1,5 @@
 crate	version	url	sha256
-ab_glyph	0.2.32	https://static.crates.io/crates/ab_glyph/ab_glyph-0.2.32.crate	01c0457472c38ea5bd1c3b5ada5e368271cb550be7a4ca4a0b4634e9913f6cc2
+ab_glyph	0.2.33	https://static.crates.io/crates/ab_glyph/ab_glyph-0.2.33.crate	b197ad61b81eb8cd7e6feaab2e6c3bbca6c3a6f0ab37555c193658a7ff2bffe9
 ab_glyph_rasterizer	0.1.10	https://static.crates.io/crates/ab_glyph_rasterizer/ab_glyph_rasterizer-0.1.10.crate	366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618
 accesskit	0.25.2	https://static.crates.io/crates/accesskit/accesskit-0.25.2.crate	4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be
 accesskit_atspi_common	0.21.1	https://static.crates.io/crates/accesskit_atspi_common/accesskit_atspi_common-0.21.1.crate	24f5baf62e34a4a6c30e3d697e4782f821a7337049c44c3b40576a27dfbb580d
@@ -265,7 +265,7 @@ orbclient	0.3.55	https://static.crates.io/crates/orbclient/orbclient-0.3.55.crat
 ordered-float	5.5.1	https://static.crates.io/crates/ordered-float/ordered-float-5.5.1.crate	7f59006ce1e204c30956638535b74d317bca99477b9356dfaec54c37f6f600ab
 ordered-stream	0.2.0	https://static.crates.io/crates/ordered-stream/ordered-stream-0.2.0.crate	9aa2b01e1d916879f73a53d01d1d6cee68adbb31d6d9177a8cfce093cced1d50
 os_pipe	1.2.3	https://static.crates.io/crates/os_pipe/os_pipe-1.2.3.crate	7d8fae84b431384b68627d0f9b3b1245fcf9f46f6c0e3dc902e9dce64edd1967
-owned_ttf_parser	0.25.1	https://static.crates.io/crates/owned_ttf_parser/owned_ttf_parser-0.25.1.crate	36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b
+owned_ttf_parser	0.25.3	https://static.crates.io/crates/owned_ttf_parser/owned_ttf_parser-0.25.3.crate	9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f
 parking	2.2.1	https://static.crates.io/crates/parking/parking-2.2.1.crate	f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba
 parking_lot	0.12.5	https://static.crates.io/crates/parking_lot/parking_lot-0.12.5.crate	93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a
 parking_lot_core	0.9.12	https://static.crates.io/crates/parking_lot_core/parking_lot_core-0.9.12.crate	2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1
