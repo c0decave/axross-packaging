@@ -1,117 +1,170 @@
 # Official distribution packages
 
-Packages for the distributions' own archives. They are built from the released sdist and use only
+Packages for the distributions' own archives. They are built from the released source and use only
 the distribution's own Python libraries: no bundled environment, unlike `deb/` and `rpm/`.
-First package: **axross-markdown 0.17.5**.
 
-| Tree | Files | Built and linted in CI (`.github/workflows/official.yml`) |
-|---|---|---|
-| Debian (→ Ubuntu) | `debian/axross-markdown/debian/`, `ITP.txt`, `RFS.txt` | `debian:sid`: dpkg-buildpackage, lintian --pedantic, uscan, autopkgtest |
-| Fedora | `fedora/axross-markdown/axross-markdown.spec`, `review-request.txt` | `fedora:rawhide`: rpmbuild, rpmlint, install + smoke test, fedora-review |
-| openSUSE | `opensuse/axross-markdown/axross-markdown.spec`, `.changes` | `opensuse/tumbleweed`: rpmbuild, rpmlint, install + smoke test |
+| Package | Debian (→ Ubuntu) | Fedora | openSUSE |
+|---|---|---|---|
+| **axross-markdown 0.17.5** | `debian/axross-markdown/` + `ITP.txt` (#1157532), `RFS.txt` | `fedora/axross-markdown/` + `review-request.txt` | `opensuse/axross-markdown/` |
+| **axross 0.15.189** | `debian/axross/` + `ITP.txt`, `RFS.txt` | `fedora/axross/` + `review-request.txt` | `opensuse/axross/` |
+| **python-smbprotocol 1.17.0** (axross's SMB library) | `debian/python-smbprotocol/` + `ITP.txt` (to the existing #1072561), `RFS.txt` | in Fedora already | in Tumbleweed already |
 
-The CI scripts are in `ci/`. They replace the maintainer placeholder with a CI-only name.
+CI (`.github/workflows/official.yml`, logic in `ci/`) builds and lints every package in the
+distribution's development branch:
 
-## Lint status (CI run 49106781316, all jobs green)
-
-- **Debian**: lintian --pedantic -I -E reports no errors or warnings. CI leaves out
-  `initial-upload-closes-no-bugs` and `wrong-bug-number-in-closes` until the ITP number replaces
-  `#NNNNNNN`. What remains, and why it stays:
-  - I `patch-not-forwarded-upstream`: patch 0004, fixed upstream; it goes with the next release.
-  - P `maintainer-manual-page` (2): the man pages are in `debian/` until upstream ships them.
-  - P `package-uses-old-debhelper-compat-version 13`: compat 13 was chosen; 14 is now available.
-  - P `redundant-rules-requires-root-no-field`: `no` is the default now; the field is kept on purpose.
-  - X `debian-watch-does-not-check-openpgp-signature`: upstream signs `SHA256SUMS` with Ed25519,
-    not OpenPGP.
-  - X `very-long-line-length-in-source-file` (3): a long line in the upstream README.
-  - One override: `THIRD_PARTY_LICENSES.txt` stays in the module directory because the About dialog
-    reads it from there.
-  - autopkgtest: smoke and import pass, and the whole suite passes (2095 passed, about 40 minutes).
-- **Fedora**: rpmlint reports nothing. `axross-markdown.rpmlintrc` filters the spelling warning
-  about `mdcat`, which is a program name. fedora-review in mock: 0 `[!]`, 0 `[?]`.
-- **openSUSE**: rpmlint reports nothing, with the same rpmlintrc. Like OBS, CI sets
+- `debian:sid`: dpkg-buildpackage (with the tests), lintian --pedantic, desktop entry and AppStream
+  checks, uscan, autopkgtest.
+- `fedora:rawhide`: rpmbuild (with `%check`), rpmlint, install + smoke test; fedora-review in mock.
+- `opensuse/tumbleweed`: rpmbuild (with `%check`), rpmlint, install + smoke test. Like OBS, CI sets
   `SOURCE_DATE_EPOCH` from the `.changes`.
+
+The CI scripts replace the maintainer placeholder, if a file still has one, with a CI-only name.
+
+## Order of submission
+
+1. **nixpkgs**: the PR of the `axross-series` branch (axross and axross-markdown are in it).
+2. **openSUSE**: OBS home project → devel project → Factory. axross-markdown and axross;
+   smbprotocol is in Tumbleweed already.
+3. **Fedora**: axross-markdown first (it brings the sponsor), then axross. smbprotocol is in Fedora.
+4. **Debian**: axross-markdown (ITP #1157532), then python-smbprotocol, then axross. axross only
+   suggests python3-smbprotocol, so its upload does not wait for it; SMB works once both are in.
+
+## Lint status
+
+[MAINTAINER: CI run of the official branch head; see "Lint results" in the commit that fills this in.]
 
 ## Before you submit (all trees)
 
 - Maintainer: `Marco Lux <marco.lux101@gmail.com>` everywhere (`debian/control`, `debian/changelog`,
-  `debian/copyright`, the Fedora `%changelog`, the openSUSE `.changes`, the ITP). Copyright holder in
-  `debian/copyright`: `2026 Marco Lux`, as upstream `NOTICE` states it.
+  `debian/copyright`, the Fedora `%changelog`, the openSUSE `.changes`, the ITPs). Copyright holder
+  in `debian/copyright`: `2026 Marco Lux`, as upstream `NOTICE` states it.
 - Disclose AI assistance. The drafts already contain the sentence. Commits get an
   `Assisted-by:` trailer.
 - Build it once yourself (see each tree below), because you sign or submit what you built.
+- Check the `[MAINTAINER: ...]` places in the drafts: your own use case, the bug numbers, the lint
+  output of your own build.
 
-## Debian
+## openSUSE
 
-Accounts: Debian SSO (salsa) and mentors.debian.net (upload with your OpenPGP key). Optionally ask
-to join the Debian Python Team (accept its policy on debian-python@, request salsa access).
+Accounts: an openSUSE account (idp-portal.suse.com) and `osc` (`zypper in osc`).
+Your home project on build.opensuse.org is `home:USER`. Per package (`PKG` = `axross-markdown`, then
+`axross`):
 
-1. File the ITP: `reportbug -B debian wnpp`, or mail `ITP.txt` to `submit@bugs.debian.org`. Put the
-   bug number into `debian/changelog` (`Closes: #NNNNNNN`).
-2. Build in a clean sid chroot. Download the orig tarball first:
+```sh
+osc checkout home:USER && cd home:USER
+osc mkpac PKG && cd PKG
+cp …/official/opensuse/PKG/* .
+osc service manualrun download_files    # or: curl -LO the Source0 URL of the spec
+osc add *
+osc build openSUSE_Tumbleweed x86_64        # local build, needs the repository set up in the project
+osc commit -m "PKG VERSION"
+```
 
-   ```sh
-   cd axross-markdown-0.17.5      # the unpacked sdist + this debian/
-   uscan --download-current-version
-   sbuild -d unstable --source-only-changes
-   lintian --pedantic -I ../axross-markdown_0.17.5-1_amd64.changes
-   ```
-3. Upload: `debsign -k YOURKEY ../axross-markdown_0.17.5-1_source.changes`, then
-   `dput mentors ../axross-markdown_0.17.5-1_source.changes`. Set up `~/.dput.cf` as described on
-   mentors.debian.net.
-4. File the RFS: mentors shows a ready template, or mail `RFS.txt` to `submit@bugs.debian.org`.
-   Mention it on debian-python@ (team route) or on #debian-mentors.
-5. Answer the sponsor and push the packaging to salsa (`python-team/packages/axross-markdown`,
-   then add `Vcs-Git`/`Vcs-Browser`). After the sponsor uploads it, it waits in NEW
-   (ftp-master), then enters unstable and testing. Ubuntu syncs it automatically.
+1. Enable the `openSUSE_Tumbleweed` repository in the project's meta (`osc meta prj -e home:USER`) and
+   let OBS build it.
+2. Submit it to a devel project that fits. axross-markdown: `devel:languages:python` or
+   `X11:Utilities`; axross: `X11:Utilities` or `filesystems`. Ask that project's maintainers first.
+   Run `osc submitrequest home:USER/PKG DEVEL:PROJECT PKG -m "new package; packaging prepared with AI assistance (Claude Code), reviewed by me"`.
+3. The devel project forwards it to `openSUSE:Factory`, where staging, the legal review and the review
+   team look at it. Later changes go through `osc vc` (the `.changes`) and the same request chain.
 
 ## Fedora
 
 Accounts: a FAS account (accounts.fedoraproject.org; sign the FPCA if it is still shown) and a
 Red Hat Bugzilla account with the same address. Also make a COPR account (log in with FAS).
 
-1. Build the SRPM. Put the spec, the `*.patch` and `*.1` files and the sdist into `~/rpmbuild/SOURCES`,
-   then run:
+1. Build the SRPM. Put the spec, its `*.patch` and `*.1` files and the sdist into
+   `~/rpmbuild/SOURCES`, then run (`PKG` = `axross-markdown`, then `axross`):
 
    ```sh
-   spectool -g -C ~/rpmbuild/SOURCES axross-markdown.spec
-   rpmbuild -bs axross-markdown.spec
-   copr-cli create axross-markdown --chroot fedora-rawhide-x86_64   # once
-   copr-cli build axross-markdown ~/rpmbuild/SRPMS/axross-markdown-0.17.5-1.*.src.rpm
-   fedora-review -n axross-markdown                                  # optional, in mock
+   spectool -g -C ~/rpmbuild/SOURCES PKG.spec
+   rpmbuild -bs PKG.spec
+   copr-cli create PKG --chroot fedora-rawhide-x86_64   # once
+   copr-cli build PKG ~/rpmbuild/SRPMS/PKG-VERSION-1.*.src.rpm
+   fedora-review -n PKG                                  # optional, in mock
    ```
 2. File the review at bugzilla.redhat.com (Product **Fedora**, Component **Package Review**). Paste
    `review-request.txt`, fill in the SRPM URL (from the COPR build results), the COPR link, your FAS
-   name and the rpmlint output, and set **Blocks: FE-NEEDSPONSOR**.
+   name and the rpmlint output, and set **Blocks: FE-NEEDSPONSOR** (only the first package needs it).
 3. Find a sponsor. Review one or two other packages (informal reviews count) and ask on the
    packager-sponsors tracker or on devel@. The sponsor adds you to `packager`.
-4. After approval: `fedpkg request-repo axross-markdown BUGNUMBER`, then `fedpkg clone`, `fedpkg import`
+4. After approval: `fedpkg request-repo PKG BUGNUMBER`, then `fedpkg clone`, `fedpkg import`
    with the SRPM, `fedpkg build`, `fedpkg request-branch` for the stable releases, and Bodhi updates.
 
-## openSUSE
+## Debian
 
-Accounts: an openSUSE account (idp-portal.suse.com) and `osc` (`zypper in osc`).
-Your home project on build.opensuse.org is `home:USER`.
+Accounts: Debian SSO (salsa) and mentors.debian.net (upload with your OpenPGP key). Ask to join the
+Debian Python Team (accept its policy on debian-python@, request salsa access): the ITPs say the
+packages are meant to be maintained there.
 
-```sh
-osc checkout home:USER && cd home:USER
-osc mkpac axross-markdown && cd axross-markdown
-cp …/official/opensuse/axross-markdown/* .
-curl -LO https://files.pythonhosted.org/packages/source/a/axross_markdown/axross_markdown-0.17.5.tar.gz
-osc add *
-osc build openSUSE_Tumbleweed x86_64        # local build, needs the repository set up in the project
-osc commit -m "axross-markdown 0.17.5"
-```
+1. The ITP:
+   - axross-markdown: filed, #1157532.
+   - python-smbprotocol: there is an ITP already, #1072561 (an RFP by Yegor Yefremov, retitled ITP by
+     Alexandre Detiste in 2024, no owner; Yegor has `yegorich/python3-smbprotocol` on salsa from
+     February 2024). Check https://tracker.debian.org/pkg/python-smbprotocol and the NEW queue
+     first; then send `python-smbprotocol/ITP.txt`, which takes ownership and asks both. Its
+     changelog already closes #1072561.
+   - axross: `reportbug -B debian wnpp`, or mail `axross/ITP.txt` to `submit@bugs.debian.org`. Put the
+     bug number into `debian/changelog` (`Closes: #NNNNNNN`) and `RFS.txt`.
+2. Build in a clean sid chroot. Download the orig tarball first (`PKG` = the source package):
 
-1. Enable the `openSUSE_Tumbleweed` repository in the project's meta (`osc meta prj -e home:USER`) and
-   let OBS build it.
-2. Submit it to a devel project that fits a Python desktop application. Candidates are
-   `devel:languages:python` or `X11:Utilities`; ask that project's maintainers first. Run
-   `osc submitrequest home:USER/axross-markdown DEVEL:PROJECT axross-markdown -m "new package; packaging prepared with AI assistance (Claude Code), reviewed by me"`.
-3. The devel project forwards it to `openSUSE:Factory`, where staging, the legal review and the review
-   team look at it. Later changes go through `osc vc` (the `.changes`) and the same request chain.
+   ```sh
+   cd PKG-VERSION                # the unpacked source + this debian/
+   uscan --download-current-version
+   sbuild -d unstable --source-only-changes
+   lintian --pedantic -I ../PKG_VERSION-1_amd64.changes
+   ```
+   python-smbprotocol's orig tarball is the tag's tarball from GitHub (`debian/watch`), not the sdist:
+   the sdist lacks `tests/conftest.py`.
+3. Upload: `debsign -k YOURKEY ../PKG_VERSION-1_source.changes`, then
+   `dput mentors ../PKG_VERSION-1_source.changes`. Set up `~/.dput.cf` as described on
+   mentors.debian.net.
+4. File the RFS: mentors shows a ready template, or mail `RFS.txt` to `submit@bugs.debian.org`.
+   Mention it on debian-python@ (team route) or on #debian-mentors.
+5. Answer the sponsor and push the packaging to salsa (`python-team/packages/PKG`, then add
+   `Vcs-Git`/`Vcs-Browser`; for team maintenance, `Maintainer: Debian Python Team
+   <team+python@tracker.debian.org>` and you in `Uploaders:`). After the sponsor uploads it, it waits
+   in NEW (ftp-master), then enters unstable and testing. Ubuntu syncs it automatically.
+6. When python3-smbprotocol is in unstable, move it in axross's `debian/control` from `Suggests` to
+   `Recommends` (Fedora and openSUSE recommend it already).
 
-## Workarounds that go away with the next upstream release
+## axross: how it is packaged
+
+- **Private module directory.** axross's wheel installs the top-level packages `core`, `ui`, `models`,
+  `security`, `examples`, `resources` and the module `main`. In `dist-packages`, `core` and
+  `examples` are lintian's `python-module-has-overly-generic-name`, an ftp-master auto-reject tag,
+  and the names could clash with other packages. All three trees install them into
+  `/usr/share/axross` and replace the entry point with a launcher that puts that directory on
+  `sys.path` (`debian/axross.launcher`; inline in the specs). The worker processes axross starts
+  pass the directory on themselves. The RPM specs byte-compile it themselves and name the core
+  libraries as `Requires` (the dependency generator does not see a private directory).
+- **Update check off**: `/etc/axross/no-update-check` (a config file). It stays valid with 0.15.190;
+  the build switch `DISTRIBUTION_BUILD` there has the same effect, so no patch is needed.
+- **Optional backends**: `Recommends`/`Suggests` where the distribution has the library. Not available,
+  and switched off with a message: Debian sid: tftpy, manuf, ipwhois, fusepy (and smbprotocol until
+  python3-smbprotocol is in); Fedora: py7zr, manuf, ipwhois, exchangelib; Tumbleweed: adb-shell,
+  tftpy, manuf, exchangelib. Debian's `python3-azure-storage` brings `azure.storage.blob` and
+  `.fileshare`, so Azure works there.
+- **Tests**: at build time a functional, offline subset (28 files, about 700 tests, 1–2 minutes);
+  Debian's autopkgtest `upstream-tests` runs upstream's list for distribution libraries
+  (`tools/distro-tests.txt`) against the installed files, and `smoke` (also run by the RPM jobs)
+  starts the window offscreen and checks the update check and the optional backends.
+- **No patches.** The man page `axross.1` is upstream's from 0.15.190 (`debian/axross.1`, RPM
+  `Source1`); the options are the same in 0.15.189.
+
+### axross 0.15.190: the version bump
+
+1. `ci/common.sh`: `VERSION` and `SDIST_SHA256` of `axross` (from the release's `SHA256SUMS`).
+2. Debian: a new `debian/changelog` entry (or change the version of the unreleased one); remove
+   `debian/axross.1` and put `packaging/linux/axross.1` into `debian/manpages`.
+3. Fedora and openSUSE: `Version`, the `%changelog` / `.changes` entry; remove `Source1` and
+   `axross.1`, install `packaging/linux/axross.1`.
+4. Tests in all three: `export AXROSS_TEST_OFFLINE=1` and `-m 'not network and not timing'`
+   (0.15.190 refuses every connection that would leave the machine and skips the tests marked
+   `network`). Keep the `--deselect` of `test_happy_the_bundle_records_its_flavor` until upstream
+   skips it in an sdist.
+
+## axross-markdown: workarounds that go away with the next upstream release
 
 These come from upstream's `distro-ready` work. After that release, drop the items that release
 covers, in all three trees:
@@ -134,7 +187,7 @@ covers, in all three trees:
   installed names once it has them.
 - **Test selection**: at build time, 12 functional test files run with `-m 'not timing'`. The
   whole suite takes 45 to 60 minutes per Python version on a CI runner. Debian's autopkgtest
-  `upstream-tests` runs the whole suite, except for two groups that upstream should mark:
+  `upstream-tests` runs the whole suite, except for three groups that upstream should mark:
   - the `never_holds_up_the_window` tests of `test_markdown_reader_bugs2.py`, which measure elapsed
     time but are not marked `timing`;
   - `test_markdown_timing_marks.py::test_sad_the_blocking_job_runs_the_security_tests_and_makes_budgets_warnings`,

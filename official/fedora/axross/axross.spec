@@ -157,7 +157,9 @@ export QT_QPA_PLATFORM=offscreen PYTHON_KEYRING_BACKEND=keyring.backends.null.Ke
 PYTHONPATH=%{buildroot}%{_datadir}/%{name} %{python3} -c 'import axross.cli, core.features, ui.main_window'
 # the tests run in the source tree; "timing" marks the tests that pass or
 # fail by elapsed time only
-%pytest -p no:cacheprovider -m 'not timing' $(for t in %{tests}; do echo tests/test_$t.py; done)
+# (the test deselected reads build/axross.spec, which the sdist does not have)
+%pytest -p no:cacheprovider -m 'not timing' $(for t in %{tests}; do echo tests/test_$t.py; done) \
+    --deselect tests/test_self_update.py::test_happy_the_bundle_records_its_flavor
 
 
 %files

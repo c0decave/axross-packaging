@@ -19,6 +19,7 @@ export PYTHON_KEYRING_BACKEND = keyring.backends.null.Keyring
 # files, metadata, pictures, the editors); debian/tests/upstream-tests runs
 # upstream's distribution test list against the installed package. The
 # marker "timing" selects the tests that pass or fail by elapsed time only.
+# The test deselected reads build/axross.spec, which the sdist does not have.
 TESTS = startup_imports features_overview distro_packages dep_floors self_update \
 	handbook i18n third_party_credits archive_listing archive_nested \
 	archive_member_count_bomb archive_rar_safety archive_zip_name_encoding \
@@ -29,7 +30,8 @@ TESTS = startup_imports features_overview distro_packages dep_floors self_update
 	sqlite_fs_memory
 export PYBUILD_TEST_CUSTOM = 1
 export PYBUILD_TEST_ARGS = cd {dir} && {interpreter} -m pytest -p no:cacheprovider \
-	-m 'not timing' $(patsubst %,tests/test_%.py,$(TESTS))
+	-m 'not timing' $(patsubst %,tests/test_%.py,$(TESTS)) \
+	--deselect tests/test_self_update.py::test_happy_the_bundle_records_its_flavor
 
 %:
 	dh $@ --buildsystem=pybuild
