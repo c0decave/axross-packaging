@@ -32,7 +32,7 @@ Changes for the initial release:
 
  axross-markdown (0.17.5-1) unstable; urgency=medium
  .
-   * Initial release. (Closes: #NNNNNNN)
+   * Initial release. (Closes: #1157532)
 
 Notes for the sponsor:
 
