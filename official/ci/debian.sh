@@ -22,7 +22,7 @@ build)
     rm -rf "$OUT"; mkdir -p "$OUT"
     fetch_sdist "$OUT/${PKG}_$VERSION.orig.tar.gz"
     tar -C "$OUT" -xzf "$OUT/${PKG}_$VERSION.orig.tar.gz"
-    mv "$OUT/$TOPDIR" "$SRC"
+    [ "$OUT/$TOPDIR" = "$SRC" ] || mv "$OUT/$TOPDIR" "$SRC"
     cp -a "$REPO/official/debian/$PKG/debian" "$SRC/"
     unplaceholder "$SRC/debian/control" "$SRC/debian/changelog" "$SRC/debian/copyright"
     apt-get build-dep -y -qq "$SRC"

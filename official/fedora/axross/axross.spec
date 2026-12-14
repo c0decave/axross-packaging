@@ -42,11 +42,14 @@ Requires:       python3dist(pillow)
 Requires:       python3dist(pygments)
 Requires:       python3dist(pysocks)
 Requires:       python3dist(watchdog)
-# Every other backend is optional: without its library it is shown greyed
-# out, with the package to install. Fedora lacks py7zr, manuf, ipwhois and
+# Every other backend is optional: without its library it is shown as
+# unavailable, with the package to install. Fedora lacks py7zr, manuf, ipwhois and
 # exchangelib: 7z archives, MAC vendors, WHOIS and Exchange stay off.
 Recommends:     python3dist(chardet)
 Recommends:     python3dist(defusedxml)
+# the Markdown viewer (without it: Qt's own, simpler parser)
+Recommends:     python3dist(markdown-it-py)
+Recommends:     python3dist(mdit-py-plugins)
 Recommends:     python3dist(puremagic)
 Recommends:     python3dist(rarfile)
 Recommends:     python3dist(requests)
@@ -93,8 +96,8 @@ scripts and language-model agents the same view of the files; the MCP
 server is read-only unless writing is switched on.
 
 Every protocol backend except the built-in ones is optional: a backend
-whose library is not installed is shown greyed out, with the package that
-brings it.
+whose library is not installed is shown as unavailable, together with
+the package that brings it.
 
 
 %prep
@@ -119,6 +122,8 @@ brings it.
 install -d %{buildroot}%{_datadir}/%{name}
 mv %{buildroot}%{python3_sitelib}/* %{buildroot}%{_datadir}/%{name}/
 find %{buildroot}%{_datadir}/%{name} -name __pycache__ -type d -prune -exec rm -rf {} +
+# (the licence files are in %%license)
+rm -r %{buildroot}%{_datadir}/%{name}/axross-%{version}.dist-info/licenses
 # (modules, not scripts: the shebang of main.py and of security/*.py goes)
 find %{buildroot}%{_datadir}/%{name} -name '*.py' -exec sed -i '1{/^#!/d}' {} +
 cat > %{buildroot}%{_bindir}/axross <<'EOF'

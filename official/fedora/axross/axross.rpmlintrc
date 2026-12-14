@@ -1,0 +1,2 @@
+# mcp (--mcp-server, the Model Context Protocol) and rsync are names, not misspellings
+addFilter("spelling-error .*'(mcp|rsync)'")

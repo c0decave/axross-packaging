@@ -43,6 +43,8 @@ Depends:
 Recommends:
  python3-chardet,
  python3-defusedxml,
+ python3-markdown-it,
+ python3-mdit-py-plugins,
  python3-puremagic,
  python3-py7zr,
  python3-pyqt6.qtmultimedia,
@@ -96,5 +98,5 @@ Description: multi-protocol file manager with scripting and an MCP server
  server is read-only unless writing is switched on.
  .
  Every protocol backend except the built-in ones is optional: a backend
- whose library is not installed is shown greyed out, with the package that
- brings it.
+ whose library is not installed is shown as unavailable, together with
+ the package that brings it.

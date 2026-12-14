@@ -2,7 +2,11 @@
 # Upstream's list of tests for a distribution's libraries (tools/distro-tests.txt)
 # against the installed package: a copy of the source tree whose module
 # directories are links to /usr/share/axross. Not run: the tests marked
-# "timing", which pass or fail by elapsed time only.
+# "timing", which pass or fail by elapsed time only, and tests of the source
+# tree's own layout, which an installed copy does not have: the handbook read
+# from docs/ (installed: resources/handbook/), the modules imported from the
+# tree itself, the package data declared for the wheel, the licence check of
+# the tree, and two that need build/ (not in the sdist).
 set -eu
 src="$AUTOPKGTEST_TMP/src"
 mkdir -p "$src"
@@ -18,4 +22,11 @@ mkdir -p "$HOME"
 python3 -c 'import core; print("core from", core.__file__)'
 # shellcheck disable=SC2046
 python3 -m pytest -q -p no:cacheprovider -n 4 --timeout 600 -rfE -m 'not timing' \
+    --deselect 'tests/test_handbook.py::test_happy_each_language_gets_its_own_guide' \
+    --deselect tests/test_handbook.py::test_happy_pyproject_maps_the_handbook_package_onto_docs \
+    --deselect tests/test_pane_bench_script.py \
+    --deselect tests/test_pypi_packaging.py::test_every_resource_data_file_is_declared_for_wheel_and_sdist \
+    --deselect tests/test_third_party_credits.py::test_happy_the_cli_check_passes_on_the_tree \
+    --deselect tests/test_self_update.py::test_happy_the_bundle_records_its_flavor \
+    --deselect tests/test_markdown_packaging.py::test_sad_two_builds_of_the_export_under_other_umasks_give_one_wheel \
     $(grep -v '^[[:space:]]*#' tools/distro-tests.txt | grep -v '^[[:space:]]*$')
