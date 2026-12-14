@@ -31,7 +31,24 @@ The CI scripts replace the maintainer placeholder, if a file still has one, with
 
 ## Lint status
 
-[MAINTAINER: CI run of the official branch head; see "Lint results" in the commit that fills this in.]
+From CI run 49261288626 (and the run after it for axross's autopkgtest). lintian runs with
+`--pedantic -I -E --fail-on error,warning`; CI leaves out `initial-upload-closes-no-bugs` and
+`wrong-bug-number-in-closes` until the ITP numbers replace `#NNNNNNN`.
+
+- **axross-markdown**: unchanged; Debian, Fedora, openSUSE green; fedora-review 0 `[!]`, 0 `[?]`.
+  autopkgtest: the whole suite, 2095 passed.
+- **axross, Debian**: no error, warning or info tag. Left: P `package-uses-old-debhelper-compat-version 13`,
+  P `redundant-rules-requires-root-no-field`, P `maintainer-manual-page` (upstream's page, shipped
+  from 0.15.190), P `package-does-not-install-examples` (`examples/` is installed as a module: the
+  scripting examples the program offers), X `debian-watch-does-not-check-openpgp-signature`
+  (upstream signs `SHA256SUMS` with Ed25519), X `very-long-line-length-in-source-file` (docs).
+  Two overrides with reasons (`debian/axross.lintian-overrides`). Build-time tests: about 700
+  passed. autopkgtest: smoke passes; upstream-tests about 6,800 passed.
+- **axross, Fedora**: rpmlint nothing; fedora-review 0 `[!]`, 0 `[?]`, 41 `[x]`. **openSUSE**: rpmlint
+  nothing (`axross.rpmlintrc` filters the spelling of `mcp` and `rsync`).
+- **python-smbprotocol, Debian**: P/X only (debhelper compat 13, Rules-Requires-Root, the watch file
+  without a signature). Tests: 556 passed per Python version at build time and in autopkgtest
+  (`autopkgtest-pkg-pybuild`); the integration tests skip without an SMB server.
 
 ## Before you submit (all trees)
 
