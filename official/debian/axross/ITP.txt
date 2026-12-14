@@ -25,9 +25,9 @@ X-Debbugs-Cc: debian-devel@lists.debian.org, debian-python@lists.debian.org
  scripts and language-model agents the same view of the files; the MCP
  server is read-only unless writing is switched on.
  .
- Every protocol backend except the built-in ones is optional: a backend
- whose library is not installed is shown as unavailable, together with
- the package that brings it.
+ Every protocol except the built-in ones is optional: one whose library
+ is not installed is shown as unavailable, together with the package
+ that brings it.
 
 - Why is this package useful? Debian's file managers with remote access
   (Nautilus/GVfs, Dolphin/KIO, Krusader, Double Commander, FileZilla)

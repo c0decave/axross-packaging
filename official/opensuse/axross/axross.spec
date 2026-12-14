@@ -113,8 +113,8 @@ A Python scripting API (--script) and an MCP server (--mcp-server) give
 scripts and language-model agents the same view of the files; the MCP
 server is read-only unless writing is switched on.
 
-Every protocol backend except the built-in ones is optional: a backend
-whose library is not installed is shown as unavailable.
+Every protocol except the built-in ones is optional: one whose library
+is not installed is shown as unavailable.
 
 %prep
 %autosetup -p1 -n axross-%{version}
@@ -149,11 +149,13 @@ sys.exit(main())
 EOF
 chmod 0755 %{buildroot}%{_bindir}/axross
 %py3_compile %{buildroot}%{_datadir}/%{name}
-%fdupes %{buildroot}%{_datadir}/%{name}
+# Help > About of the Markdown viewer reads it beside the modules
+install -m 0644 THIRD_PARTY_LICENSES.md %{buildroot}%{_datadir}/%{name}/
 install -D -m 0644 -t %{buildroot}%{_mandir}/man1 %{SOURCE1}
 install -D -m 0644 -t %{buildroot}%{_datadir}/applications packaging/linux/%{appid}.desktop
 install -D -m 0644 -t %{buildroot}%{_datadir}/metainfo packaging/linux/%{appid}.metainfo.xml
 install -D -m 0644 -t %{buildroot}%{_datadir}/icons/hicolor/scalable/apps packaging/linux/%{appid}.svg
+%fdupes %{buildroot}%{_datadir}
 # Its existence keeps axross from asking GitHub for new releases at start.
 install -d %{buildroot}%{_sysconfdir}/axross
 cat > %{buildroot}%{_sysconfdir}/axross/no-update-check <<'EOF'
@@ -170,7 +172,7 @@ PYTHONPATH=%{buildroot}%{_datadir}/%{name} python3 -c 'import axross.cli, core.f
 
 %files
 %license LICENSE NOTICE
-%doc README.md CHANGELOG.md THIRD_PARTY_LICENSES.md docs/README-extended.md
+%doc README.md CHANGELOG.md docs/README-extended.md
 %{_bindir}/axross
 %{_datadir}/%{name}
 %{_mandir}/man1/axross.1%{?ext_man}

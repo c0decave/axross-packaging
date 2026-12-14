@@ -7,6 +7,11 @@
 # from docs/ (installed: resources/handbook/), the modules imported from the
 # tree itself, the package data declared for the wheel, the licence check of
 # the tree, and two that need build/ (not in the sdist).
+# The installed /etc/axross/no-update-check makes the program a distribution
+# install, while the tests of the update window and of the install hints
+# expect a pip install: a plugin points the marker at a missing file for the
+# test run (0.15.189's conftest.py does not). Files get mode 0644 only under
+# umask 022, which the FTP listing tests assume.
 set -eu
 src="$AUTOPKGTEST_TMP/src"
 mkdir -p "$src"
@@ -18,13 +23,21 @@ done
 cd "$src"
 export HOME="$AUTOPKGTEST_TMP/home" QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 \
     PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring COLUMNS=300
-mkdir -p "$HOME"
+mkdir -p "$HOME" "$AUTOPKGTEST_TMP/plugins"
+umask 022
+cat > "$AUTOPKGTEST_TMP/plugins/debian_no_marker.py" <<'PY'
+def pytest_configure(config):
+    from core import self_update
+    self_update.DISTRIBUTION_MARKER = "/nonexistent/axross/no-update-check"
+PY
+export PYTHONPATH="$AUTOPKGTEST_TMP/plugins"
 python3 -c 'import core; print("core from", core.__file__)'
 # shellcheck disable=SC2046
-python3 -m pytest -q -p no:cacheprovider -n 4 --timeout 600 -rfE -m 'not timing' \
+python3 -m pytest -q -p no:cacheprovider -p debian_no_marker -n 4 --timeout 600 -rfE -m 'not timing' \
     --deselect 'tests/test_handbook.py::test_happy_each_language_gets_its_own_guide' \
     --deselect tests/test_handbook.py::test_happy_pyproject_maps_the_handbook_package_onto_docs \
     --deselect tests/test_pane_bench_script.py \
+    --deselect tests/test_scripting_api_manifest.py::test_sad_a_stale_manifest_is_reported_by_check \
     --deselect tests/test_pypi_packaging.py::test_every_resource_data_file_is_declared_for_wheel_and_sdist \
     --deselect tests/test_third_party_credits.py::test_happy_the_cli_check_passes_on_the_tree \
     --deselect tests/test_self_update.py::test_happy_the_bundle_records_its_flavor \

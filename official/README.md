@@ -138,8 +138,12 @@ packages are meant to be maintained there.
   `sys.path` (`debian/axross.launcher`; inline in the specs). The worker processes axross starts
   pass the directory on themselves. The RPM specs byte-compile it themselves and name the core
   libraries as `Requires` (the dependency generator does not see a private directory).
-- **Update check off**: `/etc/axross/no-update-check` (a config file). It stays valid with 0.15.190;
-  the build switch `DISTRIBUTION_BUILD` there has the same effect, so no patch is needed.
+- **Update check off**: `/etc/axross/no-update-check` (a config file) for 0.15.189. From 0.15.190 the
+  build switch `DISTRIBUTION_BUILD` replaces it (see the version bump below): 0.15.190's tests switch
+  the build switch off for their run, but not the marker.
+- **Third-party licences**: `THIRD_PARTY_LICENSES.md` is installed beside the modules (Debian links it
+  into `/usr/share/doc/axross`): the Markdown viewer's Help > About reads it from there, and the wheel
+  does not carry it.
 - **Optional backends**: `Recommends`/`Suggests` where the distribution has the library. Not available,
   and switched off with a message: Debian sid: tftpy, manuf, ipwhois, fusepy (and smbprotocol until
   python3-smbprotocol is in); Fedora: py7zr, manuf, ipwhois, exchangelib; Tumbleweed: adb-shell,
@@ -159,7 +163,14 @@ packages are meant to be maintained there.
    `debian/axross.1` and put `packaging/linux/axross.1` into `debian/manpages`.
 3. Fedora and openSUSE: `Version`, the `%changelog` / `.changes` entry; remove `Source1` and
    `axross.1`, install `packaging/linux/axross.1`.
-4. Tests in all three: `export AXROSS_TEST_OFFLINE=1` and `-m 'not network and not timing'`
+4. The update check: drop `/etc/axross/no-update-check` (Debian: `debian/no-update-check` and its
+   `debian/install` line; RPM: the `cat > ...no-update-check` lines and the `%dir`/`%config` lines)
+   and switch the build: Debian a one-line patch of `core/build_config.py`
+   (`DISTRIBUTION_BUILD = True`), RPM `sed -i 's/^DISTRIBUTION_BUILD = False$/DISTRIBUTION_BUILD = True/' core/build_config.py`
+   in `%prep`. Remove the `debian_no_marker` plugin from `debian/tests/upstream-tests` (conftest.py
+   resets the switch itself). The smoke test's check of `start_check_allowed` then reads "distribution
+   package" from the build switch.
+5. Tests in all three: `export AXROSS_TEST_OFFLINE=1` and `-m 'not network and not timing'`
    (0.15.190 refuses every connection that would leave the machine and skips the tests marked
    `network`). Keep the `--deselect` of `test_happy_the_bundle_records_its_flavor` until upstream
    skips it in an sdist.

@@ -12,7 +12,7 @@ SFTP, SCP, FTP, SMB, WebDAV, S3-compatible storage, rsync, NFS, Android
 phones over ADB or MTP, Git repositories, databases and more. Files are
 copied, moved and compared between any two panes. A Python scripting API
 and an MCP server give scripts and language-model agents the same view of
-the files. Every protocol backend except the built-in ones is optional.
+the files. Every protocol except the built-in ones is optional.
 
 Fedora Account System Username: [MAINTAINER: FAS username]
 
