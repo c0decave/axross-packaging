@@ -1,5 +1,5 @@
 To: submit@bugs.debian.org
-Subject: RFS: axross-markdown/0.17.5-1 [ITP] -- GitHub Markdown viewer with an outline and themes
+Subject: RFS: axross-markdown/0.17.6-1 [ITP] -- GitHub Markdown viewer with an outline and themes
 
 Package: sponsorship-requests
 Severity: wishlist
@@ -9,7 +9,7 @@ Dear mentors,
 I am looking for a sponsor for my package "axross-markdown":
 
  * Package name     : axross-markdown
-   Version          : 0.17.5-1
+   Version          : 0.17.6-1
    Upstream contact : c0decave <c0decave@users.noreply.github.com>
  * URL              : https://github.com/c0decave/axross-markdown
  * License          : Apache-2.0, Bitstream-Vera (test fonts only, not installed)
@@ -26,24 +26,22 @@ To access further information about this package, please visit the following URL
 
 Alternatively, you can download the package with 'dget' using this command:
 
-  dget -x https://mentors.debian.net/debian/pool/main/a/axross-markdown/axross-markdown_0.17.5-1.dsc
+  dget -x https://mentors.debian.net/debian/pool/main/a/axross-markdown/axross-markdown_0.17.6-1.dsc
 
 Changes for the initial release:
 
- axross-markdown (0.17.5-1) unstable; urgency=medium
+ axross-markdown (0.17.6-1) unstable; urgency=medium
  .
-   * Initial release. (Closes: #1157532)
+   * New upstream release 0.17.6. (Closes: #1157532)
 
 Notes for the sponsor:
 
- * I am the upstream author. Patches 0001-0003 in debian/patches are already
-   upstream for the release after 0.17.5 (PyQt6 upper bound dropped, the
-   distribution marker /etc/axross-markdown/no-update-check that keeps the
-   update checks off, desktop entry and AppStream metainfo); the man pages
-   in debian/ will be shipped upstream too.
- * Patch 0004 is not upstream yet: a picture's QImageReader is released
-   before its QBuffer (with qt6-image-formats-plugins, every TIFF picture
-   crashed the viewer in Qt's TIFF plugin).
+ * I am the upstream author. The package has no patches: what earlier
+   drafts patched (PyQt6 upper bound, the distribution marker
+   /etc/axross-markdown/no-update-check that keeps the update checks off,
+   the desktop entry and AppStream metainfo, the QImageReader released
+   before its QBuffer) is in 0.17.6; the man pages in debian/ will be
+   shipped upstream too.
  * The functional upstream tests run at build time, the whole suite (about
    2,100 tests, 35 minutes) as autopkgtest, against the installed package,
    offline, with Qt's offscreen platform. Tests that pass or fail by elapsed

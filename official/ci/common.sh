@@ -2,10 +2,12 @@
 # built, and the CI-only stand-in for the maintainer placeholder of the packaging files.
 case "${PKG:?PKG: axross-markdown, axross or python-smbprotocol}" in
 axross-markdown)
-    VERSION=0.17.5
-    SDIST_URL=https://files.pythonhosted.org/packages/source/a/axross_markdown/axross_markdown-$VERSION.tar.gz
-    # the same file as on https://github.com/c0decave/axross-markdown/releases/tag/v0.17.5 (SHA256SUMS)
-    SDIST_SHA256=dcbbce8d60178855229f4f41dc99abe0b2e6f5c5657f0056bda41363aa5a3f80
+    VERSION=0.17.6
+    # PyPI does not have 0.17.6 yet (upload is the lead's): the release asset on GitHub; switch back to
+    # https://files.pythonhosted.org/packages/source/a/axross_markdown/axross_markdown-$VERSION.tar.gz after the upload
+    SDIST_URL=https://github.com/c0decave/axross-markdown/releases/download/v$VERSION/axross_markdown-$VERSION.tar.gz
+    # the same file as in https://github.com/c0decave/axross-markdown/releases/tag/v0.17.6 (SHA256SUMS)
+    SDIST_SHA256=6dee61e85cc72ef753e3485accee304972a489e7cef4007aa7d10c6f168821f3
     TOPDIR=axross_markdown-$VERSION
     ;;
 axross)

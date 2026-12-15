@@ -20,12 +20,11 @@ Fedora Account System Username: [MAINTAINER: FAS username]
 This is my first package, and I need a sponsor.
 
 Notes:
-- I am the upstream author. Three of the patches are already upstream for the
-  release after 0.17.5: the PyQt6<6.12 bound is dropped (6.12 only removes
-  QtPdf, which is not used), /etc/axross-markdown/no-update-check keeps the
-  program's own update checks off, and packaging/linux/ adds the desktop
-  entry and AppStream metainfo. The man pages (Source1, Source2) will be
-  shipped upstream too.
+- I am the upstream author. The package has no patches: what earlier drafts
+  patched (the PyQt6<6.12 bound, /etc/axross-markdown/no-update-check, the
+  desktop entry and AppStream metainfo in packaging/linux/, and the
+  QImageReader released before its QBuffer) is in 0.17.6. The man pages
+  (Source1, Source2) will be shipped upstream too.
 - All dependencies come from Fedora (python3-pyqt6, markdown-it-py,
   mdit-py-plugins, pygments, pillow); nothing is bundled.
 - %check runs the functional upstream tests (renderer, terminal view,

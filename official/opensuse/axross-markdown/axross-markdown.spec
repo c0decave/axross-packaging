@@ -23,23 +23,15 @@
 # check, the images and the start of the program (the whole suite takes an hour)
 %define tests tests/test_smoke.py tests/test_markdown_update.py tests/test_markdown_full.py tests/test_markdown_golden.py tests/test_markdown_corpus.py tests/test_markdown_raw_html.py tests/test_markdown_about.py tests/test_markdown_mdcat_bugs29.py tests/test_markdown_image_safety.py tests/test_markdown_regex_audit.py tests/test_markdown_themes.py tests/test_markdown_settings.py
 Name:           axross-markdown
-Version:        0.17.5
+Version:        0.17.6
 Release:        0
 Summary:        GitHub Markdown viewer with an outline and themes
 License:        Apache-2.0
 URL:            https://github.com/c0decave/axross-markdown
 Source0:        https://files.pythonhosted.org/packages/source/a/axross_markdown/axross_markdown-%{version}.tar.gz
-# Man pages: upstream ships them after 0.17.5
+# Man pages: upstream ships its own, generated ones; these are written by hand
 Source1:        axross-markdown.1
 Source2:        axross-mdcat.1
-# PATCH-FIX-UPSTREAM axross-markdown-0.17.5-no-upper-bound-on-pyqt6.patch -- PyQt6 6.12 only drops QtPdf, which the viewer does not use
-Patch0:         axross-markdown-0.17.5-no-upper-bound-on-pyqt6.patch
-# PATCH-FIX-UPSTREAM axross-markdown-0.17.5-distribution-package-keeps-update-checks-off.patch -- no update checks against GitHub in a distribution package
-Patch1:         axross-markdown-0.17.5-distribution-package-keeps-update-checks-off.patch
-# PATCH-FEATURE-UPSTREAM axross-markdown-0.17.5-desktop-entry-and-appstream-metadata.patch -- desktop entry and AppStream metainfo
-Patch2:         axross-markdown-0.17.5-desktop-entry-and-appstream-metadata.patch
-# PATCH-FIX-UPSTREAM axross-markdown-0.17.5-release-the-image-reader-before-its-buffer.patch -- a TIFF picture's reader closed a deleted QBuffer (SIGSEGV)
-Patch3:         axross-markdown-0.17.5-release-the-image-reader-before-its-buffer.patch
 BuildRequires:  %{python_module base >= 3.11}
 BuildRequires:  %{python_module pip}
 BuildRequires:  %{python_module setuptools >= 77}

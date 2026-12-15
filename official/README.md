@@ -5,7 +5,7 @@ the distribution's own Python libraries: no bundled environment, unlike `deb/` a
 
 | Package | Debian (→ Ubuntu) | Fedora | openSUSE |
 |---|---|---|---|
-| **axross-markdown 0.17.5** | `debian/axross-markdown/` + `ITP.txt` (#1157532), `RFS.txt` | `fedora/axross-markdown/` + `review-request.txt` | `opensuse/axross-markdown/` |
+| **axross-markdown 0.17.6** | `debian/axross-markdown/` + `ITP.txt` (#1157532), `RFS.txt` | `fedora/axross-markdown/` + `review-request.txt` | `opensuse/axross-markdown/` |
 | **axross 0.15.189** | `debian/axross/` + `ITP.txt`, `RFS.txt` | `fedora/axross/` + `review-request.txt` | `opensuse/axross/` |
 | **python-smbprotocol 1.17.0** (axross's SMB library) | `debian/python-smbprotocol/` + `ITP.txt` (to the existing #1072561), `RFS.txt` | in Fedora already | in Tumbleweed already |
 
@@ -192,23 +192,11 @@ packages are meant to be maintained there.
    `network`). Keep the `--deselect` of `test_happy_the_bundle_records_its_flavor` until upstream
    skips it in an sdist.
 
-## axross-markdown: workarounds that go away with the next upstream release
+## axross-markdown: workarounds
 
-These come from upstream's `distro-ready` work. After that release, drop the items that release
-covers, in all three trees:
-
-- **3 patches** (Debian `debian/patches/`, RPM `Patch:` lines):
-  - `no-upper-bound-on-pyqt6`: 0.17.5 declares `PyQt6<6.12`, while sid and rawhide have 6.12.
-  - `distribution-package-keeps-update-checks-off`: the `/etc/axross-markdown/no-update-check`
-    marker. If upstream switches to a build-time switch instead, set that switch and remove the
-    `/etc` file.
-  - `desktop-entry-and-appstream-metadata`: adds `packaging/linux/`.
-- **Patch 0004** `release-the-image-reader-before-its-buffer` (RPM `Patch3`/the fourth `Patch:`)
-  also goes away with the next axross-markdown release. `markdown_view.decode()` freed its `QBuffer`
-  before its `QImageReader`. With Qt's image format plugins installed, the TIFF plugin then closed
-  a deleted device, and every TIFF picture crashed the viewer (SIGSEGV seen on sid with Python 3.14
-  and on rawhide with 3.15). Upstream fixed it on `main` (the reader owns its buffer and lets go of
-  it first; a regression test decodes a TIFF). Keep the patch for 0.17.5.
+- **No patches since 0.17.6.** The four of 0.17.5 are upstream: `PyQt6` without an upper bound, the
+  `/etc/axross-markdown/no-update-check` marker, `packaging/linux/` (desktop entry, AppStream metainfo),
+  and the `QImageReader` released before its `QBuffer` (a TIFF picture crashed the viewer).
 - **Man pages** `axross-markdown.1` and `axross-mdcat.1`: kept in `debian/` and as RPM `Source1`/`Source2`
   until upstream ships them.
 - **Icons**: renamed at install time from `packaging/icons/axross-logo-*.png`. Use upstream's

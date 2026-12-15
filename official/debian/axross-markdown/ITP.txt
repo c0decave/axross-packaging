@@ -7,7 +7,7 @@ Owner: Marco Lux <marco.lux101@gmail.com>
 X-Debbugs-Cc: debian-devel@lists.debian.org, debian-python@lists.debian.org
 
 * Package name    : axross-markdown
-  Version         : 0.17.5
+  Version         : 0.17.6
   Upstream Contact: c0decave <c0decave@users.noreply.github.com>
 * URL             : https://github.com/c0decave/axross-markdown
 * License         : Apache-2.0

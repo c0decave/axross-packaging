@@ -4,28 +4,16 @@
 %global tests tests/test_smoke.py tests/test_markdown_update.py tests/test_markdown_full.py tests/test_markdown_golden.py tests/test_markdown_corpus.py tests/test_markdown_raw_html.py tests/test_markdown_about.py tests/test_markdown_mdcat_bugs29.py tests/test_markdown_image_safety.py tests/test_markdown_regex_audit.py tests/test_markdown_themes.py tests/test_markdown_settings.py
 
 Name:           axross-markdown
-Version:        0.17.5
+Version:        0.17.6
 Release:        1%{?dist}
 Summary:        GitHub Markdown viewer with an outline and themes
 
 License:        Apache-2.0
 URL:            https://github.com/c0decave/axross-markdown
 Source0:        %{pypi_source axross_markdown}
-# Man pages: upstream ships them after 0.17.5
+# Man pages: upstream ships its own, generated ones; these are written by hand
 Source1:        axross-markdown.1
 Source2:        axross-mdcat.1
-
-# 0.17.5 declares PyQt6<6.12 for its one-file programs; 6.12 only drops QtPdf,
-# which the viewer does not use. Upstream drops the bound after 0.17.5.
-Patch:          axross-markdown-0.17.5-no-upper-bound-on-pyqt6.patch
-# /etc/axross-markdown/no-update-check turns off the automatic checks for new
-# releases on GitHub (the package manager updates the program). Upstream after 0.17.5.
-Patch:          axross-markdown-0.17.5-distribution-package-keeps-update-checks-off.patch
-# Desktop entry and AppStream metainfo (packaging/linux/). Upstream after 0.17.5.
-Patch:          axross-markdown-0.17.5-desktop-entry-and-appstream-metadata.patch
-# A picture's QImageReader is deleted before its QBuffer: Qt's TIFF plugin
-# closes the device then (SIGSEGV on rawhide otherwise). Not upstream yet.
-Patch:          axross-markdown-0.17.5-release-the-image-reader-before-its-buffer.patch
 
 BuildArch:      noarch
 
@@ -120,5 +108,8 @@ export AXROSS_MARKDOWN_TEST_INSTALLED=1
 
 
 %changelog
+* Tue Dec 15 2026 Marco Lux <marco.lux101@gmail.com> - 0.17.6-1
+- Update to 0.17.6; the four patches are upstream
+
 * Sun Dec 13 2026 Marco Lux <marco.lux101@gmail.com> - 0.17.5-1
 - Initial package

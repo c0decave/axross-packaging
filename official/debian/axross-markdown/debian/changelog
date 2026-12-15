@@ -1,3 +1,14 @@
+axross-markdown (0.17.6-1) unstable; urgency=medium
+
+  * New upstream release 0.17.6.
+  * Drop the four patches: all are in 0.17.6 (PyQt6 without an upper bound,
+    the /etc/axross-markdown/no-update-check marker, the desktop entry and
+    AppStream metainfo in packaging/linux, the QImageReader released before
+    its QBuffer).
+  * Man pages: version 0.17.6.
+
+ -- Marco Lux <marco.lux101@gmail.com>  Tue, 15 Dec 2026 12:00:00 +0000
+
 axross-markdown (0.17.5-1) unstable; urgency=medium
 
   * Initial release. (Closes: #1157532)
