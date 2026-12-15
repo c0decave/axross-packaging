@@ -1,7 +1,7 @@
-From 3676a454140edb193da2a6503193d11736557e2c Mon Sep 17 00:00:00 2001
+From a0fa8cd2f77634f993f2c7feae23fa1471d10427 Mon Sep 17 00:00:00 2001
 From: c0decave <c0decave@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:01:21 +0000
-Subject: [PATCH 4/5] axross-markdown: init at 0.17.5
+Subject: [PATCH 4/5] axross-markdown: init at 0.17.6
 
 Assisted-by: Claude Code:claude-sonnet-5-5
 ---
@@ -11,7 +11,7 @@ Assisted-by: Claude Code:claude-sonnet-5-5
 
 diff --git a/pkgs/by-name/ax/axross-markdown/package.nix b/pkgs/by-name/ax/axross-markdown/package.nix
 new file mode 100644
-index 000000000..0e30e249c
+index 000000000..f155bc446
 --- /dev/null
 +++ b/pkgs/by-name/ax/axross-markdown/package.nix
 @@ -0,0 +1,92 @@
@@ -27,14 +27,14 @@ index 000000000..0e30e249c
 +
 +python3Packages.buildPythonApplication (finalAttrs: {
 +  pname = "axross-markdown";
-+  version = "0.17.5";
++  version = "0.17.6";
 +  pyproject = true;
 +
 +  src = fetchFromGitHub {
 +    owner = "c0decave";
 +    repo = "axross-markdown";
 +    tag = "v${finalAttrs.version}";
-+    hash = "sha256-X97bhlGXdyYg6vEm7OxCdehQtVGn30QubjM9EYEQbgc=";
++    hash = "sha256-5yiuEzkXbrpvsc9HBMaFT16E99AHG0i6CabeFJzkb5g=";
 +  };
 +
 +  build-system = with python3Packages; [ setuptools ];
