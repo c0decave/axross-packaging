@@ -97,6 +97,7 @@ jobs:
             case "$p" in *axross-amp-*|*axross-markdown-*) ;; *) apply "$RUNNER_TEMP/axross" "$PWD/$p" ;; esac
           done
           for p in upstream-patches/axross-markdown-0*-*.patch; do
+            [ -e "$p" ] || continue
             apply "$RUNNER_TEMP/axross-markdown" "$PWD/$p"
           done
           git -C "$RUNNER_TEMP/axross" rev-parse HEAD

@@ -1,4 +1,4 @@
-# Hash-pinned runtime dependencies of axross-markdown: upstream's requirements.lock.txt of the tag v0.17.5 minus setuptools
+# Hash-pinned runtime dependencies of axross-markdown: upstream's requirements.lock.txt of the tag v0.17.6 minus setuptools
 # (which build-requirements.lock pins). Do not edit by hand; refresh from the upstream file at a new release.
 # The runtime dependencies of axross-markdown (scripts/export_standalone.py --requirements markdown),
 # input sha256 182b3735cd369b9e1abccd18d777bcb3a6d904f425e05aa66814476f5ff37dde - checked by the exporter and the tests.
