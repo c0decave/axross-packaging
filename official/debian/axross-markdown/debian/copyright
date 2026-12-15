@@ -9,6 +9,11 @@ License: Apache-2.0
 Comment: The code is axross's Markdown viewer (https://github.com/c0decave/axross),
  written out by axross's export script; same author, same licence. See NOTICE.
 
+Files: packaging/linux/io.github.c0decave.axross-markdown.metainfo.xml
+Copyright: 2026 Marco Lux
+License: CC0-1.0
+Comment: The AppStream metadata file (its metadata_license; the program is Apache-2.0).
+
 Files: tests/golden/fonts/*
 Copyright: 2003 Bitstream, Inc.
 License: Bitstream-Vera
@@ -35,6 +40,13 @@ License: Apache-2.0
  .
  On Debian systems, the complete text of the Apache License, Version 2.0
  can be found in "/usr/share/common-licenses/Apache-2.0".
+
+License: CC0-1.0
+ To the extent possible under law, the author has waived all copyright and
+ related or neighboring rights to this work.
+ .
+ On Debian systems, the complete text of the CC0 1.0 Universal license can
+ be found in "/usr/share/common-licenses/CC0-1.0".
 
 License: Bitstream-Vera
  Permission is hereby granted, free of charge, to any person obtaining a copy
