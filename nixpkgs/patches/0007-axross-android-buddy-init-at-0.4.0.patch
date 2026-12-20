@@ -1,7 +1,7 @@
-From 6651004d8c743bd89d048da9c7d8822f0a294439 Mon Sep 17 00:00:00 2001
+From 585e299adef1f5757fbc35c4d4d1b0da594097f9 Mon Sep 17 00:00:00 2001
 From: c0decave <c0decave@users.noreply.github.com>
 Date: Mon, 14 Dec 2026 16:37:05 +0000
-Subject: [PATCH 7/7] axross-android-buddy: init at 0.3.0
+Subject: [PATCH 7/7] axross-android-buddy: init at 0.4.0
 
 Assisted-by: Claude Code:claude-sonnet-5-5
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -12,7 +12,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 
 diff --git a/pkgs/by-name/ax/axross-android-buddy/package.nix b/pkgs/by-name/ax/axross-android-buddy/package.nix
 new file mode 100644
-index 000000000..d5ddf5fb2
+index 000000000..7147b19f2
 --- /dev/null
 +++ b/pkgs/by-name/ax/axross-android-buddy/package.nix
 @@ -0,0 +1,108 @@
@@ -40,16 +40,16 @@ index 000000000..d5ddf5fb2
 +
 +rustPlatform.buildRustPackage (finalAttrs: {
 +  pname = "axross-android-buddy";
-+  version = "0.3.0";
++  version = "0.4.0";
 +
 +  src = fetchFromGitHub {
 +    owner = "c0decave";
 +    repo = "axross-android-buddy";
 +    tag = "v${finalAttrs.version}";
-+    hash = "sha256-VC4a7rQQYBhdlm3d/2sHeDlGq7nuDGmTLTGSrKTVZYQ=";
++    hash = "sha256-hglZPdyALJPkzXfUhSN6wILJO6zMWcctjjDVGEMuwJs=";
 +  };
 +
-+  cargoHash = "sha256-/AbVOPcfjsJ5lfj80gSz6SEXdCfdqLUk2Mn2z8LTHdc=";
++  cargoHash = "sha256-zVEQWbBv+pG9NrIB4ZClcqeFwBDZzlYtTgbPbd8vuOw=";
 +
 +  nativeBuildInputs = [
 +    installShellFiles
