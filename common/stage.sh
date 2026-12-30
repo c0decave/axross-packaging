@@ -38,7 +38,7 @@ venv)
         sh "$ROOTDIR/common/build-venv.sh"
     ;;
 binary)
-    install -Dm755 "$WORK/src/axross-amp" "$ROOT$PREFIX/axross-amp"
+    for cmd in $COMMANDS; do install -Dm755 "$WORK/src/$cmd" "$ROOT$PREFIX/$cmd"; done
     ;;
 *) echo "stage: unknown KIND $KIND" >&2; exit 2;;
 esac

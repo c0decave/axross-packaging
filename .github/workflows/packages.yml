@@ -1,6 +1,6 @@
-# Builds the .deb (Debian 12, Debian 13, Ubuntu 22.04 (axross-amp only), Ubuntu 24.04, Ubuntu 26.04; amd64, plus arm64 for
+# Builds the .deb (Debian 12, Debian 13, Ubuntu 22.04 (the Rust tools only), Ubuntu 24.04, Ubuntu 26.04; amd64, plus arm64 for
 # axross and axross-markdown where PyQt6's aarch64 wheels run: glibc >= 2.39) and .rpm (Fedora) packages of axross,
-# axross-markdown and axross-amp, lints and install-tests them in fresh containers, and publishes the signed APT and RPM
+# axross-markdown, axross-amp, axross-notepad and axross-printer, lints and install-tests them in fresh containers, and publishes the signed APT and RPM
 # repositories on GitHub Pages.
 #
 # Publishing needs the secret APT_SIGNING_KEY in the environment "packaging" (ASCII-armoured private key,
@@ -38,12 +38,14 @@ jobs:
           - {name: trixie, image: 'debian:trixie'}
           - {name: noble, image: 'ubuntu:24.04'}
           - {name: resolute, image: 'ubuntu:26.04'}
-        app: [axross, axross-markdown, axross-amp]
+        app: [axross, axross-markdown, axross-amp, axross-notepad, axross-printer]
         arch: [amd64]
         include:
-          # Ubuntu 22.04 has Python 3.10: only the Rust binary (glibc >= 2.34) runs there
+          # Ubuntu 22.04 has Python 3.10: only the Rust binaries (glibc >= 2.34) run there
           - {suite: {name: jammy, image: 'ubuntu:22.04'}, app: axross-amp, arch: amd64}
-          # arm64: no Linux aarch64 binary of axross-amp is released; PyQt6-Qt6's aarch64 wheel needs glibc >= 2.39
+          - {suite: {name: jammy, image: 'ubuntu:22.04'}, app: axross-notepad, arch: amd64}
+          - {suite: {name: jammy, image: 'ubuntu:22.04'}, app: axross-printer, arch: amd64}
+          # arm64: no Linux aarch64 binaries of the Rust tools are released; PyQt6-Qt6's aarch64 wheel needs glibc >= 2.39
           - {suite: {name: trixie, image: 'debian:trixie'}, app: axross, arch: arm64}
           - {suite: {name: trixie, image: 'debian:trixie'}, app: axross-markdown, arch: arm64}
           - {suite: {name: noble, image: 'ubuntu:24.04'}, app: axross, arch: arm64}
@@ -88,12 +90,14 @@ jobs:
           - {name: trixie, image: 'debian:trixie'}
           - {name: noble, image: 'ubuntu:24.04'}
           - {name: resolute, image: 'ubuntu:26.04'}
-        app: [axross, axross-markdown, axross-amp]
+        app: [axross, axross-markdown, axross-amp, axross-notepad, axross-printer]
         arch: [amd64]
         include:
-          # Ubuntu 22.04 has Python 3.10: only the Rust binary (glibc >= 2.34) runs there
+          # Ubuntu 22.04 has Python 3.10: only the Rust binaries (glibc >= 2.34) run there
           - {suite: {name: jammy, image: 'ubuntu:22.04'}, app: axross-amp, arch: amd64}
-          # arm64: no Linux aarch64 binary of axross-amp is released; PyQt6-Qt6's aarch64 wheel needs glibc >= 2.39
+          - {suite: {name: jammy, image: 'ubuntu:22.04'}, app: axross-notepad, arch: amd64}
+          - {suite: {name: jammy, image: 'ubuntu:22.04'}, app: axross-printer, arch: amd64}
+          # arm64: no Linux aarch64 binaries of the Rust tools are released; PyQt6-Qt6's aarch64 wheel needs glibc >= 2.39
           - {suite: {name: trixie, image: 'debian:trixie'}, app: axross, arch: arm64}
           - {suite: {name: trixie, image: 'debian:trixie'}, app: axross-markdown, arch: arm64}
           - {suite: {name: noble, image: 'ubuntu:24.04'}, app: axross, arch: arm64}
@@ -129,7 +133,7 @@ jobs:
       fail-fast: false
       matrix:
         fedora: ['44', '45']
-        app: [axross, axross-markdown, axross-amp]
+        app: [axross, axross-markdown, axross-amp, axross-notepad, axross-printer]
     steps:
       - name: Tools
         run: dnf -y install rpm-build rpmlint python3 python3-pip git tar gzip xz curl ca-certificates findutils
@@ -159,7 +163,7 @@ jobs:
       fail-fast: false
       matrix:
         fedora: ['44', '45']
-        app: [axross, axross-markdown, axross-amp]
+        app: [axross, axross-markdown, axross-amp, axross-notepad, axross-printer]
     steps:
       - name: Tools for the test itself
         run: dnf -y install git tar gzip curl ca-certificates desktop-file-utils appstream dejavu-sans-fonts findutils which
@@ -313,11 +317,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {suite: {name: bookworm, image: 'debian:bookworm'}, arch: amd64, apps: axross axross-markdown axross-amp}
-          - {suite: {name: trixie, image: 'debian:trixie'}, arch: amd64, apps: axross axross-markdown axross-amp}
-          - {suite: {name: jammy, image: 'ubuntu:22.04'}, arch: amd64, apps: axross-amp}
-          - {suite: {name: noble, image: 'ubuntu:24.04'}, arch: amd64, apps: axross axross-markdown axross-amp}
-          - {suite: {name: resolute, image: 'ubuntu:26.04'}, arch: amd64, apps: axross axross-markdown axross-amp}
+          - {suite: {name: bookworm, image: 'debian:bookworm'}, arch: amd64, apps: axross axross-markdown axross-amp axross-notepad axross-printer}
+          - {suite: {name: trixie, image: 'debian:trixie'}, arch: amd64, apps: axross axross-markdown axross-amp axross-notepad axross-printer}
+          - {suite: {name: jammy, image: 'ubuntu:22.04'}, arch: amd64, apps: axross-amp axross-notepad axross-printer}
+          - {suite: {name: noble, image: 'ubuntu:24.04'}, arch: amd64, apps: axross axross-markdown axross-amp axross-notepad axross-printer}
+          - {suite: {name: resolute, image: 'ubuntu:26.04'}, arch: amd64, apps: axross axross-markdown axross-amp axross-notepad axross-printer}
           - {suite: {name: noble, image: 'ubuntu:24.04'}, arch: arm64, apps: axross axross-markdown}
     steps:
       - name: Tools

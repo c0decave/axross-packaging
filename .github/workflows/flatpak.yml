@@ -1,4 +1,5 @@
-# Single-file Flatpak bundles (own channel, NOT Flathub) of axross-amp, axross-markdown and axross, built from the
+# Single-file Flatpak bundles (own channel, NOT Flathub) of axross-amp, axross-markdown, axross, axross-notepad and
+# axross-printer, built from the
 # same sha256-pinned upstream releases and hash-pinned locks as the .deb/.rpm (flatpak/, common/stage.sh), installed
 # and smoke-tested, and - when started by hand with "publish" - attached to the release flatpak-APP-VERSION of this
 # repository with a SHA256SUMS. If the secret RELEASE_ASSETS_TOKEN (fine-grained, contents: write on the app
@@ -32,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [axross-amp, axross-markdown, axross]
+        app: [axross-amp, axross-markdown, axross, axross-notepad, axross-printer]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

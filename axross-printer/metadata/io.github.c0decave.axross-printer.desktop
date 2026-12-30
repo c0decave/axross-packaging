@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=axross-printer
+Name[de]=axross-printer
+Name[pl]=axross-printer
+Name[es]=axross-printer
+GenericName=Printer
+GenericName[de]=Drucker
+GenericName[pl]=Drukarka
+GenericName[es]=Impresora
+Comment=Print directly to network and USB printers: IPP, raw 9100, LPD, no print system needed
+Comment[de]=Direkt auf Netzwerk- und USB-Druckern drucken: IPP, Raw 9100, LPD, ohne Drucksystem
+Comment[pl]=Drukuj bezpośrednio na drukarkach sieciowych i USB: IPP, raw 9100, LPD, bez systemu drukowania
+Comment[es]=Imprime directamente en impresoras de red y USB: IPP, raw 9100, LPD, sin sistema de impresión
+Exec=axross-printer-gui
+Icon=io.github.c0decave.axross-printer
+Terminal=false
+Categories=Utility;Printing;
+Keywords=printer;print;ipp;airprint;pdf;usb;
+Keywords[de]=Drucker;Drucken;IPP;AirPrint;PDF;USB;
+Keywords[pl]=drukarka;drukowanie;IPP;AirPrint;PDF;USB;
+Keywords[es]=impresora;imprimir;IPP;AirPrint;PDF;USB;
+StartupNotify=true
+StartupWMClass=io.github.c0decave.axross-printer

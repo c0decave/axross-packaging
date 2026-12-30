@@ -1,0 +1,10 @@
+print directly to network and USB printers, without a print system
+ Sends documents straight to the printer over IPP and IPPS, raw port 9100 with
+ PJL, LPD and USB, without CUPS. It has a command line (axross-printer) and a
+ window (axross-printer-gui). This first release has been tested against fake
+ printers only, not yet on a real printer.
+ .
+ This package contains the release binaries published by the upstream project
+ (Rust programs with their crates linked in), not a build from source. Updates
+ come from this APT repository; the programs do not check GitHub for new
+ releases.

@@ -2,7 +2,7 @@
 # Build the .deb of one app for one suite. Run from the root of this repository, in the suite's container
 # (debian:bookworm, debian:trixie, ubuntu:22.04, ubuntu:24.04, ubuntu:26.04) or on a machine of that release.
 #
-#   deb/build-deb.sh APP SUITE [REVISION]       APP: axross | axross-markdown | axross-amp
+#   deb/build-deb.sh APP SUITE [REVISION]       APP: axross | axross-markdown | axross-amp | axross-notepad | axross-printer
 #                                               SUITE: bookworm | trixie | jammy | noble | resolute | local
 #   writes dist/APP_VERSION-REVISION~TAG_ARCH.deb
 #
@@ -30,6 +30,8 @@ case "$SUITE" in
 esac
 
 . "$ROOTDIR/$APP/pkg/app.env"
+# the licences in a prebuilt binary (app.env: DEB_LICENSES); the default is axross-amp's list
+BINARY_LICENSES="${DEB_LICENSES:-Apache-2.0 MIT MPL-2.0 Unicode-3.0 OFL-1.1 Ubuntu-font-1.0}"
 REVISION="${REVISION:-$PKG_REVISION}"
 ARCH="$(dpkg --print-architecture)"
 if [ "${ARCHES:-}" ] && ! echo " $ARCHES " | grep -q " $ARCH "; then
@@ -86,9 +88,9 @@ RFC_DATE="$(date -u -R -d "@$SDE")"
         echo " so the combined work is distributed under GPL-3). The licence file of each package is in its"
         echo " *.dist-info directory under usr/lib/$APP/venv/lib/; THIRD_PARTY_LICENSES* in this directory lists them."
     else
-        echo "Files: usr/lib/$APP/$APP"
+        echo "Files: usr/lib/$APP/*"
         echo "Copyright: the authors of the linked Rust crates and fonts"
-        echo "License: Apache-2.0 and MIT and MPL-2.0 and Unicode-3.0 and OFL-1.1 and Ubuntu-font-1.0"
+        echo "License: $(echo "$BINARY_LICENSES" | sed 's/ / and /g')"
         echo "Comment: The release binary links its crates statically; THIRD_PARTY_LICENSES.md in this directory"
         echo " lists every crate with its licence."
     fi
@@ -102,21 +104,18 @@ RFC_DATE="$(date -u -R -d "@$SDE")"
         echo " On Debian systems, the complete text of the GNU General Public License version 3 can be found in"
         echo " /usr/share/common-licenses/GPL-3."
     else
-        echo
-        echo "License: MIT"
-        echo " See THIRD_PARTY_LICENSES.md for the text and the copyright holders of each crate."
-        echo
-        echo "License: MPL-2.0"
-        echo " On Debian systems, the complete text can be found in /usr/share/common-licenses/MPL-2.0."
-        echo
-        echo "License: Unicode-3.0"
-        echo " See THIRD_PARTY_LICENSES.md."
-        echo
-        echo "License: OFL-1.1"
-        echo " See THIRD_PARTY_LICENSES.md."
-        echo
-        echo "License: Ubuntu-font-1.0"
-        echo " See THIRD_PARTY_LICENSES.md."
+        for lic in $BINARY_LICENSES; do
+            [ "$lic" = Apache-2.0 ] && continue
+            echo
+            echo "License: $lic"
+            if [ "$lic" = MPL-2.0 ]; then
+                echo " On Debian systems, the complete text can be found in /usr/share/common-licenses/MPL-2.0."
+            elif [ "$lic" = MIT ]; then
+                echo " See THIRD_PARTY_LICENSES.md for the text and the copyright holders of each crate."
+            else
+                echo " See THIRD_PARTY_LICENSES.md."
+            fi
+        done
     fi
 } > "$DOC/copyright"
 chmod 644 "$DOC"/*

@@ -1,0 +1,80 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" The options are those of `axross-notepad --help` (crates/axross-notepad/src/main.rs).
+.TH AXROSS-NOTEPAD 1 "2026-12-30" "axross-notepad 0.1.0" "User Commands"
+.SH NAME
+axross-notepad \- a text editor with tabs, syntax highlighting and huge files
+.SH SYNOPSIS
+.B axross-notepad
+.RI [ options ]
+.RI [ +LINE [: COL ]]
+.RI [ FILE | FOLDER ...]
+.br
+.B axross-notepad
+.RB { \-\-check\-update | \-\-update | \-\-version | \-\-self\-test }
+.br
+.B axross-notepad
+.RB { \-\-install\-desktop\-entry | \-\-remove\-desktop\-entry }
+.SH DESCRIPTION
+Opens the files, and the last session, in one window per user: a second start hands its files to the running
+window and ends. A folder opens a new empty tab whose dialogs begin there. Started from a terminal, the window
+goes to the background and the prompt comes back (its output: \fIdetached.log\fR in the state folder).
+.SH OPTIONS
+.TP
+.BI + LINE [: COL ]
+Open the next file with the caret there (from 1).
+.TP
+.B \-\-new\-session
+Do not restore the last session.
+.TP
+.BR \-\-foreground ", " \-F
+Stay in the terminal.
+.TP
+.B \-\-debug
+Stay in the terminal and log to it.
+.TP
+.BI \-\-lang " de|en|pl|es"
+The language of the texts (also \fBAXROSS_LANG\fR; else the system's, else German).
+.TP
+.B \-\-check\-update
+Ask GitHub whether a newer release is out. Nothing is changed.
+.TP
+.B \-\-update
+Fetch a newer release, check the signature of its \fBSHA256SUMS\fR, its SHA-256 and a run of the new program,
+and put it in place; the old program stays as \fIaxross-notepad.previous\fR.
+.TP
+.B \-\-version
+Print the version.
+.TP
+.B \-\-self\-test
+Say whether the program runs here, syntax highlighting included.
+.TP
+.B \-\-install\-desktop\-entry\fR, \fB\-\-remove\-desktop\-entry
+Add or remove the application menu entry and icons.
+.TP
+.BR \-\-help ", " \-h
+Print the help.
+.SH QUITTING
+The menu's Quit, \fBCtrl+Q\fR (\fBCmd+Q\fR on macOS) and the window's close button ask first while there is
+unsaved text, which is normally kept and comes back at the next start. SIGTERM and SIGINT close the window
+without asking; unsaved text is kept.
+.SH UPDATES
+Off by default: nothing is asked of GitHub. Help \(rA Check for updates\&... asks once; the setting there can
+also say when a release is out, or put it in place by itself (never a restart). A release is taken only when its
+\fBSHA256SUMS\fR carries a valid signature of the release key built into the program. A build made for a
+distribution never checks.
+.SH ENVIRONMENT
+.TP
+.B AXROSS_LANG
+The language of the texts.
+.TP
+.B AXROSS_NOTEPAD_NO_UPDATE_CHECK
+Set to 1: no check in the background, whatever the setting.
+.SH FILES
+.TP
+.I ~/.local/state/axross-notepad
+Session, unsaved text, logs (macOS: ~/Library/Application Support/axross-notepad).
+.TP
+.I ~/.config/axross-notepad
+Settings and macros.
+.SH SEE ALSO
+https://github.com/c0decave/axross-notepad

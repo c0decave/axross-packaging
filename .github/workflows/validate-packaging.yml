@@ -1,4 +1,4 @@
-# Checks that need no secrets: scripts, metadata, lock files, and the six AUR packages (built in an Arch container).
+# Checks that need no secrets: scripts, metadata, lock files, and the AUR packages (built in an Arch container).
 name: validate-packaging
 
 on:
@@ -69,7 +69,9 @@ jobs:
       fail-fast: false
       matrix:
         pkg: [axross/aur/axross, axross/aur/axross-bin, axross-amp/aur/axross-amp, axross-amp/aur/axross-amp-bin,
-              axross-markdown/aur/axross-markdown, axross-markdown/aur/axross-markdown-bin]
+              axross-markdown/aur/axross-markdown, axross-markdown/aur/axross-markdown-bin,
+              axross-notepad/aur/axross-notepad, axross-notepad/aur/axross-notepad-bin,
+              axross-printer/aur/axross-printer, axross-printer/aur/axross-printer-bin]
     steps:
       - name: Tools
         run: pacman -Syu --noconfirm namcap git
@@ -106,6 +108,8 @@ jobs:
         run: |
           case "${{ matrix.pkg }}" in
             *axross-amp*) axross-amp --version;;
+            *axross-notepad*) axross-notepad --version && axross-notepad --self-test;;
+            *axross-printer*) axross-printer --version && axross-printer-gui --self-test;;
             *axross-markdown*) QT_QPA_PLATFORM=offscreen axross-markdown --version;;
             *) QT_QPA_PLATFORM=offscreen axross --version;;
           esac

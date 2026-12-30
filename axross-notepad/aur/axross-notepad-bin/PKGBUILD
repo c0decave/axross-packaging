@@ -1,0 +1,40 @@
+# Maintainer: c0decave <c0decave@users.noreply.github.com>
+pkgname=axross-notepad-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Text editor with tabs, syntax highlighting for 52 languages and huge files - upstream binary'
+arch=('x86_64')
+url='https://github.com/c0decave/axross-notepad'
+license=('Apache-2.0')
+# The release binary is built on AlmaLinux 9 (glibc 2.34 or newer). The window system and graphics libraries are
+# loaded at run time (dlopen).
+depends=('glibc' 'gcc-libs' 'libxkbcommon' 'libxkbcommon-x11' 'libglvnd' 'wayland'
+         'libx11' 'libxcb' 'libxcursor' 'libxi' 'libxrender' 'hicolor-icon-theme')
+provides=("axross-notepad=$pkgver")
+conflicts=('axross-notepad')
+options=('!strip' '!debug')
+backup=('etc/axross-notepad/no-update-check')
+source=("axross-notepad-$pkgver-linux-x86_64.tar.gz::https://github.com/c0decave/axross-notepad/releases/download/v$pkgver/axross-notepad-$pkgver-linux-x86_64.tar.gz"
+        'io.github.c0decave.axross-notepad.desktop'
+        'io.github.c0decave.axross-notepad.metainfo.xml')
+sha256sums=('9d8d5705121b8a0174ca0a0d5a050301bd5ff6e637e94463f79fa1503eae7bde'
+            'c8f073052a9c7d7fbcaa48a8c551038a9e9acf6190cc280677e791fc77c0e899'
+            '317eade30cc605c2cbe4deecd15c0ec9f097785258961aaf73962afc6aee1292')
+
+package() {
+  cd "axross-notepad-$pkgver-linux-x86_64"
+  install -d "$pkgdir/usr/bin"
+  install -Dm755 axross-notepad "$pkgdir/usr/lib/axross-notepad/axross-notepad"
+  printf '#!/bin/sh\nAXROSS_NOTEPAD_NO_UPDATE_CHECK=1 exec /usr/lib/axross-notepad/axross-notepad "$@"\n' > "$pkgdir/usr/bin/axross-notepad"
+  chmod 755 "$pkgdir/usr/bin/axross-notepad"
+  install -Dm644 axross-notepad.1 "$pkgdir/usr/share/man/man1/axross-notepad.1"
+  install -Dm644 /dev/null "$pkgdir/etc/axross-notepad/no-update-check"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-notepad.desktop" \
+    "$pkgdir/usr/share/applications/io.github.c0decave.axross-notepad.desktop"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-notepad.metainfo.xml" \
+    "$pkgdir/usr/share/metainfo/io.github.c0decave.axross-notepad.metainfo.xml"
+  install -Dm644 io.github.c0decave.axross-notepad.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.c0decave.axross-notepad.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 THIRD_PARTY_LICENSES.md "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.md"
+}

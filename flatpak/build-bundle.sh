@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the single-file Flatpak bundle of one app from flatpak/io.github.c0decave.APP.yml.
 #
-#   flatpak/build-bundle.sh APP [ARCH]     APP: axross | axross-markdown | axross-amp
+#   flatpak/build-bundle.sh APP [ARCH]     APP: axross | axross-markdown | axross-amp | axross-notepad | axross-printer
 #   writes dist/flatpak/APP-VERSION-ARCH.flatpak
 #
 # Needs flatpak, flatpak-builder and the runtime + SDK of flatpak/runtime.env installed for the user

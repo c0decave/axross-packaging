@@ -70,6 +70,16 @@ axross-amp)
     [ -x /usr/lib/axross-amp/axross-amp ] || fail "binary missing"
     ok "binary present"
     ;;
+axross-notepad)
+    out="$(axross-notepad --self-test 2>&1)" || fail "--self-test: $out"
+    ok "$out"
+    ;;
+axross-printer)
+    out="$(axross-printer-gui --self-test 2>&1)" || fail "axross-printer-gui --self-test: $out"
+    ver="$(axross-printer-gui --version 2>&1)" || fail "axross-printer-gui --version: $ver"
+    echo "$ver" | grep -q "$VERSION" || fail "axross-printer-gui --version says '$ver', expected $VERSION"
+    ok "$out"
+    ;;
 esac
 
 # the program starts its window: offscreen, it must stay up (timeout ends it with 124), not crash
@@ -84,7 +94,7 @@ start_window() {
 case "$APP" in
 axross) start_window axross --foreground ;;
 axross-markdown) printf '# x\n' > "$HOME/w.md"; start_window axross-markdown "$HOME/w.md" ;;
-axross-amp) : ;;   # needs a graphics device; the version check above ran the binary
+axross-amp|axross-notepad|axross-printer) : ;;   # need a graphics device; the checks above ran the binaries
 esac
 
 # libraries

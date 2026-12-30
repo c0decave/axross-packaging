@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 c0decave -->
+<component type="desktop-application">
+  <id>io.github.c0decave.axross-printer</id>
+  <name>axross-printer</name>
+  <summary>Print directly to network and USB printers: IPP, raw 9100, LPD, no print system needed</summary>
+  <summary xml:lang="de">Direkt auf Netzwerk- und USB-Druckern drucken: IPP, Raw 9100, LPD, ohne Drucksystem</summary>
+  <summary xml:lang="pl">Drukuj bezpośrednio na drukarkach sieciowych i USB: IPP, raw 9100, LPD, bez systemu drukowania</summary>
+  <summary xml:lang="es">Imprime directamente en impresoras de red y USB: IPP, raw 9100, LPD, sin sistema de impresión</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="io.github.c0decave">
+    <name>c0decave</name>
+  </developer>
+  <description>
+    <p>
+      axross-printer sends documents straight to the printer over IPP and IPPS, raw port 9100 with PJL,
+      LPD and USB, without CUPS or any other print system. It has a window and a command line.
+      PDFs, images and text are converted for the printer itself; files in a language the printer
+      speaks (PCL, PostScript, PDF) can go out byte for byte.
+    </p>
+    <p xml:lang="de">
+      axross-printer schickt Dokumente direkt an den Drucker, über IPP und IPPS, Raw-Port 9100 mit PJL,
+      LPD und USB, ohne CUPS oder ein anderes Drucksystem. Es hat ein Fenster und eine Befehlszeile.
+      PDFs, Bilder und Text werden für den Drucker selbst umgewandelt; Dateien in einer Sprache, die der
+      Drucker spricht (PCL, PostScript, PDF), können Byte für Byte hinausgehen.
+    </p>
+    <p xml:lang="pl">
+      axross-printer wysyła dokumenty prosto do drukarki przez IPP i IPPS, port raw 9100 z PJL, LPD i USB,
+      bez CUPS ani żadnego innego systemu drukowania. Ma okno i wiersz poleceń. PDF-y, obrazy i tekst są
+      konwertowane dla samej drukarki; pliki w języku, którym drukarka mówi (PCL, PostScript, PDF), mogą
+      wychodzić bajt po bajcie.
+    </p>
+    <p xml:lang="es">
+      axross-printer envía los documentos directamente a la impresora por IPP e IPPS, puerto raw 9100 con PJL,
+      LPD y USB, sin CUPS ni ningún otro sistema de impresión. Tiene una ventana y una línea de comandos.
+      Los PDF, las imágenes y el texto se convierten para la propia impresora; los archivos en un lenguaje
+      que la impresora entiende (PCL, PostScript, PDF) pueden salir byte a byte.
+    </p>
+    <p>
+      The certificate of an encrypted printer is pinned after you compared its fingerprint; a changed
+      certificate is never accepted silently. Files that carry printer-control commands or code that cannot
+      be checked are scanned and reported before they are sent. The window and the command line speak
+      German, English, Polish and Spanish.
+    </p>
+    <p xml:lang="de">
+      Das Zertifikat eines verschlüsselten Druckers wird festgelegt, nachdem du den Fingerabdruck verglichen
+      hast; ein geändertes Zertifikat wird nie stillschweigend akzeptiert. Dateien mit Drucker-Steuerbefehlen
+      oder nicht prüfbarem Code werden vor dem Senden durchgesehen und gemeldet. Das Fenster und die
+      Befehlszeile sprechen Deutsch, Englisch, Polnisch und Spanisch.
+    </p>
+    <p xml:lang="pl">
+      Certyfikat szyfrowanej drukarki zostaje przypięty po porównaniu odcisku; zmieniony certyfikat nigdy nie
+      jest po cichu akceptowany. Pliki z poleceniami sterującymi drukarką lub kodem, którego nie da się
+      sprawdzić, są przeglądane i zgłaszane przed wysłaniem. Okno i wiersz poleceń mówią po niemiecku,
+      angielsku, polsku i hiszpańsku.
+    </p>
+    <p xml:lang="es">
+      El certificado de una impresora cifrada se fija después de que compares su huella; un certificado
+      cambiado nunca se acepta en silencio. Los archivos con comandos de control de la impresora o con código
+      que no se puede comprobar se analizan y se avisa antes de enviarlos. La ventana y la línea de comandos
+      hablan alemán, inglés, polaco y español.
+    </p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Printers, status, supplies and the queue</caption>
+      <image type="source">https://raw.githubusercontent.com/c0decave/axross-printer/v0.1.0/docs/screenshots/main-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The print dialog with a page preview</caption>
+      <image type="source">https://raw.githubusercontent.com/c0decave/axross-printer/v0.1.0/docs/screenshots/print-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">io.github.c0decave.axross-printer.desktop</launchable>
+  <url type="homepage">https://github.com/c0decave/axross-printer</url>
+  <url type="bugtracker">https://github.com/c0decave/axross-printer/issues</url>
+  <url type="vcs-browser">https://github.com/c0decave/axross-printer</url>
+  <provides>
+    <binary>axross-printer-gui</binary>
+    <binary>axross-printer</binary>
+  </provides>
+  <categories>
+    <category>Utility</category>
+    <category>Printing</category>
+  </categories>
+  <keywords>
+    <keyword>printer</keyword>
+    <keyword>print</keyword>
+    <keyword>ipp</keyword>
+    <keyword>airprint</keyword>
+    <keyword>pdf</keyword>
+    <keyword>usb</keyword>
+    <keyword xml:lang="de">Drucker</keyword>
+    <keyword xml:lang="pl">drukarka</keyword>
+    <keyword xml:lang="es">impresora</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <releases>
+    <release version="0.1.0" date="2026-12-30">
+      <description>
+        <p>The first release: print directly over IPP and IPPS, raw 9100, LPD and USB, with a window and a command line. Not yet tested on real printers.</p>
+        <p xml:lang="de">Das erste Release: direkt drucken über IPP und IPPS, Raw 9100, LPD und USB, mit Fenster und Befehlszeile. Noch nicht an echten Druckern getestet.</p>
+        <p xml:lang="pl">Pierwsze wydanie: drukowanie bezpośrednio przez IPP i IPPS, raw 9100, LPD i USB, z oknem i wierszem poleceń. Jeszcze nie testowane na prawdziwych drukarkach.</p>
+        <p xml:lang="es">La primera versión: imprime directamente por IPP e IPPS, raw 9100, LPD y USB, con ventana y línea de comandos. Aún sin probar en impresoras reales.</p>
+      </description>
+      <url type="details">https://github.com/c0decave/axross-printer/releases/tag/v0.1.0</url>
+    </release>
+  </releases>
+</component>

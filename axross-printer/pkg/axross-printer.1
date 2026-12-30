@@ -1,0 +1,190 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" The options are those of `axross-printer --help` (crates/axross-printer-cli); a test of the
+.\" command line (tests/cli.rs) checks that every one of them is here.
+.TH AXROSS-PRINTER 1 "2026-12-30" "axross-printer 0.1.0" "User Commands"
+.SH NAME
+axross-printer \- print directly to network and USB printers (IPP, raw 9100, LPD, USB), no print system needed
+.SH SYNOPSIS
+.B axross-printer
+.I COMMAND
+.RI [ OPTIONS ]
+.br
+.B axross-printer discover
+.RB [ \-\-timeout
+.IR S ]
+.RB [ \-\-subnet
+.IR CIDR ]
+.RB [ \-\-usb ]
+.RB [ \-\-json ]
+.br
+.B axross-printer add
+.I NAME ADDRESS
+.RB [ \-\-language
+.IR L ]
+.RB [ \-\-queue
+.IR Q ]
+.RB [ \-\-dpi
+.IR N ]
+.RB [ \-\-paper
+.IR P ]
+.RB [ \-\-mono ]
+.RB [ \-\-duplex ]
+.RB [ \-\-pjl | \-\-no\-pjl ]
+.RB [ \-\-allow\-plain\-ipp ]
+.RB [ \-\-no\-snmp ]
+.RB [ \-\-no\-check ]
+.br
+.B axross-printer print
+.I FILE
+.RB .\|.\|. " \-P"
+.I PRINTER
+.RI [ OPTIONS ]
+.br
+.B axross-printer update
+.RB [ \-\-check ]
+.br
+.B axross-printer gui
+.RB [ \-\-foreground ]
+.SH DESCRIPTION
+.B axross-printer
+sends documents straight to the printer over IPP and IPPS, raw port 9100 with PJL, LPD and USB, without
+CUPS or any other print system. PDFs, images and text are converted for the printer itself; a file in a
+language the printer speaks can go out byte for byte
+.RB ( \-\-as\-is ).
+.B axross-printer-gui
+is the window (see
+.BR axross-printer-gui (1)).
+.SH COMMANDS
+.TP
+.B discover
+Look for printers: mDNS, USB (\fB\-\-usb\fR) and, on request, a probe of a private subnet (\fB\-\-subnet\fR).
+.TP
+.B add, remove, printers
+Save, forget and list printers (\fBadd NAME \-\-usb\fR saves a USB printer; \fB\-\-as\-is\fR and \fB\-\-render\fR
+choose whether the printer gets files as they are).
+.TP
+.B info, status, jobs, cancel, identify
+Ask a printer (\fB\-P\fR \fIPRINTER\fR: a saved name or an address). \fBjobs \-\-all\fR lists finished jobs too.
+.TP
+.B print
+Print files. \fB\-\-dry\-run\fR shows the plan and converts without sending, \fB\-\-save\fR writes the converted
+data to a file, \fB\-\-offline\fR \fILANG\fR plans without a printer, \fB\-\-wait\fR waits for an IPP job.
+.TP
+.B trust
+Show or remove (\fB\-\-remove\fR) the pinned certificate of a printer.
+.TP
+.B upgrade
+Look for a better protocol of the same printer: \fB\-\-check\fR, \fB\-\-to\fR \fIipps|ipp|raw\fR, \fB\-\-revert\fR,
+\fB\-\-never\fR, \fB\-\-probe\fR, \fB\-\-no\-probe\fR; \fB\-\-no\-upgrade\-check\fR skips the check in one run.
+.TP
+.B history
+The log of jobs; \fB\-\-clear\fR empties it.
+.TP
+.B update
+The only command that asks GitHub for a new release, and only when you run it: \fB\-\-check\fR says whether one
+is out. Without it the release is fetched over https from GitHub, its \fBSHA256SUMS\fR must carry a valid
+Ed25519 signature of the release key built into the program, the file's SHA-256 must be the signed one, and the
+new program must run (\fB\-\-self\-test\fR); then it takes the place of this one, the old one kept as
+\fI<name>.previous\fR. A build made for a distribution never updates itself.
+.TP
+.B gui
+Start the window (\fB\-\-foreground\fR stays in the terminal).
+.SH PRINT OPTIONS
+.TP
+.BR \-n ", " \-\-copies " " N
+Copies.
+.TP
+.BR \-\-duplex " " long | short | off
+Two-sided printing.
+.TP
+.BR \-\-media " " NAME
+Paper size (a4, letter, iso_a4_210x297mm, ...).
+.TP
+.BR \-\-color ", " \-\-gray ", " \-\-mono
+Colour mode.
+.TP
+.BR \-\-quality " " draft | normal | high
+Print quality.
+.TP
+.BR \-\-pages " " RANGES
+Pages, for example 1\-3,7.
+.TP
+.BR \-\-orientation " " portrait | landscape ", " \-\-scale " " fit | fill | none ", " \-\-dpi " " N
+Layout of the converted page.
+.TP
+.BR \-\-format " " auto | pdf | pwg | urf | pclm | pclxl | pcl | ps | jpeg | text
+The format of the file, or of the data sent.
+.TP
+.BR \-\-title " " TEXT ", " \-\-hide\-name
+The job's name, and not sending the user's name.
+.TP
+.BR \-\-as\-is ", " \-\-raw\-file
+Send the file's bytes exactly as they are.
+.TP
+.B \-\-pjl\-wrap
+With \fB\-\-as\-is\fR to raw 9100, LPD or USB: only the PJL envelope is added.
+.TP
+.B \-\-render
+Never send as it is in this run.
+.TP
+.BR \-\-continue\-on\-error ", " \-\-stop\-on\-error
+With several files: go on after a failure (the default), or stop.
+.TP
+.BR \-\-dry\-run ", " \-\-save " " FILE ", " \-\-offline " " LANG ", " \-\-wait
+See \fBprint\fR.
+.TP
+.BR \-\-no\-scan\-warnings ", " \-\-strict\-scan ", " \-\-allow\-dynamic\-ps ", " \-\-allow\-printer\-control
+What is done about printer-control commands and PostScript that runs code in files sent as they are.
+.SH CONNECTION OPTIONS
+.TP
+.BR \-\-timeout " " S
+Per-request time budget (default 15).
+.TP
+.BR \-\-trust\-fingerprint " " SHA256:.\|.\|. ", " \-\-replace\-pin
+Trust a certificate and pin it on success; replace a changed pin (explicit, never automatic).
+.TP
+.B \-\-insecure\-tls
+Accept any certificate for this one command (never stored).
+.TP
+.B \-\-allow\-plain\-ipp
+Allow unencrypted ipp:// for an address given on the command line.
+.TP
+.BR \-\-user " " NAME ", " \-\-password\-file " " FILE ", " \-\-password\-stdin
+Credentials (or the environment variable \fBAXROSS_PRINTER_PASSWORD\fR).
+.TP
+.BR \-\-community " " NAME
+SNMP community (default public).
+.TP
+.B \-\-json
+Machine-readable output.
+.TP
+.B \-\-debug
+Log to the terminal too.
+.TP
+.BR \-\-lang " " xx
+Language of the texts: de, en, pl, es.
+.SH EXIT STATUS
+0 ok, 1 local error, 2 usage, 3 printer unreachable, 4 printer refused, 5 certificate trust, 6 conversion
+failed. Printing several files: 0 all went, 1 at least one failed.
+.SH ENVIRONMENT
+.TP
+.B AXROSS_LANG
+Language of the texts (de, en, pl, es).
+.TP
+.B AXROSS_PRINTER_CONFIG_DIR
+Where the printers, the pins and the settings are kept.
+.TP
+.B AXROSS_PRINTER_STATE_DIR
+Where the log is written.
+.TP
+.B AXROSS_PRINTER_NO_UPDATE_CHECK
+Keeps the update checks in the background off (the window; the command \fBupdate\fR is the request itself).
+.SH FILES
+.TP
+.I ~/.config/axross-printer/
+printers.toml, known_printers.toml (the certificate pins), settings.toml
+(%APPDATA% on Windows, ~/Library/Application Support on macOS).
+.SH SEE ALSO
+.BR axross-printer-gui (1)
+.PP
+https://github.com/c0decave/axross-printer

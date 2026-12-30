@@ -8,7 +8,7 @@ set -eu
 DIR="${1:?usage: publish.sh DIR}"
 ROOTDIR="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${GITHUB_REPOSITORY:?}"
-for app in axross-amp axross-markdown axross; do
+for app in axross-amp axross-markdown axross axross-notepad axross-printer; do
     . "$ROOTDIR/$app/pkg/app.env"
     set -- "$DIR/$app-$VERSION"-*.flatpak
     [ -f "$1" ] || { echo "publish: no bundle of $app $VERSION"; continue; }

@@ -1,0 +1,36 @@
+# Own-channel Flatpak (a single-file bundle on GitHub releases). NOT for Flathub: Flathub does not accept
+# AI-assisted manifests. Built by .github/workflows/flatpak.yml through flatpak/build-bundle.sh, which sets the
+# runtime branch from flatpak/runtime.env. The program is the same as in the .deb/.rpm: common/stage.sh with the
+# prefix /app (the upstream release, sha256-pinned in axross-printer/pkg/app.env).
+id: io.github.c0decave.axross-printer
+runtime: org.freedesktop.Platform
+runtime-version: '@RUNTIME_BRANCH@'
+sdk: org.freedesktop.Sdk
+# the metainfo is validated in validate-packaging.yml (as for axross-amp: compose failed in the bundle build)
+appstream-compose: false
+command: axross-printer-gui
+finish-args:
+  - --share=network                 # IPP, raw 9100, LPD, mDNS discovery
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=all                      # USB printers (/dev/usb/lp*, the USB bus); covers dri
+  - --filesystem=home                 # the file browser: print, copy, move, delete
+  - --env=AXROSS_PRINTER_NO_UPDATE_CHECK=1
+modules:
+  - name: axross-printer
+    buildsystem: simple
+    build-options:
+      # prebuilt release files and wheels: neither stripped nor split into debuginfo
+      strip: false
+      no-debuginfo: true
+      # stage.sh downloads the release (sha256-checked) and pip the locked wheels (--require-hashes)
+      build-args:
+        - --share=network
+    build-commands:
+      - APP=axross-printer ROOT="$PWD/stage" CACHE="$PWD/cache" WORK="$PWD/work" STAGE_USR=/app sh common/stage.sh
+      - cp -a stage/app/. /app/
+    sources:
+      - {type: dir, path: ../common, dest: common}
+      - {type: dir, path: ../tools, dest: tools}
+      - {type: dir, path: ../axross-printer, dest: axross-printer}

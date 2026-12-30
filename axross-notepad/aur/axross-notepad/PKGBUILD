@@ -1,0 +1,48 @@
+# Maintainer: c0decave <c0decave@users.noreply.github.com>
+pkgname=axross-notepad
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Text editor with tabs, syntax highlighting for 52 languages and huge files'
+arch=('x86_64' 'aarch64')
+url='https://github.com/c0decave/axross-notepad'
+license=('Apache-2.0')
+# winit loads Wayland, X11 and OpenGL at run time (dlopen): they are depends, not link-time needs.
+depends=('gcc-libs' 'glibc' 'ca-certificates' 'libxkbcommon' 'libxkbcommon-x11' 'libglvnd' 'wayland'
+         'libx11' 'libxcb' 'libxcursor' 'libxi' 'libxrender' 'hicolor-icon-theme')
+makedepends=('cargo')
+options=('!lto')   # ring's C and assembly objects are not usable by rustc's linker when compiled with -flto
+backup=('etc/axross-notepad/no-update-check')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/c0decave/axross-notepad/archive/refs/tags/v$pkgver.tar.gz"
+        'io.github.c0decave.axross-notepad.desktop'
+        'io.github.c0decave.axross-notepad.metainfo.xml')
+sha256sums=('ec4bfc24f5c738bb48ef4a41148df294a382a6ba3862f00bc9cb9e0642ce2e3e'
+            'c8f073052a9c7d7fbcaa48a8c551038a9e9acf6190cc280677e791fc77c0e899'
+            '317eade30cc605c2cbe4deecd15c0ec9f097785258961aaf73962afc6aee1292')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  # The distribution build: no update check (pacman updates it) and the system's certificate store.
+  cargo build --frozen --release -p axross-notepad --no-default-features --features system-certs
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/release/axross-notepad "$pkgdir/usr/bin/axross-notepad"
+  install -Dm644 crates/axross-notepad/packaging/linux/axross-notepad.1 "$pkgdir/usr/share/man/man1/axross-notepad.1"
+  install -Dm644 /dev/null "$pkgdir/etc/axross-notepad/no-update-check"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-notepad.desktop" \
+    "$pkgdir/usr/share/applications/io.github.c0decave.axross-notepad.desktop"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-notepad.metainfo.xml" \
+    "$pkgdir/usr/share/metainfo/io.github.c0decave.axross-notepad.metainfo.xml"
+  install -Dm644 crates/axross-notepad/packaging/icons/hicolor/scalable/apps/io.github.c0decave.axross-notepad.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.c0decave.axross-notepad.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 THIRD_PARTY_LICENSES.md "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.md"
+}

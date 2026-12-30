@@ -1,20 +1,21 @@
 # axross-packaging
 
-Linux packages for the axross apps: **axross** (file manager), **axross-markdown** (Markdown viewer) and **axross-amp**
-(music player). This repository builds them in CI and publishes signed package repositories on GitHub Pages.
+Linux packages for the axross apps: **axross** (file manager), **axross-markdown** (Markdown viewer), **axross-amp**
+(music player), **axross-notepad** (text editor) and **axross-printer** (direct printing; not yet tested on a real
+printer). This repository builds them in CI and publishes signed package repositories on GitHub Pages.
 
 ## Install (users)
 
 | Suite | Release (and derivatives) | amd64 | arm64 |
 |---|---|---|---|
-| `bookworm` | Debian 12, LMDE 6 | axross, axross-markdown, axross-amp | – |
-| `trixie` | Debian 13, LMDE 7 | axross, axross-markdown, axross-amp | axross, axross-markdown |
-| `jammy` | Ubuntu 22.04 LTS, Mint 21, Pop!_OS 22.04, Zorin 17 | axross-amp | – |
-| `noble` | Ubuntu 24.04 LTS, Mint 22, Pop!_OS 24.04, elementary 8, Zorin 18 | axross, axross-markdown, axross-amp | axross, axross-markdown |
-| `resolute` | Ubuntu 26.04 LTS | axross, axross-markdown, axross-amp | axross, axross-markdown |
+| `bookworm` | Debian 12, LMDE 6 | axross, axross-markdown, axross-amp, axross-notepad, axross-printer | – |
+| `trixie` | Debian 13, LMDE 7 | axross, axross-markdown, axross-amp, axross-notepad, axross-printer | axross, axross-markdown |
+| `jammy` | Ubuntu 22.04 LTS, Mint 21, Pop!_OS 22.04, Zorin 17 | axross-amp, axross-notepad, axross-printer | – |
+| `noble` | Ubuntu 24.04 LTS, Mint 22, Pop!_OS 24.04, elementary 8, Zorin 18 | axross, axross-markdown, axross-amp, axross-notepad, axross-printer | axross, axross-markdown |
+| `resolute` | Ubuntu 26.04 LTS | axross, axross-markdown, axross-amp, axross-notepad, axross-printer | axross, axross-markdown |
 
 Why the gaps: axross and axross-markdown need Python >= 3.11 (Ubuntu 22.04 has 3.10); their arm64 builds need PyQt6's
-aarch64 wheel, which needs glibc >= 2.39 (Debian 12 has 2.36); axross-amp has no released Linux arm64 binary. Ubuntu
+aarch64 wheel, which needs glibc >= 2.39 (Debian 12 has 2.36); the Rust tools (amp, notepad, printer) have no released Linux arm64 binary. Ubuntu
 25.10 reached its end of life in July 2026 and gets no suite.
 
 
@@ -25,7 +26,7 @@ curl -fsSL https://c0decave.github.io/axross-packaging/axross-archive-keyring.gp
 echo "deb [signed-by=/usr/share/keyrings/axross-archive-keyring.gpg] https://c0decave.github.io/axross-packaging/apt $(. /etc/os-release; echo ${UBUNTU_CODENAME:-${DEBIAN_CODENAME:-$VERSION_CODENAME}}) main" \
   | sudo tee /etc/apt/sources.list.d/axross.list
 sudo apt update
-sudo apt install axross axross-markdown axross-amp      # any of them your suite has (table above)
+sudo apt install axross axross-markdown axross-amp axross-notepad axross-printer      # any of them your suite has (table above)
 ```
 
 The one line that matters is the `deb [signed-by=...]` line: it trusts the key **only for this repository**. The same
@@ -48,10 +49,10 @@ Fedora (44 and 45):
 
 ```sh
 sudo curl -fsSL -o /etc/yum.repos.d/axross.repo https://c0decave.github.io/axross-packaging/rpm/axross.repo
-sudo dnf install axross axross-markdown axross-amp
+sudo dnf install axross axross-markdown axross-amp axross-notepad axross-printer
 ```
 
-Arch Linux: the six PKGBUILDs are in `*/aur/` (to be published on the AUR; until then `makepkg -si` in the directory).
+Arch Linux: the ten PKGBUILDs are in `*/aur/` (to be published on the AUR; until then `makepkg -si` in the directory).
 Flatpak: single-file bundles on the releases of this repository, see [`flatpak/README.md`](flatpak/README.md) (not on Flathub;
 for a hand-written Flathub submission see `flathub/USER-GUIDE.md`).
 
@@ -65,7 +66,7 @@ If the repository is renamed, replace `axross-packaging` in the URLs above (GitH
   floors the apps require (paramiko >= 5, Pillow >= 13, cryptography >= 50, PyQt6 < 6.12), so they are not used. The
   system `python3` is used (Debian 12: 3.11, Ubuntu 24.04: 3.12, Debian 13: 3.13, Ubuntu 26.04 and Fedora: 3.14). Debian 12 has Python 3.11:
   numpy and puremagic are the newest versions that still support it (`axross/pkg/requirements-py311-overrides.lock`).
-- **axross-amp:** the signed upstream release binary (Rust, crates linked in), sha256-pinned.
+- **axross-amp, axross-notepad, axross-printer:** the signed upstream release binary (Rust, crates linked in), sha256-pinned.
 - No package checks GitHub for new releases: `/etc/<app>/no-update-check` (a config file) and the `/usr/bin` command switch
   it off. Updates come from the package manager. See `docs/UPSTREAM-PATCHES.md` for what upstream must still release.
 
@@ -75,7 +76,7 @@ If the repository is renamed, replace `axross-packaging` in the URLs above (GitH
 |---|---|
 | `<app>/pkg/` | facts (`app.env`), lock files, description and man pages of a package, shared by deb and rpm |
 | `<app>/metadata/` | desktop file, AppStream metainfo, icons: the one copy; `tools/aur-sync.py` spreads it to the AUR directories |
-| `<app>/aur/<pkg>/` | PKGBUILD, `.SRCINFO`, sources: the six Arch packages |
+| `<app>/aur/<pkg>/` | PKGBUILD, `.SRCINFO`, sources: the ten Arch packages |
 | `common/` | `stage.sh` (what goes into a package), `build-venv.sh` (the private environment), `test-install.sh`, `check-libs.sh` |
 | `deb/` | `build-deb.sh`, `lintian-check.sh`, `lintian-allowed.txt` |
 | `rpm/` | `build-rpm.sh`, spec template, repository assembly and signing |

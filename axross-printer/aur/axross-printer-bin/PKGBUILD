@@ -1,0 +1,47 @@
+# Maintainer: c0decave <c0decave@users.noreply.github.com>
+pkgname=axross-printer-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Print directly to network and USB printers (IPP, raw 9100, LPD), no print system needed - upstream binary'
+arch=('x86_64')
+url='https://github.com/c0decave/axross-printer'
+license=('Apache-2.0')
+# The release binary is built on AlmaLinux 9 (glibc 2.34 or newer). The window system and graphics libraries are
+# loaded at run time (dlopen).
+depends=('glibc' 'gcc-libs' 'libxkbcommon' 'libxkbcommon-x11' 'libglvnd' 'wayland'
+         'libx11' 'libxcb' 'libxcursor' 'libxi' 'libxrender' 'hicolor-icon-theme')
+optdepends=('xdg-utils: open a file from the file browser')
+provides=("axross-printer=$pkgver")
+conflicts=('axross-printer')
+options=('!strip' '!debug')
+backup=('etc/axross-printer/no-update-check')
+source=("axross-printer-$pkgver-linux-x86_64.tar.gz::https://github.com/c0decave/axross-printer/releases/download/v$pkgver/axross-printer-$pkgver-linux-x86_64.tar.gz"
+        'io.github.c0decave.axross-printer.desktop'
+        'io.github.c0decave.axross-printer.metainfo.xml')
+sha256sums=('8f64e64e750c0e13fb46adc284e3914b5d263154ae6c4b78210640a67dfeefaf'
+            '62ea3f952ff723ab9c2e471546796c26704db6a7b4f7a7db76ab6a3e98fe5769'
+            '1a8d574b4fa0c3cbddd704737a32b87df4b6245d74f90b906a7243c7aee6b0ef')
+
+package() {
+  cd "axross-printer-$pkgver-linux-x86_64"
+  install -d "$pkgdir/usr/bin"
+  install -Dm755 axross-printer "$pkgdir/usr/lib/axross-printer/axross-printer"
+  printf '#!/bin/sh\nAXROSS_PRINTER_NO_UPDATE_CHECK=1 exec /usr/lib/axross-printer/axross-printer "$@"\n' > "$pkgdir/usr/bin/axross-printer"
+  chmod 755 "$pkgdir/usr/bin/axross-printer"
+  install -Dm755 axross-printer-gui "$pkgdir/usr/lib/axross-printer/axross-printer-gui"
+  printf '#!/bin/sh\nAXROSS_PRINTER_NO_UPDATE_CHECK=1 exec /usr/lib/axross-printer/axross-printer-gui "$@"\n' > "$pkgdir/usr/bin/axross-printer-gui"
+  chmod 755 "$pkgdir/usr/bin/axross-printer-gui"
+  install -Dm644 axross-printer.1 "$pkgdir/usr/share/man/man1/axross-printer.1"
+  install -Dm644 axross-printer-gui.1 "$pkgdir/usr/share/man/man1/axross-printer-gui.1"
+  install -Dm644 /dev/null "$pkgdir/etc/axross-printer/no-update-check"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-printer.desktop" \
+    "$pkgdir/usr/share/applications/io.github.c0decave.axross-printer.desktop"
+  install -Dm644 "$srcdir/io.github.c0decave.axross-printer.metainfo.xml" \
+    "$pkgdir/usr/share/metainfo/io.github.c0decave.axross-printer.metainfo.xml"
+  install -Dm644 io.github.c0decave.axross-printer.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.c0decave.axross-printer.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 NOTICE "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+  install -Dm644 LICENSE-FONTS.txt "$pkgdir/usr/share/licenses/$pkgname/LICENSE-FONTS.txt"
+  install -Dm644 THIRD_PARTY_LICENSES.md "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.md"
+}

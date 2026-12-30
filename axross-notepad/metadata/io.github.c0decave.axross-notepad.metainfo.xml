@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 c0decave -->
+<component type="desktop-application">
+  <id>io.github.c0decave.axross-notepad</id>
+  <name>axross-notepad</name>
+  <summary>A pretty, fast text editor: tabs, syntax highlighting, huge files</summary>
+  <summary xml:lang="de">Ein schöner, schneller Texteditor: Tabs, Syntaxhervorhebung, riesige Dateien</summary>
+  <summary xml:lang="pl">Piękny, szybki edytor tekstu: karty, kolorowanie składni, ogromne pliki</summary>
+  <summary xml:lang="es">Un editor de texto bonito y rápido: pestañas, resaltado de sintaxis, archivos enormes</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="io.github.c0decave">
+    <name>c0decave</name>
+  </developer>
+  <description>
+    <p>
+      axross-notepad is a text editor with its own editor core (a rope buffer) and tree-sitter
+      highlighting for 52 languages. It is dark by default, has a light theme, and never freezes:
+      loading, saving, searching and comparing run in the background, and a 1 GB log opens at once.
+    </p>
+    <p xml:lang="de">
+      axross-notepad ist ein Texteditor mit eigenem Editorkern (einem Rope-Puffer) und
+      Tree-sitter-Hervorhebung für 52 Sprachen. Er ist standardmäßig dunkel, hat ein helles Design
+      und friert nie ein: Laden, Speichern, Suchen und Vergleichen laufen im Hintergrund, und ein
+      Log von 1 GB öffnet sich sofort.
+    </p>
+    <p xml:lang="pl">
+      axross-notepad to edytor tekstu z własnym rdzeniem edytora (bufor typu rope) i kolorowaniem
+      składni tree-sitter dla 52 języków. Domyślnie jest ciemny, ma także jasny motyw i nigdy się
+      nie zawiesza: wczytywanie, zapisywanie, szukanie i porównywanie działają w tle, a log o
+      rozmiarze 1 GB otwiera się od razu.
+    </p>
+    <p xml:lang="es">
+      axross-notepad es un editor de texto con un núcleo de edición propio (un búfer rope) y
+      resaltado de sintaxis con tree-sitter para 52 lenguajes. Es oscuro por defecto, tiene un tema
+      claro y nunca se congela: cargar, guardar, buscar y comparar se hacen en segundo plano, y un
+      registro de 1 GB se abre al instante.
+    </p>
+    <p>
+      Find and replace in files, many cursors and column selection, macros, split view, code
+      folding, a minimap, bookmarks, a side-by-side compare, and a session that brings back open
+      files and unsaved text. The window speaks German, English, Polish and Spanish.
+    </p>
+    <p xml:lang="de">
+      Suchen und Ersetzen in Dateien, mehrere Cursor und Spaltenauswahl, Makros, geteilte Ansicht,
+      Code-Faltung, eine Minimap, Bookmarks, ein Vergleich nebeneinander und eine Sitzung, die
+      offene Dateien und ungespeicherten Text zurückbringt. Das Fenster spricht Deutsch, Englisch,
+      Polnisch und Spanisch.
+    </p>
+    <p xml:lang="pl">
+      Znajdź i zamień w plikach, wiele kursorów i zaznaczanie kolumnowe, makra, podzielony widok,
+      zwijanie kodu, minimapa, zakładki, porównywanie obok siebie oraz sesja, która przywraca
+      otwarte pliki i niezapisany tekst. Okno mówi po niemiecku, angielsku, polsku i hiszpańsku.
+    </p>
+    <p xml:lang="es">
+      Buscar y reemplazar en archivos, varios cursores y selección en columna, macros, vista
+      dividida, plegado de código, minimapa, marcadores, una comparación lado a lado y una sesión
+      que recupera los archivos abiertos y el texto sin guardar. La ventana habla alemán, inglés,
+      polaco y español.
+    </p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Tabs and syntax highlighting</caption>
+      <image type="source">https://raw.githubusercontent.com/c0decave/axross-notepad/v0.1.0/docs/screenshots/dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Search and replace in files</caption>
+      <image type="source">https://raw.githubusercontent.com/c0decave/axross-notepad/v0.1.0/docs/screenshots/find-in-files-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The light theme</caption>
+      <image type="source">https://raw.githubusercontent.com/c0decave/axross-notepad/v0.1.0/docs/screenshots/light.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">io.github.c0decave.axross-notepad.desktop</launchable>
+  <url type="homepage">https://github.com/c0decave/axross-notepad</url>
+  <url type="bugtracker">https://github.com/c0decave/axross-notepad/issues</url>
+  <url type="vcs-browser">https://github.com/c0decave/axross-notepad</url>
+  <provides>
+    <binary>axross-notepad</binary>
+    <mediatype>text/plain</mediatype>
+    <mediatype>text/markdown</mediatype>
+  </provides>
+  <categories>
+    <category>Utility</category>
+    <category>TextEditor</category>
+    <category>Development</category>
+  </categories>
+  <keywords>
+    <keyword>text</keyword>
+    <keyword>editor</keyword>
+    <keyword>code</keyword>
+    <keyword>notepad</keyword>
+    <keyword>syntax</keyword>
+    <keyword xml:lang="de">Texteditor</keyword>
+    <keyword xml:lang="pl">edytor</keyword>
+    <keyword xml:lang="es">editor de texto</keyword>
+  </keywords>
+  <releases>
+    <!-- (the date is set when the release is made: docs/RELEASING.md) -->
+    <release version="0.1.0" date="2026-12-30">
+      <description>
+        <p>First release: tabs, syntax highlighting, huge files, find in files, updates you choose.</p>
+        <p xml:lang="de">Erste Version: Tabs, Syntaxhervorhebung, riesige Dateien, Suchen in Dateien, Updates nach deiner Wahl.</p>
+        <p xml:lang="pl">Pierwsze wydanie: karty, kolorowanie składni, ogromne pliki, szukanie w plikach, aktualizacje według twojego wyboru.</p>
+        <p xml:lang="es">Primera versión: pestañas, resaltado de sintaxis, archivos enormes, búsqueda en archivos, actualizaciones a tu elección.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+</component>

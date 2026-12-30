@@ -1,6 +1,6 @@
 # New upstream release -> new packages
 
-1. **Facts:** edit `<app>/pkg/app.env`: `VERSION`, `SOURCE_URL`, `SOURCE_SHA256` (amp: also `BINARY_DIR`), reset `PKG_REVISION=1`.
+1. **Facts:** edit `<app>/pkg/app.env`: `VERSION`, `SOURCE_URL`, `SOURCE_SHA256` (the Rust tools: also `BINARY_DIR`), reset `PKG_REVISION=1`.
    The sha256 of a release asset is on the GitHub release page (`gh api repos/c0decave/<app>/releases/latest`).
 2. **Locks (axross, axross-markdown):**
    - axross: `python3 tools/derive-lock.py <upstream build/requirements-bundle.txt at the tag> axross/pkg/roots.txt > axross/pkg/requirements.lock`

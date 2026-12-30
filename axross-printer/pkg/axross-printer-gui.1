@@ -1,0 +1,65 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" The options are those of `axross-printer-gui --help` (crates/axross-printer-gui/src/main.rs).
+.TH AXROSS-PRINTER-GUI 1 "2026-12-30" "axross-printer 0.1.0" "User Commands"
+.SH NAME
+axross-printer-gui \- the window of axross-printer: printers, supplies, print dialog with preview, job queue
+.SH SYNOPSIS
+.B axross-printer-gui
+.RB [ \-\-foreground | \-F ]
+.RB [ \-\-debug ]
+.RB [ \-\-lang
+.IR xx ]
+.br
+.B axross-printer-gui
+.RB { \-\-install\-desktop\-entry | \-\-remove\-desktop\-entry }
+.br
+.B axross-printer-gui
+.RB { \-\-version | \-\-self\-test }
+.SH DESCRIPTION
+The window of
+.BR axross-printer (1):
+printers with status and supplies, a print dialog with a page preview, a file browser with drag and drop, the
+job queue, and the certificate and plain-IPP questions. Started from a terminal it goes to the background and the
+prompt comes back (its output: the \fIdetached.log\fR of the log folder).
+.SS Quit
+The Quit button, \fBCtrl+Q\fR (\fBCmd+Q\fR on macOS), the window's close button and SIGTERM / SIGINT close the
+window. While print jobs are running or waiting (or an update is being written) the window asks first, except
+for the signals: keep waiting, cancel the jobs and quit, or quit anyway.
+.SS Updates
+About \(rA Updates: off (the default: nothing is asked of GitHub), say when a new release is out (one request
+a day), or fetch, check and put it in place by itself (never a restart). "Check for updates..." asks once. A
+release is taken only when its \fBSHA256SUMS\fR carries a valid signature of the release key built into the
+program; a build made for a distribution never checks.
+.SH OPTIONS
+.TP
+.BR \-\-foreground ", " \-F
+Stay in the terminal.
+.TP
+.B \-\-debug
+Stay in the terminal and log to it.
+.TP
+.BR \-\-lang " " xx
+Language of the texts: de, en, pl, es (also \fBAXROSS_LANG\fR; default: the system language, else de).
+.TP
+.BR \-\-install\-desktop\-entry ", " \-\-remove\-desktop\-entry
+Add or remove the application menu entry (and exactly what it wrote).
+.TP
+.B \-\-version
+Print the version.
+.TP
+.B \-\-self\-test
+Say that the program runs here (the updater runs it on a new program before it replaces this one).
+.TP
+.B \-\-after\-update
+Used by "Restart now" after an update; the same as \fB\-\-foreground\fR.
+.SH ENVIRONMENT
+.TP
+.B AXROSS_LANG
+Language of the texts.
+.TP
+.B AXROSS_PRINTER_NO_UPDATE_CHECK
+Keeps the update checks in the background off, whatever the setting says.
+.SH SEE ALSO
+.BR axross-printer (1)
+.PP
+https://github.com/c0decave/axross-printer

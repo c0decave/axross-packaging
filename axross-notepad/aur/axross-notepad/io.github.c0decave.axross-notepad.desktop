@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=axross-notepad
+Name[de]=axross-notepad
+Name[pl]=axross-notepad
+Name[es]=axross-notepad
+GenericName=Text Editor
+GenericName[de]=Texteditor
+GenericName[pl]=Edytor tekstu
+GenericName[es]=Editor de texto
+Comment=A pretty, fast text editor: tabs, syntax highlighting, huge files
+Comment[de]=Ein schöner, schneller Texteditor: Tabs, Syntaxhervorhebung, riesige Dateien
+Comment[pl]=Piękny, szybki edytor tekstu: karty, kolorowanie składni, ogromne pliki
+Comment[es]=Un editor de texto bonito y rápido: pestañas, resaltado de sintaxis, archivos enormes
+Exec=axross-notepad %F
+Icon=io.github.c0decave.axross-notepad
+Terminal=false
+Categories=Utility;TextEditor;Development;
+Keywords=text;editor;code;notepad;syntax;
+Keywords[de]=Text;Editor;Code;Notepad;Syntax;Texteditor;Quelltext;
+Keywords[pl]=tekst;edytor;kod;notatnik;składnia;
+Keywords[es]=texto;editor;código;bloc de notas;sintaxis;
+MimeType=text/plain;text/markdown;text/x-csrc;text/x-c++src;text/x-python;text/x-rust;application/json;application/xml;application/x-shellscript;
+StartupWMClass=io.github.c0decave.axross-notepad
+SingleMainWindow=true
+StartupNotify=true

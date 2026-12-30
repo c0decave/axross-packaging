@@ -1,8 +1,8 @@
 #!/bin/bash
-# Publish the six AUR packages. NOT RUN YET: the AUR account must exist and its profile must hold the public key
+# Publish the ten AUR packages. NOT RUN YET: the AUR account must exist and its profile must hold the public key
 # (the public key of AUR_SSH_KEY  ->  https://aur.archlinux.org/account  ->  "SSH Public Key").
 #
-#   aur/push-aur.sh [--dry-run] [PACKAGE...]      default: all six
+#   aur/push-aur.sh [--dry-run] [PACKAGE...]      default: all ten
 #
 # For each package this clones ssh://aur@aur.archlinux.org/<pkg>.git (the first push creates it; the clone of a
 # package that does not exist yet warns about an empty repository, that is expected), copies PKGBUILD, .SRCINFO,
@@ -15,8 +15,11 @@ if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
 declare -A DIR=(
   [axross]=axross/aur/axross [axross-bin]=axross/aur/axross-bin
   [axross-markdown]=axross-markdown/aur/axross-markdown [axross-markdown-bin]=axross-markdown/aur/axross-markdown-bin
-  [axross-amp]=axross-amp/aur/axross-amp [axross-amp-bin]=axross-amp/aur/axross-amp-bin)
-PKGS=("$@"); [ ${#PKGS[@]} -gt 0 ] || PKGS=(axross axross-bin axross-markdown axross-markdown-bin axross-amp axross-amp-bin)
+  [axross-amp]=axross-amp/aur/axross-amp [axross-amp-bin]=axross-amp/aur/axross-amp-bin
+  [axross-notepad]=axross-notepad/aur/axross-notepad [axross-notepad-bin]=axross-notepad/aur/axross-notepad-bin
+  [axross-printer]=axross-printer/aur/axross-printer [axross-printer-bin]=axross-printer/aur/axross-printer-bin)
+PKGS=("$@"); [ ${#PKGS[@]} -gt 0 ] || PKGS=(axross axross-bin axross-markdown axross-markdown-bin axross-amp axross-amp-bin
+                                    axross-notepad axross-notepad-bin axross-printer axross-printer-bin)
 
 python3 tools/aur-sync.py --check || { echo "the AUR directories are out of date: run tools/aur-sync.py and commit" >&2; exit 1; }
 work="$(mktemp -d)"

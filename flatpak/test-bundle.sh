@@ -38,6 +38,11 @@ axross)
     run --command="$py" "$APP_ID" -c 'import paramiko, cryptography, PIL, keyring, smbprotocol, boto3, py7zr, dulwich, requests, numpy, axross; print("imports ok")' \
         || fail "the bundled modules do not import"
     run "$APP_ID" --mcp-list-tools | python3 -c 'import json,sys; assert json.load(sys.stdin)' || fail "--mcp-list-tools";;
+axross-notepad)
+    run "$APP_ID" --self-test || fail "--self-test";;
+axross-printer)
+    run "$APP_ID" --self-test || fail "axross-printer-gui --self-test"
+    run --command=axross-printer "$APP_ID" --version | grep -q "$VERSION" || fail "axross-printer --version";;
 axross-markdown)
     printf '# Title\n\n* one\n' > "$HOME/flatpak-test.md"
     run --command=axross-mdcat "$APP_ID" "$HOME/flatpak-test.md" | grep -q Title || fail "axross-mdcat"

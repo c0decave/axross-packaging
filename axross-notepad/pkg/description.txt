@@ -1,0 +1,10 @@
+text editor with tabs, syntax highlighting and huge files
+ A text editor with its own editor core and syntax highlighting for 52
+ languages. It has find and replace in files, many cursors, macros, split view,
+ code folding, a side-by-side compare and a session that brings back open files
+ and unsaved text. Files are loaded, saved and searched in the background.
+ .
+ This package contains the release binary published by the upstream project
+ (a Rust program with its crates linked in), not a build from source. Updates
+ come from this APT repository; the editor does not check GitHub for new
+ releases.
