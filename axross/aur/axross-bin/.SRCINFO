@@ -1,6 +1,6 @@
 pkgbase = axross-bin
 	pkgdesc = Multi-protocol file manager (SFTP, SMB, S3, WebDAV, ADB and more) - upstream binary, slim flavour
-	pkgver = 0.15.189
+	pkgver = 0.15.191
 	pkgrel = 1
 	url = https://github.com/c0decave/axross
 	arch = x86_64
@@ -23,23 +23,23 @@ pkgbase = axross-bin
 	optdepends = open-iscsi: iSCSI backend
 	optdepends = polkit: "Open as root" action
 	optdepends = android-udev: ADB over USB without root
-	provides = axross=0.15.189
+	provides = axross=0.15.191
 	conflicts = axross
-	noextract = axross-slim-0.15.189
+	noextract = axross-slim-0.15.191
 	options = !strip
 	options = !debug
 	backup = etc/axross/no-update-check
-	source = axross-slim-0.15.189::https://github.com/c0decave/axross/releases/download/v0.15.189/axross-slim
-	source = LICENSE-0.15.189::https://raw.githubusercontent.com/c0decave/axross/v0.15.189/LICENSE
-	source = NOTICE-0.15.189::https://raw.githubusercontent.com/c0decave/axross/v0.15.189/NOTICE
+	source = axross-slim-0.15.191::https://github.com/c0decave/axross/releases/download/v0.15.191/axross-slim
+	source = LICENSE-0.15.191::https://raw.githubusercontent.com/c0decave/axross/v0.15.191/LICENSE
+	source = NOTICE-0.15.191::https://raw.githubusercontent.com/c0decave/axross/v0.15.191/NOTICE
 	source = io.github.c0decave.axross.desktop
 	source = io.github.c0decave.axross.metainfo.xml
 	source = io.github.c0decave.axross.svg
-	sha256sums = 10ec229e94c1ae845c201447e42eb05a9863d0bc29692d9c354760c18b431404
-	sha256sums = 76940e41be80a06c69814c123e15efaab0aa82506e7d5ac739a92a459da9ee05
+	sha256sums = 203996eb66e0e4473235f09160ee5e75461559f85c5d65d29ed3ca08b44ef3be
+	sha256sums = c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
 	sha256sums = 2081f3fe0a12d4e820b7ebc3717a0e9431e1b06b112865482b5c400fd210f858
 	sha256sums = a4df50fb93844735d248e76a046354dc142f29667fee1f13b245f6174bd957c4
-	sha256sums = 7b954b93b40e9a391992ebca5c87e1458e0f2e3db7bb1c730397e790da9854d7
+	sha256sums = 328540f1b19353f78c179cd27040fe517243fb8797c75be8f8650c1fa146fa4d
 	sha256sums = d0cb7a58aa372eae73381a98d992021b2a870f30cb92ee178d934bcc0e177d6c
 
 pkgname = axross-bin
