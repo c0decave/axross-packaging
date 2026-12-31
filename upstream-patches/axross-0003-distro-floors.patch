@@ -2,7 +2,7 @@ axross-0003: the distribution builds' dependency floors (distro-native only - ne
 
 From 0.15.186 on, axross's PyPI / wheel metadata (pyproject.toml) declares the security floors: the
 first release free of the known advisories of each library (core/dep_floors.py ADVISORY_FLOORS:
-Pillow 13.0.0, pypdf 6.21.4, urllib3 2.8.0, cryptography 50.0.0, paramiko 5.0, Pygments 2.20.0,
+Pillow 13.0.0, pypdf 7.2.0, urllib3 2.8.0, cryptography 50.0.0, paramiko 5.0, Pygments 2.20.0,
 requests 2.33.0, dulwich 1.2.9, pymongo 4.18.3, dnspython 2.9.2; setuptools 84.1.0, wheel 0.46.2).
 
 Debian 13 and Fedora 44/45 ship older releases of these libraries, and that is fine for their own
@@ -20,7 +20,7 @@ Applies to c0decave/axross main + axross-0001 + axross-0002 (before 0.15.186) an
 later (git apply --check).
 
 diff --git a/core/features.py b/core/features.py
-index 6978810e..96e7386a 100644
+index 5cd93530..2e73352f 100644
 --- a/core/features.py
 +++ b/core/features.py
 @@ -35,13 +35,15 @@ from dataclasses import dataclass
@@ -59,13 +59,13 @@ index 6978810e..96e7386a 100644
      "mac": ("manuf>=1.1",),
      "whois": ("ipwhois>=1.3",),
      "ntp": ("ntplib>=0.3.3",),
--    "metadata": ("pypdf>=6.21.4",),
+-    "metadata": ("pypdf>=7.2.0",),
 +    "metadata": ("pypdf>=5.0.0",),
      "sift": ("sift-summarizer>=0.1.86",),
      "bluetooth-raw": ("bumble>=0.0.236",),
      "media": ("numpy>=2.0",),
 diff --git a/pyproject.toml b/pyproject.toml
-index 78aa7015..c1c6bf7d 100644
+index 9d4ce59a..7079726b 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -5,7 +5,12 @@
@@ -122,7 +122,7 @@ index 78aa7015..c1c6bf7d 100644
      # Local panes see changes at once (inotify / FSEvents /
      # ReadDirectoryChangesW) instead of listing the folder every 2 s
      # (core/watch.py). 6.0.0: no known advisories.
-@@ -99,10 +112,10 @@ Documentation = "https://github.com/c0decave/axross#readme"
+@@ -100,10 +113,10 @@ Changelog = "https://github.com/c0decave/axross/blob/main/CHANGELOG.md"
  
  [project.optional-dependencies]
  smb = ["smbprotocol>=1.13"]
@@ -135,7 +135,7 @@ index 78aa7015..c1c6bf7d 100644
  gdrive = ["google-api-python-client>=2.100", "google-auth-oauthlib>=1.1", "google-auth-httplib2>=0.2"]
  dropbox = ["dropbox>=12.0"]
  fuse = ["fusepy>=3.0"]
-@@ -118,14 +131,14 @@ postgres = ["psycopg[binary]>=3.1"]
+@@ -119,14 +132,14 @@ postgres = ["psycopg[binary]>=3.1"]
  redis = ["redis>=5.0"]
  # 4.18.3: the C BSON decoder no longer over-reads a truncated Regex element
  # (GHSA-98qm-wvgf-w4cf); axross decodes what a server sends.
@@ -153,16 +153,16 @@ index 78aa7015..c1c6bf7d 100644
  magic = ["puremagic>=1.20"]
  encoding = ["chardet>=5.2"]
  snmp = ["pysnmp>=6.2"]
-@@ -144,7 +157,7 @@ ntp = ["ntplib>=0.3.3"]
- # fixed in 6.21.3); axross opens untrusted PDFs with it. (A distribution's
+@@ -145,7 +158,7 @@ ntp = ["ntplib>=0.3.3"]
+ # with it. (A distribution's
  # older pypdf: 5.0 is the first release whose writer can drop the Info
  # dictionary, core.metadata_formats names an older one.)
--metadata = ["pypdf>=6.21.4"]
+-metadata = ["pypdf>=7.2.0"]
 +metadata = ["pypdf>=5.0.0"]
  # File analysis (Analysis dock), an opt-in extra: not part of "all".
  sift = ["sift-summarizer>=0.1.86"]
  # Media Player extension: equalizer and spectrum (playback works without).
-@@ -164,7 +177,7 @@ all = [
+@@ -165,7 +178,7 @@ all = [
      "azure-storage-blob>=12.19",
      "azure-storage-file-share>=12.15",
      "msal>=1.26",
@@ -171,7 +171,7 @@ index 78aa7015..c1c6bf7d 100644
      "google-api-python-client>=2.100",
      "google-auth-oauthlib>=1.1",
      "google-auth-httplib2>=0.2",
-@@ -175,10 +188,10 @@ all = [
+@@ -176,10 +189,10 @@ all = [
      "tftpy>=0.8",
      "psycopg[binary]>=3.1",
      "redis>=5.0",
@@ -186,17 +186,17 @@ index 78aa7015..c1c6bf7d 100644
      "puremagic>=1.20",
      "chardet>=5.2",
      "pysnmp>=6.2",
-@@ -186,7 +199,7 @@ all = [
+@@ -187,7 +200,7 @@ all = [
      "manuf>=1.1",
      "ipwhois>=1.3",
      "ntplib>=0.3.3",
--    "pypdf>=6.21.4",
+-    "pypdf>=7.2.0",
 +    "pypdf>=5.0.0",
  ]
  
  [project.scripts]
 diff --git a/tests/test_dep_floors.py b/tests/test_dep_floors.py
-index 85ecd52b..38983c60 100644
+index 3fa00783..c9e42c5a 100644
 --- a/tests/test_dep_floors.py
 +++ b/tests/test_dep_floors.py
 @@ -220,47 +220,30 @@ def test_security_the_advisory_floors_are_the_reviewed_ones():
