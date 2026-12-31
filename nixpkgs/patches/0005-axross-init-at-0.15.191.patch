@@ -1,10 +1,10 @@
-From 63a74e5e253e06f4d75d9b364b7516449d4971b8 Mon Sep 17 00:00:00 2001
+From dc0d7295d4243e3a2d1c75411c2edb0920dabea6 Mon Sep 17 00:00:00 2001
 From: c0decave <c0decave@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:01:21 +0000
-Subject: [PATCH 5/5] axross: init at 0.15.189
+Subject: [PATCH 5/7] axross: init at 0.15.191
 
-Assisted-by: Claude Code:claude-sonnet-5-5
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: Claude Code:claude-sonnet-5-6
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 ---
  pkgs/by-name/ax/axross/package.nix | 163 +++++++++++++++++++++++++++++
  1 file changed, 163 insertions(+)
@@ -12,7 +12,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/pkgs/by-name/ax/axross/package.nix b/pkgs/by-name/ax/axross/package.nix
 new file mode 100644
-index 000000000..7ebeeae01
+index 000000000..98d7d3058
 --- /dev/null
 +++ b/pkgs/by-name/ax/axross/package.nix
 @@ -0,0 +1,163 @@
@@ -29,14 +29,14 @@ index 000000000..7ebeeae01
 +
 +python3Packages.buildPythonApplication (finalAttrs: {
 +  pname = "axross";
-+  version = "0.15.189";
++  version = "0.15.191";
 +  pyproject = true;
 +
 +  src = fetchFromGitHub {
 +    owner = "c0decave";
 +    repo = "axross";
 +    tag = "v${finalAttrs.version}";
-+    hash = "sha256-+iJvD/ICPoPItPmdVqo1YF4sl6fkaZ2PnbHPChgVcrA=";
++    hash = "sha256-+gSy9RGuo7pA05xOeVI5a9G1GsAYFJx6DHCtUwzgH3s=";
 +  };
 +
 +  # The build-system floors (setuptools 84.1.0, wheel 0.46.2) are for pip
