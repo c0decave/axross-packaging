@@ -59,21 +59,23 @@
       polaco y español.
     </p>
   </description>
+  <launchable type="desktop-id">io.github.c0decave.axross-notepad.desktop</launchable>
   <screenshots>
     <screenshot type="default">
       <caption>Tabs and syntax highlighting</caption>
+      <caption xml:lang="de">Tabs und Syntaxhervorhebung</caption>
+      <caption xml:lang="pl">Karty i kolorowanie składni</caption>
+      <caption xml:lang="es">Pestañas y resaltado de sintaxis</caption>
       <image type="source">https://raw.githubusercontent.com/c0decave/axross-notepad/v0.1.0/docs/screenshots/dark.png</image>
     </screenshot>
     <screenshot>
       <caption>Search and replace in files</caption>
+      <caption xml:lang="de">Suchen und Ersetzen in Dateien</caption>
+      <caption xml:lang="pl">Szukanie i zamiana w plikach</caption>
+      <caption xml:lang="es">Buscar y reemplazar en archivos</caption>
       <image type="source">https://raw.githubusercontent.com/c0decave/axross-notepad/v0.1.0/docs/screenshots/find-in-files-dark.png</image>
     </screenshot>
-    <screenshot>
-      <caption>The light theme</caption>
-      <image type="source">https://raw.githubusercontent.com/c0decave/axross-notepad/v0.1.0/docs/screenshots/light.png</image>
-    </screenshot>
   </screenshots>
-  <launchable type="desktop-id">io.github.c0decave.axross-notepad.desktop</launchable>
   <url type="homepage">https://github.com/c0decave/axross-notepad</url>
   <url type="bugtracker">https://github.com/c0decave/axross-notepad/issues</url>
   <url type="vcs-browser">https://github.com/c0decave/axross-notepad</url>
@@ -99,6 +101,14 @@
   </keywords>
   <releases>
     <!-- (the date is set when the release is made: docs/RELEASING.md) -->
+    <release version="0.1.1" date="2026-12-31">
+      <description>
+        <p>AXROSS_LANG goes before the language setting; Flatpak and Scoop installs say how to update.</p>
+        <p xml:lang="de">AXROSS_LANG gilt vor der Spracheinstellung; Flatpak und Scoop sagen dir, wie du aktualisierst.</p>
+        <p xml:lang="pl">AXROSS_LANG ma pierwszeństwo przed ustawieniem języka; instalacje Flatpak i Scoop mówią ci, jak je zaktualizować.</p>
+        <p xml:lang="es">AXROSS_LANG va antes que el ajuste de idioma; las instalaciones de Flatpak y Scoop te dicen cómo actualizar.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-30">
       <description>
         <p>First release: tabs, syntax highlighting, huge files, find in files, updates you choose.</p>

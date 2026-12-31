@@ -1,6 +1,6 @@
 # Maintainer: c0decave <c0decave@users.noreply.github.com>
 pkgname=axross-notepad
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='Text editor with tabs, syntax highlighting for 52 languages and huge files'
 arch=('x86_64' 'aarch64')
@@ -15,9 +15,9 @@ backup=('etc/axross-notepad/no-update-check')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/c0decave/axross-notepad/archive/refs/tags/v$pkgver.tar.gz"
         'io.github.c0decave.axross-notepad.desktop'
         'io.github.c0decave.axross-notepad.metainfo.xml')
-sha256sums=('ec4bfc24f5c738bb48ef4a41148df294a382a6ba3862f00bc9cb9e0642ce2e3e'
+sha256sums=('35e76208690dfb07008e06b88e05dddfe48489d43a6e8afcac3bbd039a2391f1'
             'c8f073052a9c7d7fbcaa48a8c551038a9e9acf6190cc280677e791fc77c0e899'
-            '317eade30cc605c2cbe4deecd15c0ec9f097785258961aaf73962afc6aee1292')
+            '533d66db8efa72a21edb7f7bcf87bee980b3d912892e2d16807a11d01f48e96f')
 
 prepare() {
   cd "$pkgname-$pkgver"

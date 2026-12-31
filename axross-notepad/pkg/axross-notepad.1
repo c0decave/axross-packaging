@@ -1,6 +1,6 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" The options are those of `axross-notepad --help` (crates/axross-notepad/src/main.rs).
-.TH AXROSS-NOTEPAD 1 "2026-12-30" "axross-notepad 0.1.0" "User Commands"
+.TH AXROSS-NOTEPAD 1 "2026-12-31" "axross-notepad 0.1.1" "User Commands"
 .SH NAME
 axross-notepad \- a text editor with tabs, syntax highlighting and huge files
 .SH SYNOPSIS
@@ -32,8 +32,12 @@ Stay in the terminal.
 .B \-\-debug
 Stay in the terminal and log to it.
 .TP
+.B \-\-
+Ends the options: everything after it is a file name.
+.TP
 .BI \-\-lang " de|en|pl|es"
-The language of the texts (also \fBAXROSS_LANG\fR; else the system's, else German).
+The language of the texts. It wins over \fBAXROSS_LANG\fR, which wins over the
+setting; without any of them the system's language, else German.
 .TP
 .B \-\-check\-update
 Ask GitHub whether a newer release is out. Nothing is changed.

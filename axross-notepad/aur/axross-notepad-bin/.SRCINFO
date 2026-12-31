@@ -1,6 +1,6 @@
 pkgbase = axross-notepad-bin
 	pkgdesc = Text editor with tabs, syntax highlighting for 52 languages and huge files - upstream binary
-	pkgver = 0.1.0
+	pkgver = 0.1.1
 	pkgrel = 1
 	url = https://github.com/c0decave/axross-notepad
 	arch = x86_64
@@ -17,16 +17,16 @@ pkgbase = axross-notepad-bin
 	depends = libxi
 	depends = libxrender
 	depends = hicolor-icon-theme
-	provides = axross-notepad=0.1.0
+	provides = axross-notepad=0.1.1
 	conflicts = axross-notepad
 	options = !strip
 	options = !debug
 	backup = etc/axross-notepad/no-update-check
-	source = axross-notepad-0.1.0-linux-x86_64.tar.gz::https://github.com/c0decave/axross-notepad/releases/download/v0.1.0/axross-notepad-0.1.0-linux-x86_64.tar.gz
+	source = axross-notepad-0.1.1-linux-x86_64.tar.gz::https://github.com/c0decave/axross-notepad/releases/download/v0.1.1/axross-notepad-0.1.1-linux-x86_64.tar.gz
 	source = io.github.c0decave.axross-notepad.desktop
 	source = io.github.c0decave.axross-notepad.metainfo.xml
-	sha256sums = 9d8d5705121b8a0174ca0a0d5a050301bd5ff6e637e94463f79fa1503eae7bde
+	sha256sums = 7cea2e9a4fc93fee17cb14ef4b5881f91ae88622c2c16d061416118f73e4a83e
 	sha256sums = c8f073052a9c7d7fbcaa48a8c551038a9e9acf6190cc280677e791fc77c0e899
-	sha256sums = 317eade30cc605c2cbe4deecd15c0ec9f097785258961aaf73962afc6aee1292
+	sha256sums = 533d66db8efa72a21edb7f7bcf87bee980b3d912892e2d16807a11d01f48e96f
 
 pkgname = axross-notepad-bin

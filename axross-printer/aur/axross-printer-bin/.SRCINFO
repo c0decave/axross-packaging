@@ -1,6 +1,6 @@
 pkgbase = axross-printer-bin
 	pkgdesc = Print directly to network and USB printers (IPP, raw 9100, LPD), no print system needed - upstream binary
-	pkgver = 0.1.0
+	pkgver = 0.1.1
 	pkgrel = 1
 	url = https://github.com/c0decave/axross-printer
 	arch = x86_64
@@ -18,16 +18,16 @@ pkgbase = axross-printer-bin
 	depends = libxrender
 	depends = hicolor-icon-theme
 	optdepends = xdg-utils: open a file from the file browser
-	provides = axross-printer=0.1.0
+	provides = axross-printer=0.1.1
 	conflicts = axross-printer
 	options = !strip
 	options = !debug
 	backup = etc/axross-printer/no-update-check
-	source = axross-printer-0.1.0-linux-x86_64.tar.gz::https://github.com/c0decave/axross-printer/releases/download/v0.1.0/axross-printer-0.1.0-linux-x86_64.tar.gz
+	source = axross-printer-0.1.1-linux-x86_64.tar.gz::https://github.com/c0decave/axross-printer/releases/download/v0.1.1/axross-printer-0.1.1-linux-x86_64.tar.gz
 	source = io.github.c0decave.axross-printer.desktop
 	source = io.github.c0decave.axross-printer.metainfo.xml
-	sha256sums = 8f64e64e750c0e13fb46adc284e3914b5d263154ae6c4b78210640a67dfeefaf
-	sha256sums = 62ea3f952ff723ab9c2e471546796c26704db6a7b4f7a7db76ab6a3e98fe5769
-	sha256sums = 1a8d574b4fa0c3cbddd704737a32b87df4b6245d74f90b906a7243c7aee6b0ef
+	sha256sums = 14c33e377a17105bf9d6653953cb8c7abe20b8482a707c3894e0ed9664c5a3b5
+	sha256sums = 7329a48ccdad2485eeb542f86ed24d944df3fd19f7c7c52ed4f85e9b2c1d72e1
+	sha256sums = 2ca08de2e4e04e3b7c2682fcec2a7c2776517594727ad5b63c010bc7dd005f51
 
 pkgname = axross-printer-bin

@@ -62,22 +62,32 @@
       hablan alemán, inglés, polaco y español.
     </p>
   </description>
+  <launchable type="desktop-id">io.github.c0decave.axross-printer.desktop</launchable>
   <screenshots>
     <screenshot type="default">
       <caption>Printers, status, supplies and the queue</caption>
+      <caption xml:lang="de">Drucker, Status, Verbrauchsmaterial und die Warteschlange</caption>
+      <caption xml:lang="pl">Drukarki, stan, materiały i kolejka</caption>
+      <caption xml:lang="es">Impresoras, estado, consumibles y la cola</caption>
       <image type="source">https://raw.githubusercontent.com/c0decave/axross-printer/v0.1.0/docs/screenshots/main-dark.png</image>
     </screenshot>
     <screenshot>
       <caption>The print dialog with a page preview</caption>
+      <caption xml:lang="de">Der Druckdialog mit Seitenvorschau</caption>
+      <caption xml:lang="pl">Okno drukowania z podglądem strony</caption>
+      <caption xml:lang="es">El diálogo de impresión con vista previa</caption>
       <image type="source">https://raw.githubusercontent.com/c0decave/axross-printer/v0.1.0/docs/screenshots/print-dark.png</image>
     </screenshot>
   </screenshots>
-  <launchable type="desktop-id">io.github.c0decave.axross-printer.desktop</launchable>
   <url type="homepage">https://github.com/c0decave/axross-printer</url>
   <url type="bugtracker">https://github.com/c0decave/axross-printer/issues</url>
   <url type="vcs-browser">https://github.com/c0decave/axross-printer</url>
   <provides>
     <binary>axross-printer-gui</binary>
+    <mediatype>application/pdf</mediatype>
+    <mediatype>image/jpeg</mediatype>
+    <mediatype>image/png</mediatype>
+    <mediatype>text/plain</mediatype>
     <binary>axross-printer</binary>
   </provides>
   <categories>
@@ -101,6 +111,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.1.1" date="2026-12-31">
+      <description>
+        <p>Open PDFs, pictures and text files with the window; nothing is printed before your click. AXROSS_LANG goes before the language setting; Flatpak and Scoop installs say how to update.</p>
+        <p xml:lang="de">Öffne PDFs, Bilder und Textdateien mit dem Fenster; gedruckt wird erst nach deinem Klick. AXROSS_LANG gilt vor der Spracheinstellung; Flatpak und Scoop sagen dir, wie du aktualisierst.</p>
+        <p xml:lang="pl">Otwieraj w oknie pliki PDF, obrazy i tekst; nic nie zostanie wydrukowane bez twojego kliknięcia. AXROSS_LANG ma pierwszeństwo przed ustawieniem języka; instalacje Flatpak i Scoop mówią ci, jak je zaktualizować.</p>
+        <p xml:lang="es">Abre PDF, imágenes y archivos de texto con la ventana; no se imprime nada sin tu clic. AXROSS_LANG va antes que el ajuste de idioma; las instalaciones de Flatpak y Scoop te dicen cómo actualizar.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-30">
       <description>
         <p>The first release: print directly over IPP and IPPS, raw 9100, LPD and USB, with a window and a command line. Not yet tested on real printers.</p>

@@ -16,7 +16,6 @@ finish-args:
   - --socket=fallback-x11
   - --device=all                      # USB printers (/dev/usb/lp*, the USB bus); covers dri
   - --filesystem=home                 # the file browser: print, copy, move, delete
-  - --env=AXROSS_PRINTER_NO_UPDATE_CHECK=1
 modules:
   - name: axross-printer
     buildsystem: simple

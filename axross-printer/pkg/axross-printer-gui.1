@@ -1,6 +1,6 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" The options are those of `axross-printer-gui --help` (crates/axross-printer-gui/src/main.rs).
-.TH AXROSS-PRINTER-GUI 1 "2026-12-30" "axross-printer 0.1.0" "User Commands"
+.TH AXROSS-PRINTER-GUI 1 "2026-12-31" "axross-printer 0.1.1" "User Commands"
 .SH NAME
 axross-printer-gui \- the window of axross-printer: printers, supplies, print dialog with preview, job queue
 .SH SYNOPSIS
@@ -9,6 +9,7 @@ axross-printer-gui \- the window of axross-printer: printers, supplies, print di
 .RB [ \-\-debug ]
 .RB [ \-\-lang
 .IR xx ]
+.RI [ file " ...]"
 .br
 .B axross-printer-gui
 .RB { \-\-install\-desktop\-entry | \-\-remove\-desktop\-entry }
@@ -21,6 +22,9 @@ The window of
 printers with status and supplies, a print dialog with a page preview, a file browser with drag and drop, the
 job queue, and the certificate and plain-IPP questions. Started from a terminal it goes to the background and the
 prompt comes back (its output: the \fIdetached.log\fR of the log folder).
+.PP
+Files named on the command line (PDF, pictures, text) open the print dialog; several become a batch. Nothing
+is printed before your click. After \fB\-\-\fR everything is a file name, also one that starts with \fB\-\fR.
 .SS Quit
 The Quit button, \fBCtrl+Q\fR (\fBCmd+Q\fR on macOS), the window's close button and SIGTERM / SIGINT close the
 window. While print jobs are running or waiting (or an update is being written) the window asks first, except
@@ -39,7 +43,8 @@ Stay in the terminal.
 Stay in the terminal and log to it.
 .TP
 .BR \-\-lang " " xx
-Language of the texts: de, en, pl, es (also \fBAXROSS_LANG\fR; default: the system language, else de).
+Language of the texts: de, en, pl, es. It wins over \fBAXROSS_LANG\fR, which wins over the setting;
+without any of them the system language, else de.
 .TP
 .BR \-\-install\-desktop\-entry ", " \-\-remove\-desktop\-entry
 Add or remove the application menu entry (and exactly what it wrote).

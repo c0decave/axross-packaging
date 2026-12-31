@@ -16,7 +16,6 @@ finish-args:
   - --device=dri
   - --filesystem=home                 # an editor: the files it opens
   - --filesystem=xdg-run/axross-notepad:create   # a second start hands its files to the running window
-  - --env=AXROSS_NOTEPAD_NO_UPDATE_CHECK=1
 modules:
   - name: axross-notepad
     buildsystem: simple
