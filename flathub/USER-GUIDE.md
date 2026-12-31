@@ -132,11 +132,11 @@ dem Netz (eigene Aussage der Metainfo).
 | | |
 |---|---|
 | Name / Summary | axross-amp (Qualitätsrichtlinie: keine Kleinschreibung/Bindestrich im Namen; "Axross Amp" wäre konform, ist aber eine Namensentscheidung) |
-| Version | 0.17.5, Tag `v0.17.5`, Commit `d5b022cb9229f5e638a242417fd981413ec77c6e` |
-| Quelle | Git-Tag (kein Quell-Release-Asset); Archiv <https://github.com/c0decave/axross-amp/archive/refs/tags/v0.17.5.tar.gz>, sha256 `4346543e49f71160a8a5ae9ba3304504694c3fc4b95474f5e18d7c47803ce036` (von GitHub erzeugt, kann sich ändern: besser `type: git` mit `tag` und `commit`) |
+| Version | 0.18.0, Tag `v0.18.0`, Commit `44823a1298284038bc809af4b0ebd4486907f2d3` |
+| Quelle | Git-Tag (kein Quell-Release-Asset); Archiv <https://github.com/c0decave/axross-amp/archive/refs/tags/v0.18.0.tar.gz>, sha256 `854225e2c54e786f8186a62ae2fbcee6de7bf849921bfcfdf2bc735e383847ea` (von GitHub erzeugt, kann sich ändern: besser `type: git` mit `tag` und `commit`) |
 | Lizenz | Apache-2.0; Crates u. a. MIT, MPL-2.0, Unicode-3.0, OFL-1.1, Ubuntu-font-1.0 (eingebettete Schriften), Details `THIRD_PARTY_LICENSES.md` |
 | Runtime | `org.freedesktop.Platform` / `org.freedesktop.Sdk` (neueste, 26.08 laut Extension-Branches) plus `org.freedesktop.Sdk.Extension.rust-stable`; **rustc >= 1.95** nötig (egui/eframe 0.37), das ist bei der Extension zu prüfen (`rustc --version` im Build-Log) |
-| Crates | `facts/axross-amp-crates-v0.17.5.tsv` (516 Crates mit crates.io-URL und sha256 aus `Cargo.lock`) |
+| Crates | `facts/axross-amp-crates-v0.18.0.tsv` (516 Crates mit crates.io-URL und sha256 aus `Cargo.lock`) |
 | Quellgenerator | `flatpak-cargo-generator.py` aus <https://github.com/flatpak/flatpak-builder-tools> (siehe 2) |
 | Build | `cargo build --release --offline --no-default-features --features system-certs` (Distributions-Build laut upstream `PACKAGING.md`: ohne Update-Prüfung, System-libopus der Runtime, System-Zertifikate), wgpu/egui/cpal/symphonia |
 | Laufzeit-Bibliotheken per dlopen | Vulkan, Wayland, X11, xkbcommon: die Runtime stellt sie (`--device=dri`) |
@@ -169,9 +169,9 @@ offiziellen Generatoren (<https://github.com/flatpak/flatpak-builder-tools>) und
 git clone https://github.com/flatpak/flatpak-builder-tools && cd flatpak-builder-tools
 
 # axross-amp (Rust): Cargo.lock des Tags
-curl -fsSLO https://raw.githubusercontent.com/c0decave/axross-amp/v0.17.5/Cargo.lock
+curl -fsSLO https://raw.githubusercontent.com/c0decave/axross-amp/v0.18.0/Cargo.lock
 python3 cargo/flatpak-cargo-generator.py Cargo.lock -o cargo-sources.json
-#   Vergleich: jede URL und sha256 muss in facts/axross-amp-crates-v0.17.5.tsv stehen (516 Crates)
+#   Vergleich: jede URL und sha256 muss in facts/axross-amp-crates-v0.18.0.tsv stehen (516 Crates)
 
 # axross / axross-markdown (Python): exakte Pins, ohne PyQt6
 #   Eingabe: facts/axross-requirements-without-pyqt.txt (bzw. ...markdown...)
@@ -210,7 +210,7 @@ Anforderungen (MetaInfo guidelines, "Quality guidelines") und der Stand der Date
 | `launchable type="desktop-id"`, Desktop-Datei mit `Exec`, `Icon`, `Terminal=false` | ja |
 | `url type="homepage"` mindestens, besser Bugtracker, vcs-browser | ja |
 | `content_rating type="oars-1.1"` mit passenden Angaben (<https://hughsie.github.io/oars/>) | leeres Element = "alle Altersstufen"; amp: Blitz-Hinweis der Visualisierungen bedenken; selbst durchgehen |
-| Screenshots: mindestens einer, `type="default"` zuerst, Links auf **Tag oder Commit**, nicht auf Branch | ja (Tags `v0.15.189`, `v0.17.5`, `v0.17.6`); alle URLs liefern HTTP 200 |
+| Screenshots: mindestens einer, `type="default"` zuerst, Links auf **Tag oder Commit**, nicht auf Branch | ja (Tags `v0.15.189`, `v0.18.0`, `v0.17.6`); alle URLs liefern HTTP 200 |
 | Screenshot-Qualität | Nur Fensterbild mit nativer Dekoration, Schatten und runden Ecken, unter Linux, Standard-Einstellungen, Fenster nicht maximiert, **höchstens 1000x700 (HiDPI 2000x1400)**, jeder mit einem Satz Beschriftung ohne Punkt. Aktuelle Größen: axross 1600x1000, 1437x900, 1180x760; markdown 1180x760 (2x); amp 620x834, 620x1074, **1316x2072** (zu groß, ist ein Sammelbild). Neu aufnehmen oder verkleinern; Reviewer sehen die Dateien |
 | `releases` mit Datum (nicht in der Zukunft), Reihenfolge neu nach alt, Beschreibung, `url type="details"` | ja |
 | `branding` mit Hell-/Dunkel-Primärfarbe (Qualitätsrichtlinie, nicht Pflicht) | **fehlt**: `<branding><color type="primary" scheme_preference="light">…</color>…` (Vorschau: <https://docs.flathub.org/banner-preview>) |
@@ -317,7 +317,7 @@ wegen Rust-Quellen (516 Crates), Bluetooth/MPRIS-Fragen und Alter.
 | Datei | Inhalt |
 |---|---|
 | `USER-GUIDE.md` | diese Anleitung |
-| `facts/axross-amp-crates-v0.17.5.tsv` | alle Crates: Name, Version, crates.io-URL, sha256 (aus `Cargo.lock` des Tags) |
+| `facts/axross-amp-crates-v0.18.0.tsv` | alle Crates: Name, Version, crates.io-URL, sha256 (aus `Cargo.lock` des Tags) |
 | `facts/axross-python-sources.tsv`, `facts/axross-markdown-python-sources.tsv` | je Python-Paket: sdist-URL und sha256, Wheel-URLs (cp313, x86_64 und aarch64) mit sha256 |
 | `facts/*-requirements-without-pyqt.txt` | exakte Pins ohne PyQt6 als Eingabe für den Generator |
 | `reference-only-write-your-own/` | veraltete KI-Entwürfe früherer Arbeit: **nur Orientierung, nicht einreichen, selbst schreiben** |

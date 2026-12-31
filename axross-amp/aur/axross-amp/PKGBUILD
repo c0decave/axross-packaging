@@ -1,6 +1,6 @@
 # Maintainer: c0decave <c0decave@users.noreply.github.com>
 pkgname=axross-amp
-pkgver=0.17.5
+pkgver=0.18.0
 pkgrel=1
 pkgdesc='Music player with gapless playback, a ten-band equalizer, 69 visualizations and internet radio'
 arch=('x86_64' 'aarch64')
@@ -20,9 +20,9 @@ backup=('etc/axross-amp/no-update-check')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/c0decave/axross-amp/archive/refs/tags/v$pkgver.tar.gz"
         'io.github.c0decave.axross-amp.desktop'
         'io.github.c0decave.axross-amp.metainfo.xml')
-sha256sums=('4346543e49f71160a8a5ae9ba3304504694c3fc4b95474f5e18d7c47803ce036'
-            '7baca99300829b4c77c79d80c91acaf5d275881d9612d30826797db6e7f0a5f3'
-            '4bafb6fe52dde51aaf66c579f65e519b4a0c7ff45809e7f03571531edf11712e')
+sha256sums=('854225e2c54e786f8186a62ae2fbcee6de7bf849921bfcfdf2bc735e383847ea'
+            'fae026164406b111eb82a3da3719de4db88e717af7dca2d0d637bbdc973e6883'
+            'fbe01ec85024f5a74cceaae31e036b64d54e0a86edc999bd650092a9bbc33e51')
 
 prepare() {
   cd "$pkgname-$pkgver"

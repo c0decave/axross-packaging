@@ -1,7 +1,7 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" The options are those of `axross-amp --help` (src/main.rs);
 .\" tests/packaging.rs checks that every one of them is here.
-.TH AXROSS-AMP 1 "2026-12-14" "axross-amp 0.17.5" "User Commands"
+.TH AXROSS-AMP 1 "2026-12-31" "axross-amp 0.18.0" "User Commands"
 .SH NAME
 axross-amp \- music player with an equalizer, visualizations, a mixer and Bluetooth
 .SH SYNOPSIS
@@ -9,6 +9,7 @@ axross-amp \- music player with an equalizer, visualizations, a mixer and Blueto
 .RB [ \-\-foreground ]
 .RB [ \-\-debug ]
 .RB [ \-\-new\-instance ]
+.RB [ \-\-lang " " \fIde\fR|\fIen\fR|\fIpl\fR|\fIes\fR ]
 .RI [ FILE | FOLDER | PLAYLIST | URL ]...
 .br
 .B axross-amp
@@ -37,6 +38,14 @@ terminal as \fB\-\-foreground\fR does.
 .TP
 .B \-\-new\-instance
 Start another player even when one is running.
+.TP
+.BI \-\-lang " xx"
+The language of the texts: \fBde\fR, \fBen\fR, \fBpl\fR or \fBes\fR
+(write \fB\-\-lang=\fIxx\fR in a launcher: older versions take the value of
+\fB\-\-lang \fIxx\fR for a file). Without it, in this order: the variable
+\fBAXROSS_LANG\fR, the setting \fIOptions\fR \(rA \fILanguage\fR, the system's
+language; where none of them is one of the four, German. The log and
+crash.log stay English; messages on the command line follow the language.
 .TP
 .BR \-h ", " \-\-help
 Print the usage, the keys, and exit.
@@ -92,11 +101,19 @@ Seconds without an answer from the window before the dump above (default
 5; 0 turns the watchdog off).
 .TP
 .B AXROSS_AMP_NO_UPDATE_CHECK
-Set to 1, true, yes or on: no check for new releases in the background.
+Set to 1, true, yes or on: no check for new releases in the background, and
+no question about one.
 .TP
 .BR SSL_CERT_FILE ", " SSL_CERT_DIR
 In a build with the Cargo feature \fBsystem-certs\fR: the certificate
 bundle and folders https connections trust (else the system's bundle).
+.SH NETWORK
+No connection is made without being asked for. Before the first automatic check
+for a new release (at GitHub, which sees the IP address and the version) the
+window asks: \fIAlways\fR, \fIYes\fR (this once) or \fINo\fR.
+\fIOptions\fR \(rA \fIUpdates\fR: \fIOff\fR switches it off for good.
+Connections made without an order at that moment are lines in the log: purpose
+and host.
 .SH SEE ALSO
 .BR pactl (1)
 .PP
