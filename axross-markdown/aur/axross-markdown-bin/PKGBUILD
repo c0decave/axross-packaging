@@ -1,6 +1,6 @@
 # Maintainer: c0decave <c0decave@users.noreply.github.com>
 pkgname=axross-markdown-bin
-pkgver=0.17.6
+pkgver=0.17.7
 pkgrel=1
 pkgdesc='GitHub Markdown viewer with an outline and themes - upstream binary'
 arch=('x86_64')
@@ -20,12 +20,12 @@ source=("axross-markdown-${pkgver}::https://github.com/c0decave/axross-markdown/
         'io.github.c0decave.axross-markdown.desktop'
         'io.github.c0decave.axross-markdown.metainfo.xml')
 noextract=("axross-markdown-${pkgver}")
-sha256sums=('93c2d81467990ed6ee462e5e8129e9cb967ee03da92c3f502fbe19bc1e6e40a4'
+sha256sums=('12f6e7402c7c9087680352589dca7df686e2835f42ba56dc53d9402b62afea4f'
             'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4'
             '45aba53dc5640e6dd533578939771ab45e1b13d3cb8045d63d876a7c87313021'
             'fc2c9f33726a73b83cf6fdd03d5840e021fc9ec54197b19cd8db61b0dfaad6a6'
             '5662bae6e6b63c73a481e01b381c8c4acfdf424bcf930a3c143e7f432708098c'
-            'ae24b939049f44f9b30f4e00a86dd94ae3aec173cd3cb8e26a7eb12be29155c9')
+            '3509713f35e73ee5339f18dc890fbb70b29d5fd96dc6a2b8abbde5a9dc5c5a71')
 
 package() {
   install -Dm755 "axross-markdown-${pkgver}" "$pkgdir/usr/lib/axross-markdown/axross-markdown"

@@ -29,8 +29,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/c0decave/axross-markdown.git
-        tag: v0.17.6
-        commit: 018b66fccda1eb14892e203d0e99f12a9fc005c8
+        tag: v0.17.7
+        commit: 01d59d21b110c154a72632c4df772fef2778290b
         x-checker-data:            # flatpak-external-data-checker opens update PRs for new tags
           type: git
           tag-pattern: ^v([\d.]+)$

@@ -1,6 +1,6 @@
 pkgbase = axross-markdown
 	pkgdesc = GitHub Markdown viewer with an outline, themes and a terminal mode - shown, never run
-	pkgver = 0.17.6
+	pkgver = 0.17.7
 	pkgrel = 1
 	url = https://github.com/c0decave/axross-markdown
 	arch = any
@@ -19,11 +19,11 @@ pkgbase = axross-markdown
 	optdepends = python-linkify-it-py: bare URLs become links
 	optdepends = python-pyqt6-pdf: export as PDF
 	backup = etc/axross-markdown/no-update-check
-	source = https://github.com/c0decave/axross-markdown/releases/download/v0.17.6/axross_markdown-0.17.6.tar.gz
+	source = https://github.com/c0decave/axross-markdown/releases/download/v0.17.7/axross_markdown-0.17.7.tar.gz
 	source = io.github.c0decave.axross-markdown.desktop
 	source = io.github.c0decave.axross-markdown.metainfo.xml
-	sha256sums = 6dee61e85cc72ef753e3485accee304972a489e7cef4007aa7d10c6f168821f3
+	sha256sums = 1097e8809e387b0d59b7e1eb69cffd03ee0532deef21007059e9638bd6af022d
 	sha256sums = 5662bae6e6b63c73a481e01b381c8c4acfdf424bcf930a3c143e7f432708098c
-	sha256sums = ae24b939049f44f9b30f4e00a86dd94ae3aec173cd3cb8e26a7eb12be29155c9
+	sha256sums = 3509713f35e73ee5339f18dc890fbb70b29d5fd96dc6a2b8abbde5a9dc5c5a71
 
 pkgname = axross-markdown

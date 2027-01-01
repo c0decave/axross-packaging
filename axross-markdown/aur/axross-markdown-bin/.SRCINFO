@@ -1,6 +1,6 @@
 pkgbase = axross-markdown-bin
 	pkgdesc = GitHub Markdown viewer with an outline and themes - upstream binary
-	pkgver = 0.17.6
+	pkgver = 0.17.7
 	pkgrel = 1
 	url = https://github.com/c0decave/axross-markdown
 	arch = x86_64
@@ -18,23 +18,23 @@ pkgbase = axross-markdown-bin
 	depends = xcb-util-keysyms
 	depends = xcb-util-renderutil
 	depends = xcb-util-wm
-	provides = axross-markdown=0.17.6
+	provides = axross-markdown=0.17.7
 	conflicts = axross-markdown
-	noextract = axross-markdown-0.17.6
+	noextract = axross-markdown-0.17.7
 	options = !strip
 	options = !debug
 	backup = etc/axross-markdown/no-update-check
-	source = axross-markdown-0.17.6::https://github.com/c0decave/axross-markdown/releases/download/v0.17.6/axross-markdown-0.17.6-linux-x86_64
-	source = LICENSE-0.17.6::https://raw.githubusercontent.com/c0decave/axross-markdown/v0.17.6/LICENSE
-	source = NOTICE-0.17.6::https://raw.githubusercontent.com/c0decave/axross-markdown/v0.17.6/NOTICE
-	source = icon-0.17.6.png::https://raw.githubusercontent.com/c0decave/axross-markdown/v0.17.6/packaging/icons/axross-logo-256.png
+	source = axross-markdown-0.17.7::https://github.com/c0decave/axross-markdown/releases/download/v0.17.7/axross-markdown-0.17.7-linux-x86_64
+	source = LICENSE-0.17.7::https://raw.githubusercontent.com/c0decave/axross-markdown/v0.17.7/LICENSE
+	source = NOTICE-0.17.7::https://raw.githubusercontent.com/c0decave/axross-markdown/v0.17.7/NOTICE
+	source = icon-0.17.7.png::https://raw.githubusercontent.com/c0decave/axross-markdown/v0.17.7/packaging/icons/axross-logo-256.png
 	source = io.github.c0decave.axross-markdown.desktop
 	source = io.github.c0decave.axross-markdown.metainfo.xml
-	sha256sums = 93c2d81467990ed6ee462e5e8129e9cb967ee03da92c3f502fbe19bc1e6e40a4
+	sha256sums = 12f6e7402c7c9087680352589dca7df686e2835f42ba56dc53d9402b62afea4f
 	sha256sums = c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
 	sha256sums = 45aba53dc5640e6dd533578939771ab45e1b13d3cb8045d63d876a7c87313021
 	sha256sums = fc2c9f33726a73b83cf6fdd03d5840e021fc9ec54197b19cd8db61b0dfaad6a6
 	sha256sums = 5662bae6e6b63c73a481e01b381c8c4acfdf424bcf930a3c143e7f432708098c
-	sha256sums = ae24b939049f44f9b30f4e00a86dd94ae3aec173cd3cb8e26a7eb12be29155c9
+	sha256sums = 3509713f35e73ee5339f18dc890fbb70b29d5fd96dc6a2b8abbde5a9dc5c5a71
 
 pkgname = axross-markdown-bin

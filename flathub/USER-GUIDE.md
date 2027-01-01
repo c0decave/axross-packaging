@@ -114,8 +114,8 @@ Im Sandkasten **nicht** möglich: NFS-/iSCSI-Mounts, FUSE, `pkexec` ("Open as ro
 | | |
 |---|---|
 | Name / Summary | axross Markdown / "A Markdown viewer with an outline and themes - shown, never run" (zu lang, siehe oben) |
-| Version | 0.17.6, Tag `v0.17.6`, Commit `018b66fccda1eb14892e203d0e99f12a9fc005c8` |
-| Quelle | <https://github.com/c0decave/axross-markdown/releases/download/v0.17.6/axross_markdown-0.17.6.tar.gz>, sha256 `6dee61e85cc72ef753e3485accee304972a489e7cef4007aa7d10c6f168821f3` |
+| Version | 0.17.7, Tag `v0.17.7`, Commit `01d59d21b110c154a72632c4df772fef2778290b` |
+| Quelle | <https://github.com/c0decave/axross-markdown/releases/download/v0.17.7/axross_markdown-0.17.7.tar.gz>, sha256 `1097e8809e387b0d59b7e1eb69cffd03ee0532deef21007059e9638bd6af022d` |
 | Lizenz | wie axross (Apache-2.0 Quelle, PyQt6 GPL-3.0) |
 | Runtime | wie axross: KDE 6.11 + PyQt BaseApp 6.11 |
 | Start | `axross-markdown` (GUI), `axross-mdcat` (Terminal; ein Konsolenprogramm als zweiter Befehl ist unproblematisch, solange die App ein GUI ist) |
@@ -210,7 +210,7 @@ Anforderungen (MetaInfo guidelines, "Quality guidelines") und der Stand der Date
 | `launchable type="desktop-id"`, Desktop-Datei mit `Exec`, `Icon`, `Terminal=false` | ja |
 | `url type="homepage"` mindestens, besser Bugtracker, vcs-browser | ja |
 | `content_rating type="oars-1.1"` mit passenden Angaben (<https://hughsie.github.io/oars/>) | leeres Element = "alle Altersstufen"; amp: Blitz-Hinweis der Visualisierungen bedenken; selbst durchgehen |
-| Screenshots: mindestens einer, `type="default"` zuerst, Links auf **Tag oder Commit**, nicht auf Branch | ja (Tags `v0.15.191`, `v0.18.0`, `v0.17.6`); alle URLs liefern HTTP 200 |
+| Screenshots: mindestens einer, `type="default"` zuerst, Links auf **Tag oder Commit**, nicht auf Branch | ja (Tags `v0.15.191`, `v0.18.0`, `v0.17.7`); alle URLs liefern HTTP 200 |
 | Screenshot-Qualität | Nur Fensterbild mit nativer Dekoration, Schatten und runden Ecken, unter Linux, Standard-Einstellungen, Fenster nicht maximiert, **höchstens 1000x700 (HiDPI 2000x1400)**, jeder mit einem Satz Beschriftung ohne Punkt. Aktuelle Größen: axross 1600x1000, 1437x900, 1180x760; markdown 1180x760 (2x); amp 620x834, 620x1074, **1316x2072** (zu groß, ist ein Sammelbild). Neu aufnehmen oder verkleinern; Reviewer sehen die Dateien |
 | `releases` mit Datum (nicht in der Zukunft), Reihenfolge neu nach alt, Beschreibung, `url type="details"` | ja |
 | `branding` mit Hell-/Dunkel-Primärfarbe (Qualitätsrichtlinie, nicht Pflicht) | **fehlt**: `<branding><color type="primary" scheme_preference="light">…</color>…` (Vorschau: <https://docs.flathub.org/banner-preview>) |
